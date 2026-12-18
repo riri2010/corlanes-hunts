@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corlanes Hunts</title>
+<meta name="description" content="Corlanes Hunts is a first-person open-world hunting simulator set in rural northern British Columbia. Walk into Corlanes Sporting Goods to shop with Greg and his yellow dog Hank, buy a truck, quad or horse at the dealership, drive logging roads, hunt deer, moose, elk, bears and birds, then field-dress and butcher your harvest. Realistic 3D hunting game with weather, seasons, survival needs and a hard-rock truck radio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="loading"><div class="lbox"><h1>CORLANES HUNTS</h1><p id="loadText">Loading…</p><div class="lbar"><i id="loadBar"></i></div></div></div>
+
+<div id="title" class="screen hidden">
+  <div class="tbox">
+    <div class="tlogo">CORLANES<br><span>HUNTS</span></div>
+    <div class="tsub">Fireweed Flats · Northern British Columbia</div>
+    <div class="tbtns" id="titleBtns"></div>
+    <div class="tradio" id="titleRadio"></div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="compass"><div id="compassStrip"></div><i></i></div>
+  <div id="topright">
+    <div id="clock"></div>
+    <div id="wx"></div>
+    <div id="wind"><svg viewBox="0 0 40 40" width="34" height="34"><circle cx="20" cy="20" r="18" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.4)"/><path id="windArrow" d="M20 6 L26 22 L20 18 L14 22 Z" fill="#f2e6c9"/></svg><span id="windTxt"></span></div>
+    <div id="money"></div>
+    <canvas id="minimap" width="320" height="320"></canvas>
+  </div>
+  <div id="needs"></div>
+  <div id="notes"></div>
+  <div id="crosshair"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="equip"></div>
+  <div id="vehHud" class="hidden"></div>
+  <div id="radioHud" class="hidden"></div>
+  <div id="detect" class="hidden"></div>
+  <div id="subtitle" class="hidden"></div>
+  <div id="hint"></div>
+</div>
+<div id="lockHint" class="hidden">Click to capture the mouse<small>If your browser won't lock it, hold the left mouse button and drag to look</small></div>
+<div id="scope" class="hidden"><div class="reticle"></div></div>
+<div id="binos" class="hidden"><div class="binoInfo" id="binoInfo"></div></div>
+<div id="hurt"></div>
+<div id="fade"></div>
+<div id="panel" class="hidden"></div>
+<div id="dialogue" class="hidden"></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
