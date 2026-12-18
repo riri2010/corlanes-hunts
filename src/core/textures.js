@@ -6,7 +6,7 @@ const cache = new Map();
 // Low-spec machines (little RAM / integrated graphics): big textures are drawn at full size, then shrunk
 // before they go to the GPU (a 1024x256 sign becomes 512x128 = a quarter of the memory), and anisotropic
 // filtering is turned down. Set once at boot by main.js before anything is built.
-const texQ = { scale: 1, aniso: 8 };
+export const texQ = { scale: 1, aniso: 8 };
 export function setTexQuality(lowSpec) { texQ.scale = lowSpec ? 0.5 : 1; texQ.aniso = lowSpec ? 2 : 8; }
 function shrink(c) {
   if (texQ.scale >= 1 || c.width * c.height < 256 * 256) return c;

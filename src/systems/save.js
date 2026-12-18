@@ -22,7 +22,7 @@ export class SaveSystem {
       time: g.time.serialize(), weather: g.weather.serialize(), player: p.serialize(), inVehicle: p.vehicle?.uid || null,
       guns: g.gunsmith?.serialize(), inventory: g.inventory.serialize(), storage: g.storage.serialize(), economy: g.economy.serialize(), licenses: g.licenses.serialize(),
       survival: g.survival.serialize(), property: g.property.serialize(), vehicles: g.vehicles.serialize(), camp: g.camp.serialize(), jobs: g.jobs.serialize(),
-      animals: g.animals.serialize(), talk: { greg: g.talk.metGreg, dale: g.talk.metDale }, stats: g.stats, dogs: g.dogs.serialize(), cows: g.farm?.serialize(), ranch: g.ranch?.serialize(),
+      animals: g.animals.serialize(), talk: { greg: g.talk.metGreg, dale: g.talk.metDale }, stats: g.stats, dogs: g.dogs.serialize(), cows: g.farm?.serialize(), ranch: g.ranch?.serialize(), plane: g.plane?.serialize(),
     };
   }
   save(slot) {
@@ -47,7 +47,7 @@ export class SaveSystem {
         g.gunsmith?.load(d.guns); g.inventory.items = []; g.inventory.load(d.inventory); g.storage.load(d.storage);
         g.property.load(d.property || {}); g.vehicles.load(d.vehicles); g.camp.load(d.camp); g.jobs.load(d.jobs); g.animals.load(d.animals);
         g.talk.metGreg = !!d.talk?.greg; g.talk.metDale = !!d.talk?.dale; g.stats = d.stats || {}; g.business?.refreshLamps(); g.fishing?.putAway(); g.spearfish?.putAway();
-        g.player.load(d.player); g.hunting.onEquip(); g.dogs.load(d.dogs || {}); g.farm?.load(d.cows || {}); g.ranch?.load(d.ranch || {});
+        g.player.load(d.player); g.hunting.onEquip(); g.dogs.load(d.dogs || {}); g.farm?.load(d.cows || {}); g.ranch?.load(d.ranch || {}); g.plane?.load(d.plane);
         if (d.inVehicle) { const v = g.vehicles.owned().find((x) => x.uid === d.inVehicle); if (v) g.vehicles.enter(v); }
         g.vegetation?.setSeasonLeaves(g.time.month);
         g.ui.note(`Loaded: ${d.meta?.text || ''}`, 'good');

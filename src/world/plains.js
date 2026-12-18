@@ -87,14 +87,14 @@ export function buildPlains(game, parent) {
     b.noGrass(-2.5, -2.5, 2.5, 2.5); P.cairn = { x: cx, z: cz };
   }
   // ---------------- bone pile ----------------
-  { const bx = pad.x - 80, bz = pad.z - 80; const b = site(bx, bz, 0, 'bone pile'); for (let i = 0; i < 8; i++) { const sk = longhornSkull(0.7 + rnd() * 0.5); sk.position.set((rnd() - 0.5) * 6, 0.16, (rnd() - 0.5) * 6); sk.rotation.set(-1.3, rnd() * 6.28, 0); b.group.add(sk); } for (let i = 0; i < 14; i++) b.cyl(0.04, 0.05, 0.9 + rnd() * 0.6, Mats.plain(0xe0d8c0, 0.7), (rnd() - 0.5) * 7, 0.07, (rnd() - 0.5) * 7, { rz: Math.PI / 2, seg: 5, collide: false }); }
+  { const bx = pad.x - 40, bz = pad.z + 72; const b = site(bx, bz, 0, 'bone pile'); for (let i = 0; i < 8; i++) { const sk = longhornSkull(0.7 + rnd() * 0.5); sk.position.set((rnd() - 0.5) * 6, 0.16, (rnd() - 0.5) * 6); sk.rotation.set(-1.3, rnd() * 6.28, 0); b.group.add(sk); } for (let i = 0; i < 14; i++) b.cyl(0.04, 0.05, 0.9 + rnd() * 0.6, Mats.plain(0xe0d8c0, 0.7), (rnd() - 0.5) * 7, 0.07, (rnd() - 0.5) * 7, { rz: Math.PI / 2, seg: 5, collide: false }); }
   // ---------------- roadside warning sign (Highway 77) ----------------
   { const sx = 1175, sz = 262; const b = site(sx, sz, -0.35, 'plains sign'); b.cyl(0.07, 0.07, 3.2, wood, -1.1, 1.6, 0, { seg: 6 }); b.cyl(0.07, 0.07, 3.2, wood, 1.1, 1.6, 0, { seg: 6 });
     b.sign('WINDSWEPT PLAINS', 3.4, 1.3, 0, 2.7, 0.1, { w: 768, h: 290, bg: '#6a4a1e', fg: '#f4ead0', border: '#e8c860', sub: 'OPEN RANGE · STAY ON THE ROAD AFTER DUSK', subColor: '#f0d890' }, 0); }
 
   // ---------------- sagebrush (instanced) and tumbleweeds ----------------
   { const N = 320, geo = new THREE.IcosahedronGeometry(0.55, 0); const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0x7e8a64 }), N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(); let n = 0;
-    for (let i = 0; i < 2000 && n < N; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * (PLAINS.r + 40), x = PLAINS.x + Math.cos(a) * r, z = PLAINS.z + Math.sin(a) * r; if (T.waterDepth(x, z) > 0.02 || T.inSwamp(x, z, 12) || T.inTown(x, z, 10)) continue; const rn = T.roadNear(x, z); if (rn && rn.d < rn.s.half + 4) continue; if (Math.hypot(x - pad.x, z - pad.z) < 12) continue;
+    for (let i = 0; i < 2000 && n < N; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * (PLAINS.r + 40), x = PLAINS.x + Math.cos(a) * r, z = PLAINS.z + Math.sin(a) * r; if (T.waterDepth(x, z) > 0.02 || T.inSwamp(x, z, 12) || T.inTown(x, z, 10) || T.onStrip(x, z, 2)) continue; const rn = T.roadNear(x, z); if (rn && rn.d < rn.s.half + 4) continue; if (Math.hypot(x - pad.x, z - pad.z) < 12) continue;
       const k = 0.7 + rnd() * 1.1; m4.compose(p.set(x, T.heightAt(x, z) + 0.25 * k, z), q.setFromEuler(new THREE.Euler(rnd(), rnd() * 6, rnd())), s.set(k * 1.3, k * 0.8, k * 1.3)); mesh.setMatrixAt(n++, m4); }
     mesh.count = n; mesh.instanceMatrix.needsUpdate = true; mesh.castShadow = true; parent.add(mesh); }
   { const tg = new THREE.IcosahedronGeometry(0.55, 1), tm = new THREE.MeshBasicMaterial({ color: 0x9a8350, wireframe: true });

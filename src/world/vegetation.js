@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { srgb, mulberry32, hash2, smoothstep } from '../core/utils.js';
 import { addSeason } from '../core/shaders.js';
-import { SWAMP, TOWN, CUTBLOCKS, PLAINS } from './layout.js';
+import { SWAMP, TOWN, CUTBLOCKS, PLAINS, stripClear } from './layout.js';
 
 function colored(geo, hex, vary = 0, seed = 1) {
   const g = geo.index ? geo.toNonIndexed() : geo; const c = srgb(hex); const r = mulberry32(seed);
@@ -139,7 +139,7 @@ export class Vegetation {
   }
   blocked(x, z) {
     const T = this.terrain; const rn = T.roadNear(x, z); if (rn && rn.d < rn.s.half + 4.5) return true;
-    if (T.nearPad(x, z, 6)) return true; if (T.inTown(x, z, 10)) return true; if (T.inField(x, z)) return true;
+    if (T.nearPad(x, z, 6) || T.onStrip(x, z, 8) || stripClear(x, z) < 24) return true; if (T.inTown(x, z, 10)) return true; if (T.inField(x, z)) return true;
     return false;
   }
   buildMeshes() {

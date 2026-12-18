@@ -257,7 +257,7 @@ export class Bigfoot {
     this.trailT -= dt;
     if (this.trailT <= 0) { this.trailT = rand(200, 400); if (this.canAppear() && !this.layTrail()) this.trailT = 30; }
     this.chaseCool = Math.max(0, this.chaseCool - dt);
-    const touring = !!g.tour?.active; // on a Riley Tours trip: no random appearances or chases, Gus scripts the sightings
+    const touring = !!g.tour?.active; // on a Riley's Tours trip: no random appearances or chases, Riley scripts the sightings
     if (this.state === 'gone') {
       if (touring) { this.timer = 25; return; }
       if (this.timer <= 0) {

@@ -43,6 +43,7 @@ export const ROADS = [
   { name: 'Frostbite Road', type: 'gravel', half: 3.2, pts: [[652, -662], [760, -730], [880, -790], [1000, -850], [1090, -900]] },
   { name: "Bunker's Rest Road", type: 'gravel', half: 3.4, pts: [[-1200, 320], [-1214, 262], [-1220, 200], [-1221, 150], [-1222, 100], [-1226, 44]] },
   { name: "Bunker's Bog Trail", type: 'trail', half: 2.6, pts: [[-1226, 44], [-1236, 0], [-1240, -40]] },
+  { name: 'Airfield Road', type: 'gravel', half: 3.2, pts: [[930, 297], [945, 230], [985, 130], [1022, 66], [1038, 34]] },
   { name: 'Blackwater Trail', type: 'trail', half: 2.6, pts: [[-1050, 316], [-1075, 420], [-1082, 520], [-1072, 600], [-1060, 640]] },
 ];
 
@@ -61,6 +62,17 @@ export const PADS = [
   { name: 'Driftwood Bay town', x: 1120, z: 1024, r: 56, blend: 40, late: true, h: 3.4 },
   { name: 'Loon Lake Marina', x: -508, z: 78, r: 26, blend: 32, late: true, h: 5.5 },
 ];
+
+// Windswept Airfield: one runway (06/24) on the plains. (dx,dz) is the runway direction; the ground is pressed dead level
+// for `half` metres each way along it and from `north` to `south` metres either side of the centreline.
+export const AIRSTRIP = { name: 'Windswept Airfield', x: 1152, z: -130, rot: Math.PI * 2 / 3, dx: 0.8660254, dz: -0.5, len: 600, width: 20, half: 326, north: 44, south: 92, blend: 60 };
+// position in the strip's own frame: u = along the runway, s = metres south of the centreline
+export const stripUS = (x, z) => { const X = x - AIRSTRIP.x, Z = z - AIRSTRIP.z; return [X * AIRSTRIP.dx + Z * AIRSTRIP.dz, -X * AIRSTRIP.dz + Z * AIRSTRIP.dx]; };
+// metres outside the levelled rectangle (0 = on it)
+export const stripDist = (x, z) => { const [u, s] = stripUS(x, z), A = AIRSTRIP; return Math.hypot(Math.max(0, Math.abs(u) - A.half), Math.max(0, s - A.south, -A.north - s)); };
+
+// clear approach path off each end: how far above the runway the ground may rise there (Infinity = no limit)
+export const stripClear = (x, z) => { const [u, s] = stripUS(x, z), d = Math.abs(u) - AIRSTRIP.half; if (d < 0 || d > 700) return Infinity; const side = Math.max(0, Math.abs(s) - 45 - d * 0.16); return d / 32 + side * side * 0.012; };
 
 // Hay fields / farmland (no trees)
 export const FIELDS = [
@@ -102,6 +114,7 @@ export const POIS = [
   { name: 'Windswept Plains', x: 1270, z: -30, kind: 'field' },
   { name: 'Whistle Stop', x: 1290, z: 130, kind: 'town' },
   { name: 'Prairie Windmill', x: 1262, z: -42, kind: 'site' },
+  { name: 'Windswept Airfield', x: 1060, z: -20, kind: 'site' },
 ];
 
 // Public hunting structures placed in the world

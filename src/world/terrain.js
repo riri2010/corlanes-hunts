@@ -1,6 +1,6 @@
 // Heightfield terrain with carved lake, muskeg, creeks and graded roads.
 import * as THREE from 'three';
-import { WORLD, TOWN, LAKE, SWAMP, SWAMPS, swampR, RIVERS, ROADS, PADS, FIELDS, CUTBLOCKS, FROSTBITE, OCEAN, PLAINS } from './layout.js';
+import { WORLD, TOWN, LAKE, SWAMP, SWAMPS, swampR, RIVERS, ROADS, PADS, FIELDS, CUTBLOCKS, FROSTBITE, OCEAN, PLAINS, AIRSTRIP, stripDist, stripClear } from './layout.js';
 import { makeNoise2D, fbm, ridged, smoothstep, clamp, lerp, resample, SpatialHash, srgb, mulberry32 } from '../core/utils.js';
 import { Tex } from '../core/textures.js';
 import { addSeason, addHaze } from '../core/shaders.js';
@@ -63,6 +63,10 @@ export class Terrain {
     // --- Windswept Plains: the land is pressed flat and rolls in long, low swells (carved before the swamps, lakes and roads so they cut through it)
     { const PL = PLAINS; let tg = 0; for (let a = 0; a < 8; a++) tg += this.gridSample(PL.x + Math.cos(a) * 160, PL.z + Math.sin(a) * 160); tg = tg / 8 + 1.5; this.plainsH = tg;
       forEach((k, x, z) => { const d = Math.hypot(x - PL.x, z - PL.z); if (d > PL.r + PL.blend) return; const w = smoothstep(PL.r + PL.blend, PL.r * 0.6, d) * 0.94; const roll = this.noise[7](x / 170, z / 170) * 2.6 + this.noise[6](x / 55, z / 55) * 0.7; h[k] = lerp(h[k], tg + roll, w); }); }
+    // --- the airstrip: a long level rectangle (done again after the roads, so nothing leaves a bump in it)
+    { let a = 0, c = 0; for (let u = -300; u <= 300; u += 30) { a += this.gridSample(AIRSTRIP.x + AIRSTRIP.dx * u, AIRSTRIP.z + AIRSTRIP.dz * u); c++; } this.stripH = a / c; }
+    const levelStrip = (blend) => forEach((k, x, z) => { const d = stripDist(x, z); if (d < blend) h[k] = lerp(this.stripH, h[k], smoothstep(0, blend, d)); });
+    levelStrip(AIRSTRIP.blend);
     // --- pads (town + sites)
     const pads = [{ ...TOWN }, ...PADS];
     for (const p of pads) if (!p.late) p.h = this.gridSample(p.x, p.z) - (p === pads[0] ? 0 : 0.5);
@@ -193,6 +197,8 @@ export class Terrain {
       if (bd < flat) h[k] = best.h - 0.05;
       else if (bd < flat + 14) h[k] = lerp(best.h - 0.05, h[k], smoothstep(flat, flat + 14, bd));
     });
+    levelStrip(16);
+    forEach((k, x, z) => { const c = stripClear(x, z); if (c < 200) h[k] = Math.min(h[k], this.stripH + c); });
   }
 
   riverNear(x, z) {
@@ -248,12 +254,13 @@ export class Terrain {
   inSwamp(x, z, pad = 0) { for (const S of this.swamps) { const dx = x - S.x, dz = z - S.z, d = Math.hypot(dx, dz); if (d < S.maxR + pad && d < swampR(S, Math.atan2(dz, dx)) + pad) return S; } return null; }
   swampEdge(x, z) { let best = 1e9; for (const S of this.swamps) { const dx = x - S.x, dz = z - S.z; best = Math.min(best, Math.hypot(dx, dz) - swampR(S, Math.atan2(dz, dx))); } return best; } // <0 inside
   inField(x, z) { for (const f of FIELDS) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) return true; return false; }
+  onStrip(x, z, pad = 0) { return stripDist(x, z) <= pad; }
   inCutblock(x, z) { for (const f of CUTBLOCKS) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) return true; return false; }
   inTown(x, z, pad = 0) { return Math.hypot(x - TOWN.x, z - TOWN.z) < TOWN.r + pad; }
   nearPad(x, z, pad = 0) { for (const p of this.pads) if (Math.hypot(x - p.x, z - p.z) < p.r + pad) return p; return null; }
   forestDensity(x, z) {
     let f = smoothstep(-0.3, 0.25, fbm(this.noise[6], x / 380, z / 380, 3));
-    if (this.inField(x, z) || this.inCutblock(x, z)) return 0;
+    if (this.inField(x, z) || this.inCutblock(x, z) || this.onStrip(x, z, 30) || stripClear(x, z) < 24) return 0;
     const dt = Math.hypot(x - TOWN.x, z - TOWN.z); f *= smoothstep(TOWN.r - 20, TOWN.r + 90, dt); f *= smoothstep(PLAINS.r * 0.75, PLAINS.r + 70, Math.hypot(x - PLAINS.x, z - PLAINS.z));
     for (const p of PADS) f *= smoothstep(p.r * 0.7, p.r + 25, Math.hypot(x - p.x, z - p.z));
     if ((x - OCEAN.ax) * OCEAN.nx + (z - OCEAN.az) * OCEAN.nz > -260) f *= smoothstep(-30, -110, this.seaU(x, z)); // no timber on the beach
@@ -489,6 +496,18 @@ export class Terrain {
         Cc.setXYZ(k, c[0], c[1], c[2]);
       }
       const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; group.add(m);
+    }
+    { // foothills from the edge of the playable square out under the first range, so there is land to see from the air
+      const H = this.half, P = 320, ROWS = [0, 40, 130, 280, 520, 900], pos = [], col = [], idx = [];
+      ROWS.forEach((out, j) => { for (let i = 0; i <= P; i++) {
+        const q = (i % P) / P * 4, sd = Math.floor(q), t = (q - sd) * 2 - 1, ex = [t, 1, -t, -1][sd], ez = [-1, t, 1, -t][sd], k = (H + out) / H, x = ex * H * k, z = ez * H * k;
+        const e = this.heightAt(ex * (H - 1), ez * (H - 1)), hill = 30 + fbm(N[6], x / 260, z / 260, 3) * 45; let y = lerp(e, hill, smoothstep(0, 520, out)) - (j ? 0 : 1.5); y = lerp(y, Math.min(y, -8), smoothstep(-160, 10, this.seaU(x, z)));
+        const c0 = this.colorAt(ex * (H - 1), ez * (H - 1), e, 0.95), w = smoothstep(0, 280, out) * 0.8, f = i % 7 < 3 ? forest : forest2; pos.push(x, y, z); col.push(lerp(c0[0], f[0], w), lerp(c0[1], f[1], w), lerp(c0[2], f[2], w));
+      } });
+      for (let j = 0; j < ROWS.length - 1; j++) for (let i = 0; i < P; i++) { const a = j * (P + 1) + i, b = a + 1, c = a + P + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      if (geo.attributes.normal.getY(2) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; geo.setIndex(idx); geo.computeVertexNormals(); }
+      const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.name = 'foothills'; group.add(m);
     }
     return group;
   }

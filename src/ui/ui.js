@@ -85,7 +85,8 @@ export class UI {
     }
     const inv = g.inventory;
     let eq = '';
-    if (g.photos?.on) eq = '<div class="big">Camera</div><div>click to shoot · <kbd>=</kbd> or a slot key to lower</div>';
+    if (p.vehicle?.isPlane) eq = '';
+    else if (g.photos?.on) eq = '<div class="big">Camera</div><div>click to shoot · <kbd>=</kbd> or a slot key to lower</div>';
     else if (inv.weapon) { const d = ITEMS[inv.weapon]; eq = `<div class="big">${esc(d.name.split(',')[0])}</div><div>${inv.loaded[inv.weapon] || 0} / ${d.mag} loaded · ${inv.count(d.ammo) + (d.ammoAlt ? inv.count(d.ammoAlt) : 0)} spare</div>`; if (h?.zoomLevel > 1 && h.aiming) eq += `<div class="muted">${h.zoomLevel.toFixed(0)}x</div>`; }
     else eq = `<div class="muted">Hands empty · <kbd>1</kbd>–<kbd>9</kbd> weapons/camera · <kbd>[</kbd> <kbd>]</kbd> cycle</div>`;
     eq += `<div class="muted">${inv.weight().toFixed(1)} / ${inv.capacity} kg${p.stance !== 'stand' ? ' · ' + p.stance : ''}${p.stalk ? ' · stalking' : ''}</div>`;
@@ -101,6 +102,7 @@ export class UI {
   showRadio() { this._radioShow = 6; }
   hintText() {
     const g = this.game, p = g.player;
+    if (p.vehicle?.hint) return p.vehicle.hint();
     if (p.vehicle) return `<kbd>W</kbd><kbd>S</kbd> throttle/brake · <kbd>Space</kbd> handbrake · <kbd>H</kbd> lights · <kbd>N</kbd> radio · <kbd>]</kbd> next song · <kbd>V</kbd> camera · <kbd>E</kbd> exit`;
     if (p.stand) return `<kbd>E</kbd> leave · <kbd>B</kbd> binoculars · <kbd>RMB</kbd> aim`;
     return `<kbd>Tab</kbd> inventory · <kbd>M</kbd> map · <kbd>B</kbd> binoculars · <kbd>F</kbd> call/inspect · <kbd>C</kbd>/<kbd>Z</kbd> stance · <kbd>Alt</kbd> mouse · <kbd>Esc</kbd> menu`;
@@ -233,7 +235,7 @@ export class UI {
   // ---------- pause menu & settings
   openTown() {
     const g = this.game; const list = [['diner', '🍔', 'Fireweed Diner', 'Doris · meals, coffee, gossip'], ['general', '🛒', "Hazel's General Store", 'groceries & supplies'], ['clinic', '⚕️', 'Health Clinic', 'Nurse Pam · treatment & pharmacy'], ['bank', '🏦', 'Credit Union', 'Marlene · savings & loans'], ['pawn', '💍', "Sal's Pawn & Loan", 'sell your gear, buy it used'], ['cobus', '🏍', 'Dirt Ridge Moto', 'Cobus · dirt bikes'], ['casino', '🎲', 'Lucky Caribou Casino', 'blackjack · poker · slots · plinko · roulette']];
-    this.panel(`<div class="pbox" style="width:min(560px,94vw)"><div class="phead"><h2>Towns & shops</h2><span class="muted">Fast travel · ${esc(g.business ? g.business.summary() : '')}</span></div><div class="pbody"><div class="list">${(() => { const row = ([k, ic, n, d]) => `<div class="row"><div><b>${ic} ${esc(n)}</b><small>${esc(d)}</small></div><button data-go="${k}">Go</button></div>`; const rows = { 'Fireweed Flats': list.slice() }; for (const t of g.travelList || []) (rows[t.town] ||= []).push([t.key, t.icon, t.name, t.desc]); return Object.entries(rows).map(([town, r]) => `<div class="sec">${esc(town).toUpperCase()}</div><div class="list">${r.map(row).join('')}</div>`).join(''); })()}</div><div class="pfoot"><button data-back>Back</button><button data-close>Close</button></div></div>`, (el) => {
+    this.panel(`<div class="pbox" style="width:min(560px,94vw)"><div class="phead"><h2>Towns & shops</h2><span class="muted">Fast travel · ${esc(g.business ? g.business.summary() : '')}</span></div><div class="pbody"><div class="list">${(() => { const row = ([k, ic, n, d]) => `<div class="row"><div><b>${ic} ${esc(n)}</b><small>${esc(d)}</small></div><button data-go="${k}">Go</button></div>`; const rows = { 'Fireweed Flats': list.slice(), 'Windswept Plains': [['airfield', '🛩', 'Windswept Airfield', 'one runway, one airplane, good luck']] }; for (const t of g.travelList || []) (rows[t.town] ||= []).push([t.key, t.icon, t.name, t.desc]); return Object.entries(rows).map(([town, r]) => `<div class="sec">${esc(town).toUpperCase()}</div><div class="list">${r.map(row).join('')}</div>`).join(''); })()}</div><div class="pfoot"><button data-back>Back</button><button data-close>Close</button></div></div>`, (el) => {
       el.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => g.property.goToShop(b.dataset.go));
       el.querySelector('[data-back]').onclick = () => this.openPause();
     });

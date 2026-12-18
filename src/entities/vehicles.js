@@ -754,7 +754,7 @@ export class Vehicles {
     g.ui.showRadio();
   }
   exit(force) {
-    const g = this.game, p = g.player, v = p.vehicle; if (!v) return;
+    const g = this.game, p = g.player, v = p.vehicle; if (!v) return; if (v.isPlane) { v.leave(force); return; }
     if (!force && Math.abs(v.speed) > 3 && !v.isHorse) { g.ui.note('Slow down first.', 'bad'); return; }
     if (v.isBoat) { this.exitBoat(v); return; }
     v.speed = 0; v.on = false; v.engine?.set(0, 0, false);
@@ -792,6 +792,7 @@ export class Vehicles {
     }
     this.traffic?.update(dt);
     if (this.testDrive) { this.testDrive.left -= dt; if (this.testDrive.left <= 0 && v === this.testDrive.v && Math.abs(v.speed) < 25) { g.ui.note(this.testDrive.site?.cobus ? 'Test ride over. Cobus is waving you back in.' : 'Test drive over. Dale\'s waving you back in.', 'info'); this.endTest(); return; } }
+    g.plane?.update(dt, v === g.plane); if (v && v === g.plane) return;
     if (!v) { this.head.intensity = 0; return; }
     if (g.modal) { v.drive(dt, { throttle: 0, brake: 0.3, steer: 0, hand: true }); this.camera(dt, v); return; }
     const ctrl = { throttle: inp.down('KeyW') ? 1 : 0, brake: inp.down('KeyS') ? 1 : 0, steer: (inp.down('KeyA') ? 1 : 0) - (inp.down('KeyD') ? 1 : 0), hand: inp.down('Space'), sprint: inp.down('ShiftLeft'), walk: inp.down('ControlLeft') };

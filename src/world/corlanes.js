@@ -215,7 +215,7 @@ export function buildCorlanes(game, parent) {
   }
   b.box(1.6, 0.75, 0.8, Mats.wood(0x6a4a2c), 16, 0.375, -11, {}); b.box(0.5, 0.35, 0.05, Mats.plain(0x222222), 16, 0.95, -11.2, { collide: false });
   b.mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.14, 14), Mats.plain(0x2a4a6a, 0.95), 18.4, 0.07, -9.6);
-  // Gus's office: Riley Tours, a desk, a sightings map and a plaster cast. Poster out in the shop by the stock room door.
+  // Riley's office: Riley's Tours, a desk, a sightings map and a plaster cast. Poster out in the shop by the stock room door.
   {
     const wd = Mats.wood(0x6a4a2c), dk = Mats.plain(0x2a2420, 0.9);
     const desk = b.box(2.3, 0.78, 0.95, wd, 9.2, 0.39, -10.5, {}); b.box(2.4, 0.05, 1.05, Mats.plain(0x8a6a44, 0.7), 9.2, 0.8, -10.5, { collide: false });
@@ -223,12 +223,12 @@ export function buildCorlanes(game, parent) {
     b.box(0.5, 0.03, 0.35, Mats.plain(0xe8e4d4, 0.9), 8.5, 0.84, -10.45, { collide: false }); // papers
     b.mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.06, 14), Mats.plain(0xd8d2c0, 0.9), 9.8, 0.85, -10.4); // plaster footprint cast
     b.box(0.12, 0.2, 0.26, Mats.plain(0xd8d2c0, 0.9), 9.9, 0.9, -10.4, { collide: false });
-    const map = b.sign('BIGFOOT SIGHTINGS', 2.4, 1.3, 9.2, 1.8, -13.78, { w: 640, h: 340, bg: '#d8cfa8', fg: '#2a2418', border: '#5a3a22', sub: 'Blackwater · Camp 4 · Bunker\'s Bog', subColor: '#8a2a1e' });
+    const map = b.sign('BIGFOOT SIGHTINGS', 2.4, 1.3, 9.2, 1.8, -13.78, { w: 640, h: 340, bg: '#d8cfa8', fg: '#2a2418', border: '#5a3a22', sub: 'Blackwater · Camp 4 · The Bog', subColor: '#8a2a1e' });
     for (const [x, y] of [[8.4, 1.6], [9.1, 2.1], [9.8, 1.5], [10.1, 2.0]]) b.box(0.07, 0.07, 0.05, Mats.plain(0xc8241a, 0.5), x, y, -13.73, { collide: false, cast: false });
-    b.sign('RILEY TOURS', 2.6, 0.75, 9.5, 1.95, -7.86, { w: 768, h: 220, bg: '#2f4a2a', fg: '#f4ead0', border: '#c9a24a', sub: 'jeep tours · ask Gus in the back', subColor: '#e8d8a8' });
+    b.sign("RILEY'S TOURS", 2.6, 0.75, 9.5, 1.95, -7.86, { w: 768, h: 220, bg: '#2f4a2a', fg: '#f4ead0', border: '#c9a24a', sub: 'jeep tours · ask Riley in the back', subColor: '#e8d8a8' });
     game.tourGuidePos = b.worldV(9.2, 0, -11.85);
     game.lightAnchors ||= []; game.lightAnchors.push({ name: 'corlanes_office', pts: [b.worldV(9, 2.9, -11), b.worldV(14, 2.9, -11)], color: 0xfff0d8, intensity: 7, dist: 9 });
-    game.interact?.add(desk, { prompt: () => 'Gus Moreau: book a Riley Tours trip [E]', action: () => game.tour?.openMenu(), range: 3, size: 2 });
+    game.interact?.add(desk, { prompt: () => 'Riley: book a Riley\'s Tours trip [E]', action: () => game.tour?.openMenu(), range: 3, size: 2 });
   }
   game.corlanes = {
     pos: b.worldV(0, 0, 0), door, origin: { x: X, y: Y, z: Z },
