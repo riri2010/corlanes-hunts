@@ -2,7 +2,7 @@
 import { fmtMoney, esc, pick, randi } from '../core/utils.js';
 
 const NAMES = ['Earl Thibodeau', 'Marcy & Glen Paquette', 'Northern Ridge Outfitters', 'Peace Country Wildlife Society', 'Wes Lindgren', 'Fireweed Flats Community Hall', 'Range Road 12 Ranch'];
-const SP_LABEL = { moose: 'moose', elk: 'elk', whitetail: 'whitetail deer', muledeer: 'mule deer', blackbear: 'black bear', grizzly: 'grizzly', wolf: 'wolf', coyote: 'coyote' };
+const SP_LABEL = { moose: 'moose', elk: 'elk', whitetail: 'whitetail deer', muledeer: 'mule deer', blackbear: 'black bear', grizzly: 'grizzly', wolf: 'wolf', coyote: 'coyote', caribou: 'caribou', bison: 'bison', mtngoat: 'mountain goat', bighorn: 'bighorn sheep', cougar: 'cougar', redfox: 'red fox', lynx: 'lynx' };
 
 export class Jobs {
   constructor(game) { this.game = game; this.active = []; this.offers = []; this.done = 0; this.lastRefresh = -1; }

@@ -34,7 +34,12 @@ function hawk() {
   const wing = new THREE.BoxGeometry(1.5, 0.03, 0.32), wl = new THREE.Mesh(wing, m), wr = new THREE.Mesh(wing, m); wl.position.x = -0.78; wr.position.x = 0.78; g.add(wl, wr);
   const tail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.4), mat(0x8a5a30)); tail.position.z = -0.45; g.add(tail); g.scale.setScalar(1.4); g.userData = { wl, wr }; return g;
 }
-const MAKE = { butterfly, firefly, frog, hare, hawk };
+function dragonfly() {
+  const g = new THREE.Group(), body = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.005, 0.12, 5), new THREE.MeshBasicMaterial({ color: pick([0x2a8ad8, 0x20b0a0, 0x3a9a40]) })); body.rotation.x = Math.PI / 2; g.add(body);
+  const wm = new THREE.MeshBasicMaterial({ color: 0xcfe8f0, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }), geo = new THREE.PlaneGeometry(0.09, 0.025);
+  const l = new THREE.Mesh(geo, wm), r = new THREE.Mesh(geo, wm); l.position.x = -0.05; r.position.x = 0.05; const wl = new THREE.Group(), wr = new THREE.Group(); wl.add(l); wr.add(r); wl.position.z = wr.position.z = 0.02; g.add(wl, wr); g.userData = { wl, wr }; return g;
+}
+const MAKE = { butterfly, firefly, frog, hare, hawk, dragonfly };
 
 export class WeatherFauna {
   constructor(game) { this.game = game; this.list = []; this.scan = 0; this.told = {}; this.group = new THREE.Group(); game.scene.add(this.group); }
@@ -46,6 +51,7 @@ export class WeatherFauna {
     const sun = day > 0.6 && rain < 0.05 && snow < 0.05 && gs < 0.2;
     return {
       butterfly: sun && temp > 13 && wind < 9 ? Math.round(12 * clamp((temp - 12) / 8, 0, 1) * (1 - cloud * 0.6)) : 0,
+      dragonfly: sun && temp > 15 && wind < 8 ? Math.round(8 * clamp((temp - 14) / 8, 0, 1)) : 0,
       firefly: night > 0.6 && rain < 0.05 && snow < 0.05 && temp > 7 && gs < 0.1 ? Math.round(22 * clamp((temp - 6) / 8, 0.3, 1)) : 0,
       frog: (rain > 0.2 || (fog > 0.5 && temp > 3)) && snow < 0.05 && gs < 0.2 && temp > 3 ? Math.round(5 + 9 * clamp(rain, 0, 1)) : 0,
       hare: gs > 0.3 || snow > 0.2 ? 5 : 0,
@@ -62,12 +68,12 @@ export class WeatherFauna {
     const g = this.game, p = g.player, T = g.terrain; let best = null, bs = -1;
     for (let i = 0; i < 8; i++) {
       const a = rand(0, 6.28), d = kind === 'hawk' ? rand(30, 80) : rand(9, 46), x = p.pos.x + Math.sin(a) * d, z = p.pos.z + Math.cos(a) * d; if (!this.valid(kind, x, z)) continue;
-      let s = 1 + Math.random(); if (kind === 'firefly' || kind === 'frog') s += (T.swampEdge(x, z) < 70 ? 2 : 0) + (T.rawDepth?.(x + 12, z) > 0.04 ? 1.5 : 0); if (s > bs) { bs = s; best = { x, z }; }
+      let s = 1 + Math.random(); if (kind === 'firefly' || kind === 'frog' || kind === 'dragonfly') s += (T.swampEdge(x, z) < 70 ? 2 : 0) + (T.rawDepth?.(x + 12, z) > 0.04 ? 1.5 : 0); if (s > bs) { bs = s; best = { x, z }; }
     }
     if (!best) return; const m = MAKE[kind](); const y = T.heightAt(best.x, best.z);
-    const e = { kind, mesh: m, pos: new THREE.Vector3(best.x, y + (kind === 'butterfly' ? rand(0.6, 1.8) : kind === 'firefly' ? rand(0.5, 2.2) : kind === 'hawk' ? rand(55, 80) : 0), best.z), t: rand(0, 10), st: 'idle', timer: rand(1, 4), dir: rand(0, 6.28), c: new THREE.Vector3(p.pos.x, 0, p.pos.z), r: rand(26, 44), ph: rand(0, 6.28) };
+    const e = { kind, mesh: m, pos: new THREE.Vector3(best.x, y + (kind === 'butterfly' || kind === 'dragonfly' ? rand(0.6, 1.8) : kind === 'firefly' ? rand(0.5, 2.2) : kind === 'hawk' ? rand(55, 80) : 0), best.z), t: rand(0, 10), st: 'idle', timer: rand(1, 4), dir: rand(0, 6.28), c: new THREE.Vector3(p.pos.x, 0, p.pos.z), r: rand(26, 44), ph: rand(0, 6.28) };
     m.position.copy(e.pos); this.group.add(m); this.list.push(e);
-    if (!this.told[kind]) { this.told[kind] = true; const msg = { butterfly: 'A warm, still day: butterflies are out in the meadow.', firefly: 'Warm, dry night. Fireflies drift over the water and the long grass.', frog: 'The rain has the frogs out. Watch where you step.', hare: 'Snowshoe hares in their white winter coats. They sit tight until you get close.', hawk: 'A hawk rides the thermals high overhead. Good light for it.' }[kind]; if (msg && g.ui) g.ui.note(msg, 'info'); }
+    if (!this.told[kind]) { this.told[kind] = true; const msg = { dragonfly: 'Warm and calm: dragonflies are darting over the water.', butterfly: 'A warm, still day: butterflies are out in the meadow.', firefly: 'Warm, dry night. Fireflies drift over the water and the long grass.', frog: 'The rain has the frogs out. Watch where you step.', hare: 'Snowshoe hares in their white winter coats. They sit tight until you get close.', hawk: 'A hawk rides the thermals high overhead. Good light for it.' }[kind]; if (msg && g.ui) g.ui.note(msg, 'info'); }
   }
   remove(e) { this.group.remove(e.mesh); e.mesh.traverse?.((o) => { if (o.geometry) o.geometry.dispose?.(); }); this.list.splice(this.list.indexOf(e), 1); }
   update(dt) {
@@ -88,6 +94,11 @@ export class WeatherFauna {
     e.timer -= dt; if (e.timer <= 0) { e.timer = rand(1, 3); e.dir += rand(-1.4, 1.4); } const sp = 0.9 + Math.sin(e.t * 2) * 0.3;
     e.pos.x += Math.sin(e.dir) * sp * dt; e.pos.z += Math.cos(e.dir) * sp * dt; const gy = T.heightAt(e.pos.x, e.pos.z); e.pos.y = clamp(e.pos.y + Math.sin(e.t * 3.1 + e.ph) * 0.4 * dt, gy + 0.5, gy + 2.2);
     e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.dir; const f = Math.sin(e.t * 22) * 0.9; e.mesh.userData.wl.rotation.z = f; e.mesh.userData.wr.rotation.z = -f;
+  }
+  do_dragonfly(e, dt, d, pp, T) {
+    e.timer -= dt; if (e.timer <= 0) { e.timer = rand(0.5, 1.6); e.dir += rand(-1.8, 1.8); } const sp = 2.2;
+    e.pos.x += Math.sin(e.dir) * sp * dt; e.pos.z += Math.cos(e.dir) * sp * dt; const gy = T.heightAt(e.pos.x, e.pos.z); e.pos.y = clamp(e.pos.y + Math.sin(e.t * 2.3 + e.ph) * 0.5 * dt, gy + 0.6, gy + 2);
+    e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.dir; const f = Math.sin(e.t * 40) * 0.5; e.mesh.userData.wl.rotation.z = f; e.mesh.userData.wr.rotation.z = -f;
   }
   do_firefly(e, dt, d, pp, T) {
     e.timer -= dt; if (e.timer <= 0) { e.timer = rand(1.5, 4); e.dir += rand(-1.5, 1.5); } e.pos.x += Math.sin(e.dir) * 0.45 * dt; e.pos.z += Math.cos(e.dir) * 0.45 * dt;

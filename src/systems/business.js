@@ -8,6 +8,10 @@ export const CHAINS = {
   gas: { name: 'Gas-N-Go', icon: '⛽', price: 96000, income: 560, tag: 'Fuel, convenience store and lottery tickets.', bg: '#1f5a3a', fg: '#ffffff', border: '#f2d060', sub: 'FUEL · SNACKS · COFFEE', body: 0xdad8cc, trim: 0x2a8a52, style: 'gas' },
   outfit: { name: 'Trapline Outfitters', icon: '🦌', price: 72000, income: 410, tag: 'Camo, boots and trail gear for the serious hunter.', bg: '#3a4a2a', fg: '#f2ead0', border: '#c9a24a', sub: 'HUNT · TRAP · SURVIVE', body: 0x5a6a44, trim: 0xc9a24a, style: 'outfit' },
   tackle: { name: 'Reel Deal Bait & Tackle', icon: '🎣', price: 48000, income: 270, tag: 'Rods, bait and tall tales for the water.', bg: '#1f4a6a', fg: '#ffffff', border: '#7ac0e8', sub: 'RODS · REELS · LIVE BAIT', body: 0x3a6a8a, trim: 0xe8e4d0, style: 'tackle' },
+  pizza: { name: 'Bear Claw Pizza', icon: '🍕', price: 64000, income: 360, tag: 'Wood-fired pizza by the slice or the whole pie.', bg: '#8a1f1a', fg: '#fff0c0', border: '#f2d060', sub: 'HOT · CHEESY · BEAR-SIZED', body: 0xb8402a, trim: 0xf6e4b0, style: 'pizza' },
+  hardware: { name: 'Timber Hardware & Lumber', icon: '🔨', price: 84000, income: 470, tag: 'Nails, tools and lumber for every cabin in the north.', bg: '#6a4a1a', fg: '#fff4d0', border: '#e8b84a', sub: 'TOOLS · LUMBER · PAINT', body: 0x8a6a3a, trim: 0xe8b84a, style: 'hardware' },
+  wash: { name: 'Suds Car Wash', icon: '🚿', price: 38000, income: 210, tag: 'Wash off the mud, the bog and the bear.', bg: '#1a5a8a', fg: '#ffffff', border: '#8ad8f8', sub: 'SPOTLESS TRUCKS SINCE 1998', body: 0x3a8ac0, trim: 0xe8f4fc, style: 'wash' },
+  bank: { name: 'Northern Savings Bank', icon: '🏦', price: 180000, income: 1050, tag: 'Loans, savings and a very large vault.', bg: '#1a3a2a', fg: '#f4e4b0', border: '#c9a24a', sub: 'YOUR MONEY, OUR MOOSE', body: 0x8a8a7a, trim: 0xd8d0b0, style: 'bank' },
   inn: { name: 'Timberline Inn', icon: '🛏', price: 130000, income: 760, tag: 'Log-cabin rooms and a hot breakfast.', bg: '#3a2a1a', fg: '#f4e4c0', border: '#c9a24a', sub: 'ROOMS · MEALS · MOUNTAIN VIEWS', body: 0x7a5a3a, trim: 0xe8d8a8, style: 'inn' },
 };
 // key, chain, town (positions are in world/towns.js)
@@ -16,6 +20,8 @@ export const OUTLETS = [
   { key: 'biz_dw_brew', chain: 'brew', town: 'Driftwood Bay' }, { key: 'biz_dw_burger', chain: 'burger', town: 'Driftwood Bay' }, { key: 'biz_dw_tackle', chain: 'tackle', town: 'Driftwood Bay' }, { key: 'biz_dw_inn', chain: 'inn', town: 'Driftwood Bay' }, { key: 'biz_dw_gas', chain: 'gas', town: 'Driftwood Bay' },
   { key: 'biz_br_outfit', chain: 'outfit', town: "Bunker's Rest" }, { key: 'biz_br_gas', chain: 'gas', town: "Bunker's Rest" }, { key: 'biz_br_brew', chain: 'brew', town: "Bunker's Rest" }, { key: 'biz_br_inn', chain: 'inn', town: "Bunker's Rest" },
   { key: 'biz_ws_gas', chain: 'gas', town: 'Whistle Stop' }, { key: 'biz_ws_inn', chain: 'inn', town: 'Whistle Stop' },
+  { key: 'biz_br_pizza', chain: 'pizza', town: "Bunker's Rest" }, { key: 'biz_br_hardware', chain: 'hardware', town: "Bunker's Rest" },
+  { key: 'biz_ws_wash', chain: 'wash', town: 'Whistle Stop' }, { key: 'biz_ws_bank', chain: 'bank', town: 'Whistle Stop' },
 ];
 const MAXLVL = 4;
 

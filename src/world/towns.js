@@ -130,6 +130,24 @@ function outletProps(b, st, w, d, C) {
     for (const lx of [w / 4, w / 4 + 1.4]) { b.box(0.8, 0.5, 0.8, Mats.plain(0x4a5a3a, 0.9), lx, 0.25, d / 4); }
     b.box(0.2, 1.0, 1.2, Mats.wood(0x3a2a1a), w / 2 - 0.4, 1.2, -1.2); // fireplace mantel
     b.box(1.4, 1.2, 0.5, Mats.concrete(0x7a5a4a), w / 2 - 0.9, 0.6, -1.2); b.box(0.7, 0.5, 0.06, Mats.emissive(0xff8a2a, 1.2), w / 2 - 0.9, 0.5, -0.94, { collide: false, cast: false });
+  } else if (st === 'pizza') {
+    counter(b, -w / 4, -d / 2 + 1.4, w / 2, Mats.plain(0x8a1f1a, 0.5), Mats.plain(0xf0e8d0, 0.3)); till(b, -w / 4 + 1.2, -d / 2 + 1.4);
+    b.box(1.6, 1.4, 1.2, Mats.concrete(0x6a4a3a), w / 4, 0.7, -d / 2 + 1.0); b.box(0.9, 0.5, 0.06, Mats.emissive(0xff7a1a, 1.2), w / 4, 0.7, -d / 2 + 1.62, { collide: false, cast: false }); // wood-fired oven
+    for (const tx of [-1.8, 1.8]) { b.box(1.0, 0.75, 1.0, Mats.wood(0x6a4a2a), tx, 0.4, d / 4); }
+  } else if (st === 'hardware') {
+    counter(b, 0, -d / 2 + 1.4, w / 3, Mats.wood(0x5a3a22), Mats.wood(0x8a6a3a)); till(b, 1.0, -d / 2 + 1.4);
+    shelfUnit(b, 0, -d / 2 + 0.7, w - 3, 'x', [0xc8302a, 0x3a6ab8, 0xe8c030, 0x8a8a8a, 0x3a8a3a], 4, 41);
+    for (let i = 0; i < 5; i++) b.box(3.0, 0.14, 0.14, Mats.wood(0xc8a468), -w / 2 + 1.2, 0.2 + i * 0.16, d / 4, { collide: false }); // stacked lumber
+    b.box(0.8, 0.5, 0.8, Mats.plain(0xc8302a, 0.6), w / 4, 0.25, d / 4); b.box(0.8, 0.5, 0.8, Mats.plain(0x3a6ab8, 0.6), w / 4 + 1.0, 0.25, d / 4); // paint cans
+  } else if (st === 'wash') {
+    counter(b, 0, -d / 2 + 1.4, w / 3, Mats.plain(0x1a5a8a, 0.5), Mats.plain(0xe8f4fc, 0.3)); till(b, 1.0, -d / 2 + 1.4);
+    for (let i = 0; i < 4; i++) b.cyl(0.18, 0.18, 1.0, Mats.plain([0x3a8ad8, 0xe8c030, 0xd8541e, 0x3a9a40][i], 0.5), -w / 2 + 1.2 + i * 0.5, 0.5, d / 4, { collide: false }); // soap bottles
+    b.box(2.2, 0.9, 0.6, Mats.glass(), w / 4, 0.6, d / 4);
+  } else if (st === 'bank') {
+    counter(b, 0, -d / 2 + 1.6, w - 4, Mats.wood(0x2a3a2a), Mats.wood(0x8a6a3a)); till(b, 1.2, -d / 2 + 1.6);
+    b.box(0.08, 1.0, w - 4, Mats.glass(), 0, 1.9, -d / 2 + 1.6, { collide: false, cast: false }); // teller glass
+    b.cyl(1.0, 1.0, 0.5, Mats.metal(0x8a8e92), -w / 2 + 1.8, 1.2, -d / 2 + 0.9); b.box(0.5, 0.5, 0.06, Mats.metal(0xc9a24a), -w / 2 + 1.8, 1.2, -d / 2 + 1.42, { collide: false, cast: false }); // vault door
+    for (const sx of [-1, 1]) b.box(0.6, 0.45, 0.6, Mats.plain(0x2a3a2a, 0.9), sx * 2.2, 0.25, d / 4);
   }
 }
 // registers the franchise lamp + counter interaction
@@ -240,6 +258,7 @@ function bunkers(game, parent) {
   // outlets
   outlet(game, parent, 'biz_br_outfit', W(Z - 10, { w: 10, d: 8 })); outlet(game, parent, 'biz_br_gas', W(Z + 18, { w: 10, d: 8 }));
   outlet(game, parent, 'biz_br_brew', E(Z - 8, { w: 9, d: 8 })); outlet(game, parent, 'biz_br_inn', E(Z + 22, { w: 14, d: 11 }));
+  outlet(game, parent, 'biz_br_pizza', W(Z + 42, { w: 10, d: 8 })); outlet(game, parent, 'biz_br_hardware', E(Z + 46, { w: 11, d: 8 }));
   // houses behind the rows
   const cols = [0x8a6a48, 0x6a7a5a, 0x9a8a6a, 0x7a5a42, 0x5a6a62, 0xa89a7a, 0x8a7a62];
   [[-44, -42], [-44, -16], [-44, 12], [-44, 40], [44, -40], [44, -12], [44, 14], [44, 42]].forEach(([dx, dz], i) => house(game, parent, { x: X + dx - (i % 2) * 3, z: Z + dz, rot: dx < 0 ? PI / 2 : -PI / 2, col: cols[i % 7], roof: i % 2 ? 0x3a3a38 : 0x4a3a2a, w: 7.4 + (i % 3) * 0.4 }));
@@ -271,6 +290,7 @@ function whistleStop(game, parent) {
   const dinerAct = () => game.newtowns.eatery('The Rail Spike Diner', 'Rosalie', [['Chicken-fried steak', 'Gravy, mash, and a pickle on the side.', 17, { f: 68, d: 5, b: 0.4 }], ['Rail Spike burger', 'Bison patty, bacon, fried egg.', 15, { f: 58, d: 4, b: 0.3 }], ['Peach pie', 'Warm, with a scoop of ice cream.', 7, { f: 22, d: 2, b: 0.2, r: 1 }], ['Cowboy coffee', 'Boiled, strong enough to stand a spoon in.', 3, { f: 0, d: 12, b: 0.6, r: 4 }], ['Bison chili', 'Smoked, with cornbread.', 12, { f: 44, d: 8, b: 0.7, r: 2 }], ['Ranch breakfast', 'Eggs, hash browns, steak, toast.', 18, { f: 74, d: 4, b: 0.4, r: 3 }]], ['"My granddad drove cattle up from the border. Said the ghost of the trail boss walks the plains still. Whistling, they say."', '"If you hear the whistle LOUD, relax, he is far away. If you hear it soft... well. Eat your pie, hon."', '"Keep a dog with you out there. Dogs make him run. Nobody knows why."', '"Stand still, look him in the hat, do not blink. That is what the old drovers said. I have never tried it."', '"Walt says the windmill squeaks different at night."'], [6, 22]);
   poke(game, b, 3.8, 1.2, -3.6, 'The Rail Spike Diner: order food [E]', dinerAct); keep('Rosalie', { skin: 0xe8c0a0, shirt: 0x2a5a6a, shirt2: 0xf0e8d0, pants: 0x2a2a2a, hair: 0xb89a6a, tag: 'ROSALIE', wide: 1.05 }, b, dinerAct, ['Sit anywhere, hon.', 'Coffee? Of course coffee.'], ['Pie is the answer. I do not care what the question was.', 'The trains stopped coming in the eighties. The whistle did not.'], {});
   outlet(game, parent, 'biz_ws_gas', W(Z + 14, { w: 10, d: 8 })); outlet(game, parent, 'biz_ws_inn', E(Z + 22, { w: 14, d: 11 }));
+  outlet(game, parent, 'biz_ws_wash', W(Z + 40, { w: 10, d: 8 })); outlet(game, parent, 'biz_ws_bank', E(Z + 48, { w: 12, d: 9 }));
   const cols = [0xb8a888, 0x8a9a7a, 0xc8b898, 0x9a7a5a, 0x7a8a82, 0xd0c4a0, 0xa89a7a];
   [[-44, -42], [-44, -16], [-44, 12], [-44, 40], [44, -40], [44, -12], [44, 14], [44, 42]].forEach(([dx, dz], i) => house(game, parent, { x: X + dx - (i % 2) * 3, z: Z + dz, rot: dx < 0 ? PI / 2 : -PI / 2, col: cols[i % 7], roof: i % 2 ? 0x5a3a2a : 0x3a3a38, w: 7.4 + (i % 3) * 0.4 }));
   { const b2 = new Builder(game, parent); for (const dz of [-52, -26, 0, 26, 52]) for (const sx of [-1, 1]) { b2.begin(X + sx * 7, T.heightAt(X + sx * 7, Z + dz), Z + dz, 0, 'lamp'); lampPost(game, b2, 0, 0, 0xffd890); } }

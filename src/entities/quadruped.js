@@ -184,7 +184,12 @@ export function buildQuadruped(p) {
 
 function addAntlers(head, type, G, hl, s) {
   const am = plain(0xb8a67e, 0.7); const tip = plain(0xe8e0cc, 0.5); const g = new THREE.Group(); g.position.set(0, G * 0.35, -hl * 0.1); head.add(g);
-  if (type === 'moose') {
+  if (type === 'sheep') { // big curled horns
+    const hm = plain(0x8a7450, 0.8);
+    for (const sd of [-1, 1]) {
+      const r = G * 0.42 * s; const horn = new THREE.Mesh(new THREE.TorusGeometry(r, G * 0.07 * s, 6, 14, Math.PI * 1.45), hm); horn.position.set(sd * G * 0.22, G * 0.05, -G * 0.1); horn.rotation.set(0, sd * Math.PI / 2, sd > 0 ? Math.PI * 0.62 : Math.PI * 0.38); horn.castShadow = true; g.add(horn);
+    }
+  } else if (type === 'moose') {
     for (const sd of [-1, 1]) {
       const base = mesh(new THREE.CylinderGeometry(G * 0.05 * s, G * 0.07 * s, G * 0.5 * s, 7), am, g, sd * G * 0.25 * s, G * 0.1, 0); base.rotation.z = sd * 1.2;
       const palm = mesh(sph(1, 12, 6), am, g, sd * G * 0.95 * s, G * 0.32 * s, -G * 0.05, G * 0.7 * s, G * 0.05, G * 0.36 * s); palm.rotation.set(0.15, sd * 0.25, sd * 0.4);

@@ -25,6 +25,13 @@ export const SPECIES = {
   grizzly: { name: 'Grizzly bear', male: 'boar', female: 'sow', kg: [160, 380], q: { len: 1.9, height: 1.05, girth: 0.6, neck: 0.25, head: 0.3, leg: 0.32, color: 0x6e5236, belly: 0x5a4028, legColor: 0x3a2a1c, tail: 0.04, hump: 0.55, ears: 'round', earLen: 0.32, snout: 0x8a6a48, paw: true, hoof: 0x0a0a0a }, walk: 1.1, run: 13, sight: 80, hear: 110, smell: 700, herd: [1, 1], track: 'bear', meat: 0, calls: ['predator'], sound: 'bearroar', tough: 2.4, bear: true, grizzly: true, hibernate: true },
   wolf: { name: 'Grey wolf', male: 'male', female: 'female', kg: [32, 60], q: { len: 1.15, height: 0.75, girth: 0.21, neck: 0.4, head: 0.3, leg: 0.24, color: 0x6e6862, belly: 0xbcb4aa, legColor: 0x8a8278, tail: 0.38, bushy: true, earLen: 0.55, snout: 0x9a9288, paw: true, tailColor: 0x5a544e }, walk: 1.5, run: 15, sight: 150, hear: 160, smell: 500, herd: [3, 6], track: 'paw', meat: 0, calls: ['predator'], sound: 'wolf', tough: 0.8, canine: true },
   coyote: { name: 'Coyote', male: 'male', female: 'female', kg: [10, 18], q: { len: 0.95, height: 0.58, girth: 0.16, neck: 0.4, head: 0.32, leg: 0.26, color: 0x9a7a58, belly: 0xd8c8b0, legColor: 0xa88a68, tail: 0.38, bushy: true, earLen: 0.75, snout: 0xb89a78, paw: true, tailColor: 0x7a5e44 }, walk: 1.4, run: 14, sight: 150, hear: 140, smell: 400, herd: [1, 2], track: 'paw', meat: 0, calls: ['predator'], sound: 'coyote', tough: 0.5, canine: true },
+  caribou: { name: 'Woodland caribou', male: 'bull', female: 'cow', kg: [110, 210], q: { len: 1.75, height: 1.05, girth: 0.33, neck: 0.4, head: 0.29, leg: 0.22, color: 0x6a5a4c, belly: 0xe4dccc, legColor: 0x5a4a3c, tail: 0.1, mane: 0xe8e0d0, earLen: 0.5, snout: 0x3a3028 }, antlers: 'mule', walk: 1.2, run: 13, sight: 170, hear: 100, smell: 300, herd: [3, 7], track: 'hoof', meat: 0.45, prey: true, calls: ['deer'], sound: 'deergrunt', alarm: 'deer', tough: 1.2 },
+  bison: { name: 'Wood bison', male: 'bull', female: 'cow', kg: [450, 900], q: { len: 2.6, height: 1.55, girth: 0.58, neck: 0.3, head: 0.34, leg: 0.17, color: 0x2e2218, belly: 0x241a12, legColor: 0x3a2c20, tail: 0.1, hump: 0.8, mane: 0x3a2a1c, earLen: 0.3, snout: 0x1e1610 }, walk: 1.0, run: 12, sight: 100, hear: 90, smell: 300, herd: [3, 9], track: 'hoof', meat: 0.5, prey: true, calls: ['moose'], sound: 'moose', alarm: null, tough: 2.8 },
+  mtngoat: { name: 'Mountain goat', male: 'billy', female: 'nanny', kg: [55, 130], q: { len: 1.3, height: 0.9, girth: 0.3, neck: 0.35, head: 0.26, leg: 0.2, color: 0xeee8dc, belly: 0xe4ddd0, legColor: 0xdcd4c4, tail: 0.08, earLen: 0.4, snout: 0x2a2622 }, walk: 1.0, run: 11, sight: 220, hear: 110, smell: 260, herd: [1, 3], track: 'hoof', meat: 0.4, prey: true, calls: ['deer'], sound: 'deergrunt', alarm: 'deer', tough: 1 },
+  bighorn: { name: 'Bighorn sheep', male: 'ram', female: 'ewe', kg: [55, 125], q: { len: 1.35, height: 0.95, girth: 0.3, neck: 0.38, head: 0.27, leg: 0.22, color: 0x8a7258, belly: 0xe6dccb, legColor: 0x7a644c, tail: 0.06, rump: 0xeee6d6, earLen: 0.3, snout: 0xd8cdb8 }, antlers: 'sheep', walk: 1.1, run: 12, sight: 230, hear: 110, smell: 280, herd: [2, 6], track: 'hoof', meat: 0.42, prey: true, calls: ['deer'], sound: 'deergrunt', alarm: 'deer', tough: 1.1 },
+  cougar: { name: 'Cougar', male: 'tom', female: 'female', kg: [45, 90], q: { len: 1.3, height: 0.7, girth: 0.2, neck: 0.4, head: 0.27, leg: 0.24, color: 0xb08a5e, belly: 0xe0cfae, legColor: 0xa07c52, tail: 0.65, bushy: false, earLen: 0.35, ears: 'round', snout: 0xd8c6a4, paw: true, tailColor: 0x5a4430 }, walk: 1.3, run: 16, sight: 160, hear: 170, smell: 250, herd: [1, 1], track: 'paw', meat: 0, calls: ['predator'], sound: 'bearroar', tough: 0.9, canine: true, cat: true },
+  redfox: { name: 'Red fox', male: 'dog', female: 'vixen', kg: [4, 7], q: { len: 0.7, height: 0.4, girth: 0.12, neck: 0.4, head: 0.3, leg: 0.28, color: 0xc4602a, belly: 0xf0e8dc, legColor: 0x2a1a12, tail: 0.5, bushy: true, earLen: 0.8, snout: 0xe8dcc8, paw: true, tailColor: 0xd87a38 }, walk: 1.4, run: 14, sight: 150, hear: 170, smell: 400, herd: [1, 1], track: 'paw', meat: 0, calls: ['predator'], sound: 'coyote', tough: 0.3, canine: true },
+  lynx: { name: 'Canada lynx', male: 'tom', female: 'female', kg: [8, 14], q: { len: 0.85, height: 0.5, girth: 0.15, neck: 0.4, head: 0.3, leg: 0.3, color: 0x9a8e7c, belly: 0xd8d0c0, legColor: 0x8a7e6c, tail: 0.12, earLen: 0.7, snout: 0xc8bcaa, paw: true, tailColor: 0x2a2622 }, walk: 1.3, run: 14, sight: 170, hear: 170, smell: 250, herd: [1, 1], track: 'paw', meat: 0, calls: ['predator'], sound: 'coyote', tough: 0.4, canine: true, cat: true },
 };
 const BIRDS = {
   duck: { name: 'Mallard', kg: [1.0, 1.4], color: 0x6a5a44, head: 0x1a5a2a, size: 0.32, flock: [4, 10], call: 'duck', water: true },
@@ -179,7 +186,7 @@ class Animal {
     // animate
     this.model.visible = pd < Math.min(650, this.game.settings.drawDist * 0.7);
     if (this.model.visible && (!far || Math.random() < 0.3)) {
-      this.st.speed = this.speed / this.scale; this.st.tailUp = this.state === 'flee' && S.q.whiteTail; this.st.tailWag = S.canine && this.state !== 'flee' && Math.random() < 0.01;
+      this.st.speed = this.speed / this.scale; this.st.tailUp = this.state === 'flee' && S.q.whiteTail; this.st.tailWag = S.canine && !S.cat && this.state !== 'flee' && Math.random() < 0.01;
       if (this.state === 'alert' || this.st.alert) { const rel = wrapAngle(Math.atan2(pp.x - this.pos.x, pp.z - this.pos.z) - this.yaw); this.st.look = clamp(rel, -1, 1); } else this.st.look = 0;
       animateRig(this.model, this.st, far ? dt * 3 : dt);
     }
@@ -349,6 +356,13 @@ export class Animals {
       case 'grizzly': return winter ? 0 : (remote ? 0.6 : 0) + (h > 120 ? 0.6 : 0) + (river && remote ? 0.4 : 0);
       case 'wolf': return remote ? 0.45 + (sw ? 0.3 : 0) : 0.05;
       case 'coyote': return (prairie ? 2.5 : 0) + (field ? 1.5 : 0.2) + (h < 40 ? 0.3 : 0);
+      case 'caribou': return (remote ? 1.5 : 0.1) + (sw ? 1.5 : 0) + (forest > 0.5 ? 0.8 : 0) + (h > 90 ? 0.8 : 0);
+      case 'bison': return (prairie ? 3 : 0) + (field ? 1.5 : 0) + (remote ? 0.4 : 0);
+      case 'bighorn': return (h > 70 ? 2.5 : 0) + (remote ? 1 : 0) + (forest < 0.4 ? 0.8 : 0);
+      case 'mtngoat': return h > 110 ? 3 + (remote ? 1 : 0) : 0;
+      case 'cougar': return winter ? 0.1 : (remote ? 0.8 : 0.05) + (h > 70 ? 0.4 : 0) + forest * 0.3;
+      case 'redfox': return (field ? 2 : 0.2) + (prairie ? 1.5 : 0) + (cut ? 1 : 0) + forest * 0.4;
+      case 'lynx': return (remote ? 0.9 : 0.05) + (forest > 0.5 ? 0.8 : 0) + (sw ? 0.5 : 0);
     }
     return 0;
   }
@@ -359,7 +373,7 @@ export class Animals {
     if (big < cap) {
       for (let tries = 0; tries < 10; tries++) {
         const a = rand(0, 6.28), d = rand(180, 650); const x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
-        const weights = Object.keys(SPECIES).map((sp) => [sp, this.habitatScore(sp, x, z) * ({ whitetail: 1.4, muledeer: 0.8, moose: 1, elk: 0.9, blackbear: 0.45, grizzly: 0.2, wolf: 0.25, coyote: 0.6 }[sp])]);
+        const weights = Object.keys(SPECIES).map((sp) => [sp, this.habitatScore(sp, x, z) * ({ whitetail: 1.4, muledeer: 0.8, moose: 1, elk: 0.9, blackbear: 0.45, grizzly: 0.2, wolf: 0.25, coyote: 0.6, caribou: 0.7, bison: 0.5, mtngoat: 0.5, bighorn: 0.6, cougar: 0.1, redfox: 0.5, lynx: 0.15 }[sp] ?? 0.3)]);
         const tot = weights.reduce((s, w) => s + w[1], 0); if (tot < 0.3) continue;
         let r = Math.random() * tot, sp = weights[0][0]; for (const [k, w] of weights) { r -= w; if (r <= 0) { sp = k; break; } }
         this.spawnGroup(sp, new THREE.Vector3(x, 0, z)); break;
