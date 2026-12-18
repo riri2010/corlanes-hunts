@@ -14,7 +14,12 @@
 <body>
 <canvas id="c"></canvas>
 
-<div id="loading"><div class="lbox"><h1>CORLANES HUNTS</h1><p id="loadText">Loading…</p><div class="lbar"><i id="loadBar"></i></div></div></div>
+<form id="gate" class="hidden" autocomplete="off">
+  <div class="gbox"><h1>CORLANES HUNTS</h1><p>Security question</p><label for="gateIn"></label>
+    <input id="gateIn" type="text" maxlength="40" autocapitalize="off" spellcheck="false"><button type="submit">Enter</button><div role="alert"></div></div>
+</form>
+
+<div id="loading" class="hidden"><div class="lbox"><h1>CORLANES HUNTS</h1><p id="loadText">Loading…</p><div class="lbar"><i id="loadBar"></i></div></div></div>
 
 <div id="title" class="screen hidden">
   <div class="tbox">
@@ -53,6 +58,6 @@
 <div id="panel" class="hidden"></div>
 <div id="dialogue" class="hidden"></div>
 
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/gate.js"></script>
 </body>
 </html>
