@@ -14,8 +14,9 @@ const col = (c, r = 0.8) => M('c' + c + r, () => new THREE.MeshStandardMaterial(
 export function buildHuman(o) {
   const root = new THREE.Group(); const s = o.scale || 1; const wide = o.wide || 1;
   const skin = col(o.skin || 0xe0b090, 0.7);
-  const shirt = o.shirtTex === 'plaid' ? M('plaid' + o.shirt, () => new THREE.MeshStandardMaterial({ map: Tex.plaid(o.shirt, o.shirt2 || 0x1d1d1d), roughness: 0.9 })) : col(o.shirt || 0x3a5a7a, 0.85);
-  const pants = col(o.pants || 0x2f3f5a, 0.9), boots = col(o.boots || 0x3a2a1a, 0.7);
+  const shirt = o.shirtTex === 'plaid' ? M('plaid' + o.shirt, () => new THREE.MeshStandardMaterial({ map: Tex.plaid(o.shirt, o.shirt2 || 0x1d1d1d), roughness: 0.9 })) : o.shirtTex === 'camo' ? M('camo' + o.shirt, () => new THREE.MeshStandardMaterial({ map: Tex.camo(o.shirt), roughness: 0.9 })) : col(o.shirt || 0x3a5a7a, 0.85);
+  const pants = o.pantsTex === 'camo' ? M('camop' + o.pants, () => new THREE.MeshStandardMaterial({ map: Tex.camo(o.pants), roughness: 0.9 })) : col(o.pants || 0x2f3f5a, 0.9), boots = col(o.boots || 0x3a2a1a, 0.7);
+  const dark = (c, k = 0.62) => new THREE.Color(c).multiplyScalar(k).getHex(); const shirtDark = col(dark(o.shirt || 0x3a5a7a), 0.85), pantsDark = col(dark(o.pants || 0x2f3f5a, 0.75), 0.9), sole = col(0x141210, 0.95), bootTop = col(dark(o.boots ?? 0x3a2a1a, 0.8), 0.75);
   const add = (geo, m, parent, x, y, z) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; parent.add(me); return me; };
   const hips = new THREE.Group(); hips.position.y = 0.95 * s; root.add(hips);
   const legs = [];
@@ -25,14 +26,26 @@ export function buildHuman(o) {
     const knee = new THREE.Group(); knee.position.y = -0.46 * s; hip.add(knee);
     add(new THREE.CapsuleGeometry(0.065 * s, 0.36 * s, 4, 8), pants, knee, 0, -0.22 * s, 0);
     add(new THREE.BoxGeometry(0.12 * s, 0.1 * s, 0.27 * s), boots, knee, 0, -0.44 * s, 0.05 * s);
+    add(new THREE.CylinderGeometry(0.068 * s, 0.074 * s, 0.13 * s, 10), boots, knee, 0, -0.39 * s, 0); // boot shaft
+    add(new THREE.TorusGeometry(0.069 * s, 0.011 * s, 5, 12), bootTop, knee, 0, -0.325 * s, 0).rotation.x = Math.PI / 2; // boot collar
+    add(new THREE.BoxGeometry(0.125 * s, 0.022 * s, 0.285 * s), sole, knee, 0, -0.495 * s, 0.05 * s); // sole
+    add(new THREE.CylinderGeometry(0.071 * s, 0.069 * s, 0.05 * s, 10), pantsDark, knee, 0, -0.29 * s, 0); // trouser cuff
     legs.push({ hip, knee, sd });
   }
   const torso = new THREE.Group(); hips.add(torso);
   add(new THREE.CapsuleGeometry(0.17 * s * wide, 0.36 * s, 4, 10), shirt, torso, 0, 0.3 * s, 0).scale.z = 0.72 * (o.belly || 1);
   if (o.vest) { const v = add(new THREE.CapsuleGeometry(0.178 * s * wide, 0.3 * s, 4, 10), col(o.vest, 0.85), torso, 0, 0.32 * s, 0); v.scale.set(1, 1, 0.74 * (o.belly || 1)); }
   if (o.tag) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.09 * s, 0.035 * s), M('tag' + o.tag, () => new THREE.MeshStandardMaterial({ map: Tex.sign(o.tag, { w: 256, h: 96, bg: '#f4ead0', fg: '#1e3a2a', border: '#1e3a2a' }) }))); t.position.set(0.08 * s, 0.46 * s, 0.13 * s * (o.belly || 1)); torso.add(t); }
+  { // belt, buckle, zip placket, chest pockets
+    const zf = 0.17 * s * 0.72 * (o.belly || 1), xw = 0.17 * s * wide;
+    const belt = add(new THREE.CylinderGeometry(xw * 1.02, xw * 1.02, 0.045 * s, 14), col(0x2a1c12, 0.6), torso, 0, 0.1 * s, 0); belt.scale.z = 0.72 * (o.belly || 1);
+    add(new THREE.BoxGeometry(0.045 * s, 0.035 * s, 0.01 * s), col(0xc9a24a, 0.3), torso, 0, 0.1 * s, zf * 1.03 + 0.004 * s);
+    if (!o.vest) { add(new THREE.BoxGeometry(0.012 * s, 0.34 * s, 0.006 * s), shirtDark, torso, 0, 0.3 * s, zf + 0.003 * s); for (const px of [-0.075, 0.075]) { add(new THREE.BoxGeometry(0.07 * s, 0.065 * s, 0.01 * s), shirtDark, torso, px * s * wide, 0.4 * s, zf * 0.97 + 0.004 * s); add(new THREE.BoxGeometry(0.074 * s, 0.014 * s, 0.012 * s), shirt, torso, px * s * wide, 0.428 * s, zf * 0.97 + 0.005 * s); } }
+    else add(new THREE.BoxGeometry(0.012 * s, 0.3 * s, 0.006 * s), col(dark(o.vest, 0.6), 0.8), torso, 0, 0.32 * s, zf * 1.03 + 0.003 * s); // vest zip
+  }
   const neck = new THREE.Group(); neck.position.y = 0.62 * s; torso.add(neck);
   add(new THREE.CylinderGeometry(0.055 * s, 0.065 * s, 0.1 * s, 8), skin, neck, 0, 0.03 * s, 0);
+  add(new THREE.TorusGeometry(0.078 * s * Math.min(wide, 1.08), 0.02 * s, 6, 14), shirtDark, neck, 0, -0.02 * s, 0).rotation.x = Math.PI / 2; // collar
   const head = new THREE.Group(); head.position.y = 0.17 * s; neck.add(head);
   add(new THREE.SphereGeometry(0.115 * s, 14, 12), skin, head, 0, 0, 0).scale.set(0.92, 1.08, 1);
   add(new THREE.SphereGeometry(0.025 * s, 6, 5), skin, head, 0, -0.01 * s, 0.11 * s);
@@ -53,6 +66,7 @@ export function buildHuman(o) {
     add(new THREE.CapsuleGeometry(0.055 * s, 0.24 * s, 4, 8), shirt, sh, 0, -0.16 * s, 0);
     const el = new THREE.Group(); el.position.y = -0.31 * s; sh.add(el);
     add(new THREE.CapsuleGeometry(0.048 * s, 0.22 * s, 4, 8), shirt, el, 0, -0.14 * s, 0);
+    add(new THREE.CylinderGeometry(0.052 * s, 0.05 * s, 0.045 * s, 10), shirtDark, el, 0, -0.255 * s, 0); // cuff
     add(new THREE.SphereGeometry(0.05 * s, 8, 6), skin, el, 0, -0.3 * s, 0.01 * s);
     sh.rotation.z = sd * 0.08; arms.push({ sh, el, sd });
   }

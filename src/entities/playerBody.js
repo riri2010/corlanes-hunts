@@ -21,7 +21,8 @@ export class PlayerBody {
     if (this.root) { g.scene.remove(this.root); this.root = null; }
     const J = ITEMS[slots.jacket], V = ITEMS[slots.vest], P = ITEMS[slots.pants], H = ITEMS[slots.hat], B = ITEMS[slots.boots];
     const o = { skin: 0xd9a88a, shirt: J ? J.color : 0x5a6a4a, pants: P ? P.color : 0x4a4a3a, boots: B ? B.color ?? 0x3a2a1a : 0x3a2a1a, hair: 0x4a3222 };
-    if (J?.tex === 'plaid') { o.shirtTex = 'plaid'; o.shirt2 = 0x1d1d1d; }
+    if (J?.tex === 'plaid') { o.shirtTex = 'plaid'; o.shirt2 = 0x1d1d1d; } else if (J?.tex === 'camo') o.shirtTex = 'camo';
+    if (P?.tex === 'camo') o.pantsTex = 'camo';
     if (V) o.vest = V.color;
     const root = buildHuman(o); root.name = 'playerBody';
     const h = root.userData.h;
