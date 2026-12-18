@@ -50,6 +50,7 @@ import { Animals } from './entities/animals.js';
 import { UI } from './ui/ui.js';
 import { Inventory, Storage, Economy, Licenses } from './systems/inventory.js';
 import { Shop } from './systems/shop.js';
+import { Gunsmith } from './systems/gunsmith.js';
 import { Talk } from './systems/talk.js';
 import { Survival } from './systems/survival.js';
 import { Camp } from './systems/camp.js';
@@ -123,7 +124,7 @@ async function boot() {
   game.audio = new AudioEngine(game); game.radio = new RockRadio(game.audio);
   game.inventory = new Inventory(game); game.storage = new Storage(game); game.economy = new Economy(game); game.licenses = new Licenses(game);
   game.player = new Player(game); game.playerBody = new PlayerBody(game); game.camMode = game.settings.camMode || 0; game.camView = 0;
-  game.shop = new Shop(game); game.casino = new Casino(game); game.townshops = new TownShops(game); game.camp = new Camp(game); game.camp.building = true;
+  game.shop = new Shop(game); game.gunsmith = new Gunsmith(game); game.casino = new Casino(game); game.townshops = new TownShops(game); game.camp = new Camp(game); game.camp.building = true;
   game.survival = new Survival(game); game.fishing = new Fishing(game); game.spearfish = new SpearFishing(game); game.marina = new Marina(game); game.business = new Business(game); game.newtowns = new NewTowns(game);
   game.lightAnchors = [];
   const world = new THREE.Group(); scene.add(world); game.world = world;
@@ -246,7 +247,7 @@ function newGame(silent, sandbox = false) {
   const g = game;
   g.time.total = g.time.fromDate(9, 8, 6, 30); g.weather.setType('partly', true);
   g.economy.sandbox = false; g.economy.money = 14500; g.economy.sandbox = sandbox; g.licenses.owned = {}; g.licenses.used = {}; g.licenses.harvests = [];
-  g.inventory.items = []; g.inventory.slots = { jacket: 'jacket_wool', vest: null, pants: null, hat: 'hat_cap', gloves: null, boots: 'boots_leather', pack: null }; g.inventory.weapon = null; g.inventory.loaded = {};
+  g.inventory.items = []; g.inventory.slots = { jacket: 'jacket_wool', vest: null, pants: null, hat: 'hat_cap', gloves: null, boots: 'boots_leather', pack: null }; g.inventory.weapon = null; g.inventory.loaded = {}; g.gunsmith?.reset();
   g.inventory.add({ id: 'granola', qty: 2 }); g.inventory.add({ id: 'water', qty: 1 });
   Object.assign(g.survival, { hunger: 85, thirst: 85, fatigue: 10, body: 37, scentBuff: 0, scentT: 0, bottleFill: 0, uses: {}, motelUntil: -1, sick: 0 });
   g.player.health = 100; g.player.stamina = 100; g.player.wet = 0;

@@ -21,13 +21,13 @@ export class Hunting {
     this.puffs = []; const pm = new THREE.SpriteMaterial({ color: 0x9a8a70, transparent: true, opacity: 0.6, depthWrite: false }); for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(pm.clone()); s.visible = false; game.scene.add(s); this.puffs.push({ s, t: 0 }); }
   }
   get def() { const id = this.game.inventory.weapon; return id ? ITEMS[id] : null; }
-  ownedWeapons() { const l = WEAPONS.filter((id) => this.game.inventory.has(id)); if (this.game.inventory.has('camera')) l.push('camera'); return l; } // the camera sits in the next free slot after the guns
+  ownedWeapons() { const l = [...WEAPONS, ...(this.game.gunsmith?.ids() || [])].filter((id) => this.game.inventory.has(id)); if (this.game.inventory.has('camera')) l.push('camera'); return l; } // the camera sits in the next free slot after the guns
   inHands() { return this.game.photos?.on ? 'camera' : this.game.inventory.weapon; }
   // pick a slot item (null = hands empty); the camera raises the viewfinder instead of being a gun
   pick(id) { const g = this.game, inv = g.inventory; if (id === 'camera') { inv.weapon = null; this.onEquip(); g.photos?.toggle(true); return; } if (g.photos?.on) g.photos.toggle(false); inv.weapon = id; if (id && inv.loaded[id] === undefined) inv.loaded[id] = 0; this.onEquip(); }
   onEquip() {
     const g = this.game; if (this.vm) { g.camera.remove(this.vm); this.vm = null; } this.vmId = null; this.aiming = false;
-    const id = g.inventory.weapon; if (!id) return;
+    g.gunsmith?.close(); const id = g.inventory.weapon; if (!id) return;
     const m = makeItemModel(id); const grp = new THREE.Group(); grp.add(m); m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.renderOrder = 3; } });
     if (ITEMS[id].wtype === 'bow') { m.rotation.set(0, 0, -0.25); }
     grp.add(this.flash); this.flash.position.set(0, 0.05, ITEMS[id].flashZ ?? (ITEMS[id].wtype === 'shotgun' ? -0.85 : -0.82));
@@ -68,8 +68,14 @@ export class Hunting {
     this.aiming = !!d && inp.btn(2) && !this.binos && this.reloadT <= 0;
     this.aimT = damp(this.aimT, this.aiming ? 1 : 0, 9, dt);
     this.scoped = !!d && d.zoom[1] > 1;
-    if (this.aiming && this.scoped && inp.mouse.wheel) { this.zoomLevel = clamp(this.zoomLevel - Math.sign(inp.mouse.wheel) * 1, d.zoom[0], d.zoom[1]); }
+    // turrets: T looks at the elevation turret, T again windage, T again back to the scope; scroll dials
+    const gs = g.gunsmith;
+    if (gs && inp.hit('KeyT') && !g.player.vehicle && inv.weapon) gs.toggle(inv.weapon);
+    if (gs && gs.mode && (!inv.weapon || g.player.vehicle || this.binos)) gs.close();
+    if (gs && gs.mode && inp.mouse.wheel) gs.scroll(inv.weapon, inp.mouse.wheel);
+    else if (this.aiming && this.scoped && inp.mouse.wheel) { this.zoomLevel = clamp(this.zoomLevel - Math.sign(inp.mouse.wheel) * 1, d.zoom[0], d.zoom[1]); }
     if (d && this.zoomLevel < d.zoom[0]) this.zoomLevel = d.zoom[0];
+    if (gs) { gs.draw(inv.weapon); gs.hud(inv.weapon, this.aiming && this.scoped && this.aimT > 0.85 && !this.binos); }
     if (this.binos && inp.mouse.wheel) this.binoZoom = clamp(this.binoZoom - Math.sign(inp.mouse.wheel), 4, ITEMS[inv.bestOptic()]?.zoom || 8);
     // breath hold
     const wantHold = this.aiming && inp.down('ShiftLeft');
@@ -144,6 +150,7 @@ export class Hunting {
     let origin = cam.getWorldPosition(new THREE.Vector3()); let dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())).normalize();
     if (g.camView === 2) { origin = p.eye; dir = p.forward(); } // 2nd person: straight out the way you face
     else if (g.camView === 1) { const aimPt = origin.clone().addScaledVector(dir, 250); origin = p.eye; dir = aimPt.sub(origin).normalize(); } // 3rd person: toward the crosshair
+    if (d.custom && g.gunsmith) { const o = g.gunsmith.aimOffsets(id); const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize(); const up = new THREE.Vector3().crossVectors(right, dir).normalize(); dir.addScaledVector(up, Math.tan(o.up)).addScaledVector(right, Math.tan(o.right)).normalize(); }
     if (!this.aiming) { dir.x += rand(-0.03, 0.03); dir.y += rand(-0.03, 0.03); dir.normalize(); }
     const kickMul = { stand: 1, crouch: 0.8, prone: 0.45 }[p.stance] || 1; p.recoil += d.recoil * kickMul; p.pitch += d.recoil * kickMul * 0.6;
     if (d.wtype === 'bow') g.audio?.animal('hoof', p.pos, 0.2); else { g.audio?.gunshot(origin, d.snd || d.wtype); this.flash.material.opacity = 1; }
@@ -169,8 +176,9 @@ export class Hunting {
     const g = this.game; const pos = origin.clone(); const vel = dir.clone().multiplyScalar(d.vel); const stepT = d.wtype === 'bow' ? 1 / 120 : 1 / 400; const maxRange = pellet ? 70 : d.range ?? (d.wtype === 'bow' ? 120 : 900);
     const targets = g.animals ? [...g.animals.list.filter((a) => !a.harvested), ...g.animals.birds] : [];
     let travelled = 0;
+    const drag = 1 - (d.wtype === 'bow' ? 0.004 : 0.0009 * (d.drag ?? 1)); const W = g.weather; const wv = W ? W.windVec() : null; const ws = W ? W.windSpeed / 3.6 : 0; const wx = wv ? wv.x * ws : 0, wz = wv ? wv.y * ws : 0;
     for (let i = 0; i < 4000 && travelled < maxRange; i++) {
-      const prev = pos.clone(); vel.y -= 9.8 * stepT; vel.multiplyScalar(1 - (d.wtype === 'bow' ? 0.004 : 0.0009)); pos.addScaledVector(vel, stepT);
+      const prev = pos.clone(); vel.y -= 9.8 * stepT; vel.x -= wx; vel.z -= wz; vel.multiplyScalar(drag); vel.x += wx; vel.z += wz; pos.addScaledVector(vel, stepT);
       const seg = pos.clone().sub(prev); const len = seg.length(); travelled += len;
       // animals near this segment
       const mid = prev.clone().addScaledVector(seg, 0.5); const cand = [];
