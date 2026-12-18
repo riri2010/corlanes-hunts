@@ -114,7 +114,7 @@ export class Greg extends NPC {
   get open() { const h = this.game.time.hour; return h >= 6 && h < 21; }
   update(dt) {
     const g = this.game, C = this.C, p = g.player;
-    this.visible = this.open || (p.interior?.store === 'corlanes');
+    this.visible = (this.open && !g.haycrew?.away) || (p.interior?.store === 'corlanes');
     C.door.locked = !this.open && !(p.interior?.store === 'corlanes');
     if (!this.visible) { this.sync(); return; }
     const inStore = p.interior?.store === 'corlanes';
