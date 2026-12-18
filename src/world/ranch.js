@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { Builder, Mats, boxGeo } from './buildings.js';
 import { buildHuman, animateHuman } from '../entities/npc.js';
 import { rand, pick, damp, fmtMoney } from '../core/utils.js';
-import { CropField, Beehives, ShootingRange } from './fields.js';
+import { ShootingRange } from './fields.js';
 
 export const RANCH_UPGRADES = {
   haybarn: { name: 'Hay Barn', price: 6000, desc: 'Open pole barn stacked with round bales. Keeps the cow feeder full every day, even without a hired hand.' },
@@ -15,8 +15,6 @@ export const RANCH_UPGRADES = {
   windmill: { name: 'Windmill & Stock Tank', price: 1500, desc: 'A classic farm windmill pumping water for the pasture. Happy cows gain a little faster.' },
   coop: { name: 'Chicken Coop', price: 1800, desc: 'A little red coop and six hens. Collect the eggs and sell them for $4 each.' },
   greenhouse: { name: 'Greenhouse', price: 3500, desc: 'Grow your own vegetables. Pick a basket once a day for a good meal.' },
-  cropfield: { name: 'Crop Field', price: 5500, desc: 'Six plots to plant potatoes, carrots, barley or pumpkins. They grow over days; harvest for cash and a good meal. Wade will harvest and replant for you.' },
-  beehives: { name: 'Beehives', price: 2200, desc: 'Three hives with a busy colony. They fill with honey every day; collect it and sell it at Fireweed Feed.' },
   range: { name: 'Shooting Range', price: 3800, desc: 'A covered firing bench with paper targets and steel gongs at 12, 24 and 36 m, a backstop berm and a scorecard. Sight in rifles, practise with the bow, no game laws.' },
   bunkhouse: { name: 'Bunkhouse', price: 9000, desc: 'A log bunkhouse for a hired hand. Wade only charges half wages if he can live on the place.' },
 };
@@ -67,8 +65,6 @@ export class Ranch {
       // calving: Wade helps a cow have a calf every few days if there's room
       if (this.hired && F.cows.filter((c) => !c.def.calf).length >= 2 && F.cows.length < 12) { this.calfT -= 1; if (this.calfT <= 0) { this.calfT = rand(3, 5); const c = F.addCow('calf', pick(['Lucky', 'Pip', 'Junior', 'Dot', 'Biscuit', 'Nugget', 'Rascal'])); if (c) g.ui.note(`Wade: "Boss! ${c.name} was born last night. Healthy little calf." Free calf for the herd!`, 'good'); } }
       if (U.has('coop')) this.eggs = Math.min(60, this.eggs + 5);
-      this.fields.beehives?.daily();
-      if (this.hired && this.fields.cropfield) { const r = this.fields.cropfield.auto(); if (r) g.ui.note(`Wade brought in ${r.n} plot${r.n > 1 ? 's' : ''} of crops (${fmtMoney(r.sum)} after his cut) and replanted ${r.re}.`, 'good'); }
     }
   }
   collectEggs() { const g = this.game; if (!this.eggs) { g.ui.note('No eggs yet. The hens lay every morning.', 'info'); return; } const v = this.eggs * 4; g.economy.earn(v, 'Eggs'); g.audio?.cash?.(); g.ui.note(`You collect ${this.eggs} eggs and sell them to Fireweed Feed for ${fmtMoney(v)}.`, 'good'); this.eggs = 0; }
@@ -116,8 +112,8 @@ export class Ranch {
       for (let i = 0; i < 16; i++) b.mesh(new THREE.SphereGeometry(0.16 + (i % 3) * 0.04, 7, 5), Mats.plain(i % 4 ? 0x3f7a2e : 0xc8402a, 0.8), -2.2 + (i % 8) * 0.62, 0.6, i < 8 ? -1.2 : 0.6);
       b.interior(-3, -2, 3, 2, -0.5, 2.4, 'Greenhouse', 'wood', { warm: true });
       g.interact.add(bed, { prompt: () => 'Vegetable beds: pick a basket [E]', action: () => this.pickVeg(), range: 2.6 });
-    } else if (key === 'cropfield' || key === 'beehives' || key === 'range') {
-      const F = { cropfield: () => new CropField(g, b, o, this), beehives: () => new Beehives(g, b, o), range: () => new ShootingRange(g, b, o) }[key](); this.fields[key] = F; if (key === 'range') g.range = F;
+    } else if (key === 'range') {
+      const F = new ShootingRange(g, b, o); this.fields[key] = F; if (key === 'range') g.range = F;
       if (this.pendingFields[key] !== undefined) F.load(this.pendingFields[key]);
     } else if (key === 'bunkhouse') {
       { const S = this.prop.spot('bunkhouse'); b.begin(o.x + S.x, o.y - 0.3, o.z + S.z, 0, 'bunkhouse'); }; const logs = Mats.logs();

@@ -131,15 +131,13 @@ export class Farm {
 
   // John Dutton's counter at the livestock board: cattle plus farm supplies that act on your place right away
   openDutton(back) {
-    const g = this.game, R = g.ranch, CF = R?.fields?.cropfield, BH = R?.fields?.beehives, U = g.property.upgrades;
-    const day = Math.floor(g.time.total / 1440), planted = CF ? CF.plots.filter((p) => p.crop && CF.growth(p) < 1) : [];
+    const g = this.game, R = g.ranch, U = g.property.upgrades;
+    const day = Math.floor(g.time.total / 1440);
     const SUP = [
       { id: 'bale', name: 'Round bale delivery', price: 85, desc: 'A fresh bale forked into your cow feeder right now. Fed cows put on weight every day.', why: this.fed > 0 ? 'Your feeder is already full.' : null, run: () => { this.feedCows(); } },
       { id: 'oats', name: 'Horse oats and hay', price: 25, desc: 'Fills your horses up and cheers them up. Horses need to be in their stalls.', why: this.stalls.some((s) => this.horseIn(s)) ? null : 'No horses in your stalls right now.', run: () => this.feedHorses() },
       { id: 'mineral', name: 'Mineral lick blocks', price: 120, desc: 'Every cow in your herd puts on 3% more weight. Sell weight caps at +60%.', why: this.cows.length ? (this.cows.every((c) => (c.gain || 1) >= 1.6) ? 'Your herd is already at top market weight.' : null) : 'You have no cattle.', run: () => { for (const c of this.cows) c.gain = Math.min(1.6, (c.gain || 1) + 0.03); g.ui.note('You set out mineral blocks. The herd goes straight to them.', 'good'); } },
-      { id: 'fert', name: 'Fertilizer (bag)', price: 150, desc: 'Spreads over your crop field and brings every growing crop a full day closer to harvest.', why: !CF ? 'You need the Crop Field built first.' : planted.length ? null : 'Nothing is growing in your field right now.', run: () => { for (const p of planted) { p.planted -= 1; CF.paint(p); } g.ui.note('You spread fertilizer. The field greens up fast.', 'good'); } },
       { id: 'mash', name: 'Layer mash for the hens', price: 20, desc: 'Ten extra eggs from the coop, ready to collect (they sell for $4 each).', why: !U.has('coop') ? 'You need the Chicken Coop built first.' : (R.eggs >= 60 ? 'The nest boxes are full.' : null), run: () => { R.eggs = Math.min(60, R.eggs + 10); g.ui.note('The hens are going to be busy. Check the nest boxes.', 'good'); } },
-      { id: 'syrup', name: 'Sugar syrup for the bees', price: 30, desc: 'Three more jars of honey ready at your hives (they pay $22 a jar).', why: !BH ? 'You need the Beehives built first.' : (BH.honey >= 18 ? 'The hives are already full.' : null), run: () => { BH.honey = Math.min(18, BH.honey + 3); g.ui.note('The bees get right to work.', 'good'); } },
     ];
     const rows = SUP.map((s) => `<div class="row"><div><b>${s.name}</b><small>${s.desc}${s.why ? ` <span style="color:#e8a050">${s.why}</span>` : ''}</small></div><button data-sup="${s.id}" ${s.why ? 'disabled' : ''}>$${s.price}</button></div>`).join('');
     g.ui.panel(`<div class="pbox" style="width:min(720px,94vw)"><div class="phead"><h2>Dutton Cattle & Farm Supply</h2><span class="muted">John Dutton · ${g.economy.label()}</span></div>
