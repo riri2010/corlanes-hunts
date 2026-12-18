@@ -2,7 +2,7 @@
 //  · Hire Wade ($40 a day, $20 with a bunkhouse). While he works, the cows are fed every morning, put on weight
 //    (worth more at sale, up to +60%), and the herd has a new calf now and then.
 //  · Without Wade, cows only gain on days you fill the hay feeder yourself (or the hay barn feeds them).
-//  · Buildings: hay barn, grain bins, windmill, chicken coop, greenhouse, bunkhouse.
+//  · Buildings: hay barn, grain bins, windmill, chicken coop, bunkhouse.
 import * as THREE from 'three';
 import { Builder, Mats, boxGeo } from './buildings.js';
 import { buildHuman, animateHuman } from '../entities/npc.js';
@@ -14,7 +14,6 @@ export const RANCH_UPGRADES = {
   grainbins: { name: 'Grain Bins', price: 4500, desc: 'Two corrugated steel bins of barley. Your cattle put on weight 50% faster.' },
   windmill: { name: 'Windmill & Stock Tank', price: 1500, desc: 'A classic farm windmill pumping water for the pasture. Happy cows gain a little faster.' },
   coop: { name: 'Chicken Coop', price: 1800, desc: 'A little red coop and six hens. Collect the eggs and sell them for $4 each.' },
-  greenhouse: { name: 'Greenhouse', price: 3500, desc: 'Grow your own vegetables. Pick a basket once a day for a good meal.' },
   range: { name: 'Shooting Range', price: 3800, desc: 'A covered firing bench with paper targets and steel gongs at 12, 24 and 36 m, a backstop berm and a scorecard. Sight in rifles, practise with the bow, no game laws.' },
   bunkhouse: { name: 'Bunkhouse', price: 9000, desc: 'A log bunkhouse for a hired hand. Wade only charges half wages if he can live on the place.' },
 };
@@ -68,7 +67,6 @@ export class Ranch {
     }
   }
   collectEggs() { const g = this.game; if (!this.eggs) { g.ui.note('No eggs yet. The hens lay every morning.', 'info'); return; } const v = this.eggs * 4; g.economy.earn(v, 'Eggs'); g.audio?.cash?.(); g.ui.note(`You collect ${this.eggs} eggs and sell them to Fireweed Feed for ${fmtMoney(v)}.`, 'good'); this.eggs = 0; }
-  pickVeg() { const g = this.game; if (this.picked === this.day()) { g.ui.note('You already picked today. Come back tomorrow.', 'info'); return; } this.picked = this.day(); g.survival.hunger = Math.min(100, g.survival.hunger + 35); g.survival.thirst = Math.min(100, g.survival.thirst + 10); g.ui.note('You pick a basket of tomatoes, carrots and peas and eat half of it on the spot. Fresh beats jerky.', 'good'); }
 
   // ---------------------------------------------------------------- buildings
   build(key, b, o) {
@@ -101,17 +99,6 @@ export class Ranch {
       for (let i = 0; i < 6; i++) { const hen = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), Mats.plain(i % 3 ? 0xf0ece2 : 0x8a4a22, 0.9)); body.scale.set(0.9, 0.85, 1.2); hen.add(body); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), body.material); hd.position.set(0, 0.11, 0.12); hen.add(hd); const comb = new THREE.Mesh(boxGeo(0.015, 0.04, 0.05), Mats.plain(0xc8241a, 0.6)); comb.position.set(0, 0.17, 0.12); hen.add(comb); hen.position.copy(b.worldV(rand(-1.6, 1.6), 0.45, rand(-0.4, 1.9))); this.prop.parent.add(hen); this.hens.push({ m: hen, home: hen.position.clone(), t: rand(0, 9), b }); }
       const nest = b.box(0.6, 0.35, 0.4, wood, -1.5, 0.5, -0.5, { collide: false });
       g.interact.add(nest, { prompt: () => `Nest box: collect ${this.eggs} eggs [E]`, action: () => this.collectEggs(), range: 2.6 });
-    } else if (key === 'greenhouse') {
-      { const S = this.prop.spot('greenhouse'); b.begin(o.x + S.x, o.y - 0.3, o.z + S.z, 0, 'greenhouse'); };
-      b.floor(-3, -2, 3, 2, 0.05, Mats.planks(0x7a6040));
-      const glass = Mats.glass(); for (const [x0, z0, x1, z1] of [[-3, -2, 3, -2], [-3, -2, -3, 2], [3, -2, 3, 2]]) b.wall(x0, z0, x1, z1, 2.2, glass, [], { thick: 0.05 });
-      b.wall(-3, 2, 3, 2, 2.2, glass, [{ c: 3, w: 1, y0: 0, y1: 2 }], { thick: 0.05 });
-      for (const s of [-1, 1]) { const r = b.box(6.2, 0.04, 2.4, glass, 0, 2.75, s * 1.05, { collide: false }); r.rotation.x = s * 0.5; }
-      for (let x = -3; x <= 3; x += 1.5) for (const z of [-2, 2]) b.box(0.06, 2.2, 0.06, Mats.plain(0xe8e8e2, 0.5), x, 1.1, z, { collide: false });
-      const bed = b.box(5, 0.4, 0.8, wood, 0, 0.25, -1.2, {}); b.box(5, 0.4, 0.8, wood, 0, 0.25, 0.6, {});
-      for (let i = 0; i < 16; i++) b.mesh(new THREE.SphereGeometry(0.16 + (i % 3) * 0.04, 7, 5), Mats.plain(i % 4 ? 0x3f7a2e : 0xc8402a, 0.8), -2.2 + (i % 8) * 0.62, 0.6, i < 8 ? -1.2 : 0.6);
-      b.interior(-3, -2, 3, 2, -0.5, 2.4, 'Greenhouse', 'wood', { warm: true });
-      g.interact.add(bed, { prompt: () => 'Vegetable beds: pick a basket [E]', action: () => this.pickVeg(), range: 2.6 });
     } else if (key === 'range') {
       const F = new ShootingRange(g, b, o); this.fields[key] = F; if (key === 'range') g.range = F;
       if (this.pendingFields[key] !== undefined) F.load(this.pendingFields[key]);
