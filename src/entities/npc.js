@@ -216,7 +216,7 @@ export class Shopkeeper extends NPC {
 }
 
 // ---------------------------------------------------------------- Hank the yellow dog
-const HANK_CFG = {
+export const HANK_CFG = {
   name: 'Hank', bedNode: 'bed', bedKey: 'bed', bowlNode: 'bowl', bowlKey: 'bowl', speed: 1.6, hurry: 2.6, stiff: 0, getUp: 3, bark: 'bark', statKey: 'hankPets',
   model: { len: 0.9, height: 0.46, girth: 0.21, neck: 0.3, head: 0.36, leg: 0.32, color: 0xd9a54e, belly: 0xecd09a, legColor: 0xd8a85a, snout: 0xc89448, tail: 0.46, ears: 'floppy', earLen: 0.62, paw: true, hoof: 0x2a2018, seed: 7, tailColor: 0xd4a04c },
   collar: 0xb8241a,
