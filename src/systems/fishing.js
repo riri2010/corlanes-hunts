@@ -58,7 +58,7 @@ export class Fishing {
     if (p.interior) { g.ui.note('Take the rod outside.', 'info'); return; }
     this.rod = rod; this.out = true; this.state = 'idle'; this.charge = 0; const bl = this.baitList(); if (!bl.includes(this.bait)) this.bait = bl[0] || null;
     g.inventory.weapon = null; g.hunting?.onEquip?.(); this.rodModel.visible = true; g.audio?.click(); this.refresh();
-    g.ui.note('Rod out. Hold left button to charge a cast, release to throw. Mouse wheel changes bait. 0 puts it away.', 'info');
+    g.ui.note('Rod out. Hold left button to charge a cast, release to throw. Mouse wheel changes bait. 0 or any slot key puts it away.', 'info');
   }
   putAway() { this.out = false; this.state = 'idle'; this.rodModel.visible = false; this.float.visible = false; this.line.visible = false; this.el.style.display = 'none'; this.fish = null; }
   // which kind of water is at x,z

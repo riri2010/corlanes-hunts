@@ -26,6 +26,7 @@ export const VEHICLES = {
   bike_iron: { name: 'Harley-Davidson Iron 883', type: 'bike', style: 'cruiser', engine: 'harley', price: 12900, color: 0x1a1a1c, mass: 255, power: 55, top: 38, grip: 0.95, steer: 0.65, wb: 1.6, L: 2.3, W: 0.9, cab: false, cargo: 30, fuelCap: 12, burn: 6, clear: 0.4, fourx: false, desc: 'A blacked-out Sportster with a bobbed rear fender and the lazy potato-potato rumble of an air-cooled V-twin. Light, cheap for a Harley and happy on the highway.', wheel: 0.34 },
   bike_roadking: { name: 'Harley-Davidson Road King', type: 'bike', style: 'cruiser', bags: true, screen: true, engine: 'harley', price: 24900, color: 0x7a1010, mass: 365, power: 70, top: 42, grip: 0.95, steer: 0.6, wb: 1.7, L: 2.45, W: 0.95, cab: false, cargo: 70, fuelCap: 22, burn: 7, clear: 0.4, fourx: false, desc: 'Chrome everywhere, a big windshield, leather saddlebags and a sound you can hear from the next county. The classic highway cruiser.', wheel: 0.35 },
   bike_fatboy: { name: 'Harley-Davidson Fat Boy', type: 'bike', style: 'cruiser', fat: true, engine: 'harley', price: 21900, color: 0x8a8d92, mass: 335, power: 72, top: 43, grip: 1.0, steer: 0.6, wb: 1.65, L: 2.4, W: 0.95, cab: false, cargo: 30, fuelCap: 19, burn: 7, clear: 0.4, fourx: false, desc: 'Solid disc wheels, fat fenders, drag bars and a big V-twin with twin chrome pipes. Looks like it is sitting still at 100 km/h.', wheel: 0.36 },
+  transam: { name: '1977 Pontiac Trans Am Special Edition', type: 'truck', trim: 'hd', style: 'firebird', ta: true, engine: 'pontiac', price: 42900, color: 0x0c0c10, two: 0xd8a830, mass: 1700, power: 620, top: 78, slick: 0.09, grip: 1.0, steer: 0.55, wb: 2.75, L: 4.9, W: 1.9, cab: true, cargo: 120, fuelCap: 68, burn: 20, clear: 0.28, fourx: false, desc: 'Black and gold, with a screaming gold firebird across the hood, a shaker scoop, a rear spoiler, T-tops and gold snowflake wheels. The big Pontiac 455 on dual exhaust burbles, pops and crackles. Pavement only.', wheel: 0.37, seats: 2, label: 'Pony car' },
   atv_util: { name: 'Grizzlor 570 Utility ATV', type: 'atv', style: 'util', engine: 'atv', price: 9800, color: 0x3f5a2f, mass: 380, power: 42, top: 22, grip: 1.15, steer: 0.75, wb: 1.3, L: 2.1, W: 1.2, cab: false, cargo: 140, fuelCap: 18, burn: 9, clear: 0.6, fourx: true, desc: 'Racks front and back, winch-ready, 4x4. Gets you down cutlines and pulls a moose out of the bush.', wheel: 0.32 },
   atv_sport: { name: 'Raptor-X 450 Sport ATV', type: 'atv', style: 'sport', engine: 'atv', price: 11500, color: 0xc8302a, mass: 300, power: 52, top: 27, grip: 1.0, steer: 0.78, wb: 1.25, L: 1.9, W: 1.18, cab: false, cargo: 30, fuelCap: 12, burn: 10, clear: 0.45, fourx: false, desc: 'Lightweight, fast and twitchy. Not much of a pack mule, but it\'s a blast on the oil lease roads.', wheel: 0.3 },
   sxs: { name: 'Ranger Crew 1000 Side-by-Side', type: 'sxs', engine: 'sxs', price: 26900, color: 0x5a5a3a, mass: 800, power: 82, top: 28, grip: 1.15, steer: 0.62, wb: 2.4, L: 3.4, W: 1.6, cab: false, cargo: 450, fuelCap: 42, burn: 12, clear: 0.7, fourx: true, desc: 'Roll cage, dump bed, room for gear and a quartered moose. The best hunting rig money can buy.', wheel: 0.36 },
@@ -105,7 +106,7 @@ function wheel(parent, r, w, x, y, z, style = 'alloy') {
     return { steerG, spin, r, front: z > 0 };
   }
   add(new THREE.CylinderGeometry(r * 0.97, r * 0.97, w * 0.94, 28), mat(0x181818, 0.9), 0, 0, 0, 0, Math.PI / 2); // sidewalls
-  const rr = r * 0.62, rimM = style === 'black' ? mat(0x1c1c1e, 0.45, 0.4) : style === 'steel' ? mat(0xb8bcbe, 0.4, 0.6) : mat(0xc8cacc, 0.25, 0.85);
+  const rr = r * 0.62, rimM = style === 'black' ? mat(0x1c1c1e, 0.45, 0.4) : style === 'steel' ? mat(0xb8bcbe, 0.4, 0.6) : style === 'gold' ? mat(0xd4a838, 0.3, 0.9) : mat(0xc8cacc, 0.25, 0.85);
   add(new THREE.CylinderGeometry(rr, rr, w * 0.98, 20), mat(0x101010, 0.7), 0, 0, 0, 0, Math.PI / 2); // dark barrel behind the spokes
   for (const f of [-1, 1]) {
     const fx = f * w * 0.5;
@@ -453,7 +454,14 @@ export function buildModel(def, paint) {
     box(g, W - 0.35, 0.12, 0.38, mat(0x1c1b1b, 0.7), 0, base + 0.62, 0.48); const sw = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 6, 18), mat(0x111111, 0.6)); sw.position.set(-0.42, base + 0.76, 0.28); sw.rotation.x = 1.15; g.add(sw);
     for (const sx of [-0.4, 0.4]) { box(g, 0.5, 0.13, 0.55, mat(0x111111, 0.9), sx, base + 0.45, -0.15); box(g, 0.5, 0.55, 0.12, mat(0x111111, 0.9), sx, base + 0.78, -0.45).rotation.x = -0.15; }
     seat.set(-0.4, base + 1.05, -0.15);
-    for (const sz of [1, -1]) for (const sx of [-1, 1]) wheels.push(wheel(g, r, 0.36, sx * (W / 2 - 0.18), r, sz * wz, 'steel'));
+    for (const sz of [1, -1]) for (const sx of [-1, 1]) wheels.push(wheel(g, r, 0.36, sx * (W / 2 - 0.18), r, sz * wz, def.ta ? 'gold' : 'steel'));
+    if (def.ta) { // Trans Am: shaker scoop, big gold hood bird, spoiler, T-tops, gold stripes
+      const gold = mat(def.two ?? 0xd8a830, 0.35, 0.6); box(g, 0.36, 0.14, 0.5, black, 0, base + 0.76, front - 0.85); box(g, 0.3, 0.1, 0.04, mat(0x050506, 0.9), 0, base + 0.78, front - 0.6, false); // shaker scoop through the hood
+      box(g, 0.14, 0.012, 0.9, gold, 0, base + 0.655, front - 0.5, false); for (const sx of [-1, 1]) { box(g, 0.5, 0.012, 0.22, gold, sx * 0.3, base + 0.655, front - 0.7, false).rotation.y = sx * 0.55; box(g, 0.34, 0.012, 0.16, gold, sx * 0.42, base + 0.655, front - 0.92, false).rotation.y = sx * 0.4; box(g, 0.18, 0.012, 0.12, gold, sx * 0.1, base + 0.655, front - 0.2, false).rotation.y = sx * 0.6; } // the firebird decal
+      box(g, W - 0.5, 0.05, 0.3, black, 0, base + 0.82, rear + 0.2); for (const sx of [-1, 1]) box(g, 0.03, 0.12, 0.3, black, sx * (W / 2 - 0.3), base + 0.74, rear + 0.2); // rear spoiler
+      for (const sx of [-1, 1]) { box(g, 0.02, 0.07, 2.4, gold, sx * (W / 2 + 0.01), base + 0.32, 0, false); box(g, 0.02, 0.05, 0.6, gold, sx * (W / 2 + 0.01), base + 0.5, 1.6, false); } // gold side stripes
+      for (const sx of [-1, 1]) box(g, 0.5, 0.012, 0.65, mat(0x0a0a10, 0.15, 0.2), sx * 0.4, base + 1.16, -0.1, false); // T-top glass panels
+    }
     lightZ = front;
   } else if (def.style === 'belair') {
     // 1957 Bel Air: tail fins, two-tone paint with a white roof and side sweep, chrome bumpers with bullets, egg-crate grille, whitewalls
@@ -685,6 +693,7 @@ export function buildModel(def, paint) {
 
 let UID = 1;
 // ------------------------------------------------------------------ vehicle instance
+const DECK = { skiff: 0.42, skiff_big: 0.42, offshore: 0.95, yacht: 1.62 }; // deck height above the waterline, for walking on parked boats
 export class Vehicle {
   constructor(game, kind, opts = {}) {
     this.game = game; this.kind = kind; this.def = VEHICLES[kind]; this.uid = opts.uid || UID++; UID = Math.max(UID, this.uid + 1);
@@ -720,8 +729,9 @@ export class Vehicle {
     if (this.isBoat) { const wl = T.waterLevelAt(p.x, p.z); y = wl > -1e8 && T.rawDepth(p.x, p.z) > this.def.draft ? wl : y + this.def.draft * 0.8; this.vel = { x: 0, z: 0 }; this.speed = 0; }
     this.pos.set(p.x, y, p.z); this.yaw = yaw; this.syncModel(0); this.park();
   }
-  park() { this.unpark(); const d = this.def; this.col = this.game.physics.addBox({ x: this.pos.x, z: this.pos.z, hx: d.W / 2, hz: d.L / 2, rot: this.yaw, y0: this.pos.y - 0.5, y1: this.pos.y + 2.2, tag: 'vehicle' }); this.col.vehicle = this; }
-  unpark() { if (this.col) { this.game.physics.remove(this.col); this.col = null; } }
+  // a parked boat with a deck can be walked on: the hull is solid up to the deck, and the deck itself is a floor
+  park() { this.unpark(); const d = this.def, dk = this.isBoat ? DECK[d.style] : 0; this.col = this.game.physics.addBox({ x: this.pos.x, z: this.pos.z, hx: d.W / 2, hz: d.L / 2, rot: this.yaw, y0: this.pos.y - 0.5, y1: dk ? this.pos.y + dk - 0.12 : this.pos.y + 2.2, tag: 'vehicle' }); this.col.vehicle = this; if (dk) this.floor = this.game.physics.addFloor({ x: this.pos.x, z: this.pos.z, hx: d.W / 2 * 0.82, hz: d.L / 2 * 0.86, rot: this.yaw, top: this.pos.y + dk, tag: 'boatdeck' }); }
+  unpark() { if (this.col) { this.game.physics.remove(this.col); this.col = null; } if (this.floor) { this.game.physics.removeFloor(this.floor); this.floor = null; } }
   register() {
     const g = this.game;
     g.interact.add(this.model, {

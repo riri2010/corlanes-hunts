@@ -91,7 +91,7 @@ export class UI {
     if (p.vehicle?.isPlane) eq = '';
     else if (g.photos?.on) eq = '<div class="big">Camera</div><div>click to shoot · <kbd>=</kbd> or a slot key to lower</div>';
     else if (inv.weapon) { const d = ITEMS[inv.weapon]; eq = `<div class="big">${esc(d.name.split(',')[0])}</div><div>${inv.loaded[inv.weapon] || 0} / ${d.mag} loaded · ${inv.count(d.ammo) + (d.ammoAlt ? inv.count(d.ammoAlt) : 0)} spare</div>`; if (h?.zoomLevel > 1 && h.aiming) eq += `<div class="muted">${h.zoomLevel.toFixed(0)}x</div>`; }
-    else eq = `<div class="muted">Hands empty · <kbd>1</kbd>–<kbd>9</kbd> weapons/camera · <kbd>[</kbd> <kbd>]</kbd> cycle</div>`;
+    else eq = `<div class="muted">Hands empty · <kbd>1</kbd>–<kbd>9</kbd> weapons/camera/rod · <kbd>[</kbd> <kbd>]</kbd> cycle</div>`;
     eq += `<div class="muted">${inv.weight().toFixed(1)} / ${inv.capacity} kg${p.stance !== 'stand' ? ' · ' + p.stance : ''}${p.stalk ? ' · stalking' : ''}</div>`;
     this.setHTML('equip', eq);
     const v = p.vehicle; const vh = $('vehHud');

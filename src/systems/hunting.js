@@ -21,10 +21,10 @@ export class Hunting {
     this.puffs = []; const pm = new THREE.SpriteMaterial({ color: 0x9a8a70, transparent: true, opacity: 0.6, depthWrite: false }); for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(pm.clone()); s.visible = false; game.scene.add(s); this.puffs.push({ s, t: 0 }); }
   }
   get def() { const id = this.game.inventory.weapon; return id ? ITEMS[id] : null; }
-  ownedWeapons() { const l = [...WEAPONS, ...(this.game.gunsmith?.ids() || [])].filter((id) => this.game.inventory.has(id)); if (this.game.inventory.has('camera')) l.push('camera'); return l; } // the camera sits in the next free slot after the guns
-  inHands() { return this.game.photos?.on ? 'camera' : this.game.inventory.weapon; }
+  ownedWeapons() { const l = [...WEAPONS, ...(this.game.gunsmith?.ids() || [])].filter((id) => this.game.inventory.has(id)); if (this.game.inventory.has('camera')) l.push('camera'); if (this.game.fishing?.rodId()) l.push('rod'); return l; } // the camera sits in the next free slot after the guns
+  inHands() { return this.game.fishing?.out ? 'rod' : this.game.photos?.on ? 'camera' : this.game.inventory.weapon; }
   // pick a slot item (null = hands empty); the camera raises the viewfinder instead of being a gun
-  pick(id) { const g = this.game, inv = g.inventory; if (id === 'camera') { inv.weapon = null; this.onEquip(); g.photos?.toggle(true); return; } if (g.photos?.on) g.photos.toggle(false); inv.weapon = id; if (id && inv.loaded[id] === undefined) inv.loaded[id] = 0; this.onEquip(); }
+  pick(id) { const g = this.game, inv = g.inventory; if (id === 'rod') { if (g.photos?.on) g.photos.toggle(false); inv.weapon = null; this.onEquip(); if (!g.fishing.out) g.fishing.toggle(); return; } if (g.fishing?.out) g.fishing.putAway(); if (id === 'camera') { inv.weapon = null; this.onEquip(); g.photos?.toggle(true); return; } if (g.photos?.on) g.photos.toggle(false); inv.weapon = id; if (id && inv.loaded[id] === undefined) inv.loaded[id] = 0; this.onEquip(); }
   onEquip() {
     const g = this.game; if (this.vm) { g.camera.remove(this.vm); this.vm = null; } this.vmId = null; this.aiming = false;
     g.gunsmith?.close(); const id = g.inventory.weapon; if (!id) return;
@@ -49,7 +49,7 @@ export class Hunting {
     this.lamp.intensity = this.headlamp && !p.vehicle ? 60 : 0;
     const busy = g.modal || p.vehicle || g.fishing?.out || g.spearfish?.out || g.photos?.on;
     if (this.vm) this.vm.visible = !busy && !this.binos && !(this.scoped && this.aimT > 0.85) && !g.camView;
-    if (g.photos?.on && !g.modal && !p.vehicle && !g.fishing?.out && !g.spearfish?.out) this.slotKeys(); // slot keys still work with the camera up
+    if ((g.photos?.on || g.fishing?.out) && !g.modal && !p.vehicle && !g.spearfish?.out) this.slotKeys(); // slot keys still work with the camera up or the rod out
     if (busy) { this.aiming = false; this.binos = false; this.setFov(dt); this.overlays(); return; }
     // weapon select
     this.slotKeys();
