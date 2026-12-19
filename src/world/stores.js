@@ -151,7 +151,7 @@ function cobusShop(game, parent, S) {
   b.box(w, 0.05, 0.4, Mats.emissive(0xff8a2a, 1.4), 0, 3.95, d / 2 + 0.05, { collide: false, cast: false });
   // display bikes stand on little black rubber mats
   const spots = [[-6.5, 0.5], [-2.2, 1.6], [2.2, 0.4], [6.5, 1.4], [-4.4, -3.2], [4.4, -3.2]];
-  const kinds = ['bike_mini', 'bike_trail', 'bike_mx250', 'bike_enduro', 'bike_mx450', 'bike_adv'];
+  const kinds = ['bike_mini', 'bike_trail', 'bike_mx250', 'bike_enduro', 'bike_mx450', 'bike_adv', 'bike_supermoto', 'bike_trials', 'bike_pit', 'bike_factory', 'bike_freeride', 'atv_race', 'atv_youth'];
   const yaws = [PI - 0.6, PI + 0.5, PI - 0.4, PI + 0.6, PI + 0.25, PI - 0.3];
   for (const [x, z] of spots) { b.cyl(1.35, 1.35, 0.06, Mats.plain(0x1a1a1a, 0.9), x, 0.03, z, { seg: 24, collide: false, cast: false }); b.cyl(1.4, 1.4, 0.03, Mats.emissive(0xff8a2a, 0.6), x, 0.015, z, { seg: 24, collide: false, cast: false }); }
   // back wall: helmets, jerseys, tires

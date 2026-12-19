@@ -88,12 +88,12 @@ export function buildFrostbite(game, parent) {
       open: () => {
         const g = game, V = g.vehicles; if (!V) return;
         const near = V.owned().filter((v) => v.def.type === 'sled' && v.pos.distanceTo(g.sledShop.center) < 40);
-        const price = Math.round(VEHICLES.sled.price * 1.05);
+        const sleds = Object.entries(VEHICLES).filter(([, d]) => d.type === 'sled'), price = (d) => Math.round(d.price * 1.05);
         g.ui.panel(`<div class="pbox" style="width:min(560px,94vw)"><div class="phead"><h2>Frostbite Sled Shop</h2><span class="muted">${g.economy.label()}</span></div><div class="pbody"><div class="list">
-          <div class="row"><div><b>${VEHICLES.sled.name}</b><small>Deep-powder mountain sled, rolled out of the back. +5% GST. Park it right here inside, out of the snow.</small></div><div style="display:flex;gap:6px;align-items:center"><span class="price">$${price.toLocaleString()}</span><button class="primary" data-buy>Buy</button></div></div>
+          ${sleds.map(([k, d]) => `<div class="row"><div><b>${d.name}</b><small>${d.desc} +5% GST. Parked right here inside, out of the snow.</small></div><div style="display:flex;gap:6px;align-items:center"><span class="price">$${price(d).toLocaleString()}</span><button class="primary" data-buy="${k}">Buy</button></div></div>`).join('')}
           ${near.map((v, i) => `<div class="row"><div><b>${v.def.name}</b><small>Fuel ${v.fuel.toFixed(0)} / ${v.def.fuelCap} L · condition ${Math.round(v.cond)}%</small></div><div style="display:flex;gap:6px;align-items:center"><button data-fuel="${i}">Fill up</button><button data-fix="${i}">Repair</button></div></div>`).join('') || '<p class="muted">Ride a sled you own up to the shop to refuel or repair it. You can park it inside any time.</p>'}
           </div></div><div class="pfoot"><button data-close>Done</button></div></div>`, (el) => {
-          el.querySelector('[data-buy]').onclick = () => { if (!g.economy.spend(price, 'Snowmobile')) return; V.buySledAt(g.sledShop); g.ui.close(); };
+          el.querySelectorAll('[data-buy]').forEach((bt) => bt.onclick = () => { const k = bt.dataset.buy; if (!g.economy.spend(price(VEHICLES[k]), VEHICLES[k].name)) return; V.buySledAt(g.sledShop, k); g.ui.close(); });
           el.querySelectorAll('[data-fuel]').forEach((bt) => bt.onclick = () => { const v = near[+bt.dataset.fuel]; const need = v.def.fuelCap - v.fuel; if (need < 0.5) { g.ui.note('Already full.', 'info'); return; } if (!g.economy.spend(need * 1.9, 'Sled fuel')) return; v.fuel = v.def.fuelCap; g.audio?.cash(); g.ui.note(`Filled ${need.toFixed(0)} L.`, 'good'); g.sledShop.open(); });
           el.querySelectorAll('[data-fix]').forEach((bt) => bt.onclick = () => { const v = near[+bt.dataset.fix]; const cost = Math.round((100 - v.cond) * 6); if (cost < 1) { g.ui.note('She\'s in perfect shape.', 'info'); return; } if (!g.economy.spend(cost, 'Sled repair')) return; v.cond = 100; g.audio?.cash(); g.ui.note('Repaired.', 'good'); g.sledShop.open(); });
         });
