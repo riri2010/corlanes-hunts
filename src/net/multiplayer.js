@@ -1,0 +1,123 @@
+// Co-op for Corlanes Hunts: simple peer-to-peer play. One player hosts and gets a 4-letter room code, friends join with it.
+// You see each other walking around, in vehicles and in the plane, with name tags. Everything else (animals, money, weather,
+// monsters) stays your own, so it is a "hang out and explore together" mode. The browsers talk directly over WebRTC (PeerJS).
+// PeerJS is only downloaded, and its free matchmaking server only contacted, when somebody presses Host or Join.
+import * as THREE from 'three';
+import { buildHuman, animateHuman } from '../entities/npc.js';
+import { buildModel, VEHICLES } from '../entities/vehicles.js';
+import { buildPlaneModel } from '../entities/planeModel.js';
+import { esc } from '../core/utils.js';
+
+const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm';
+const PREFIX = 'corlanes-hunts-room-';
+const SHIRTS = [0xc8302a, 0x2a6ad8, 0x3a9a4a, 0xd8a02a, 0x8a3ab0, 0xe8772e, 0x2aa8a8, 0xd84a8a];
+const hashStr = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
+
+function nameTag(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+  x.font = '700 30px Barlow, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(text, 128, 32); x.fillStyle = '#fff'; x.fillText(text, 128, 32);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); sp.scale.set(2.6, 0.65, 1); sp.renderOrder = 10; return sp;
+}
+
+class Remote {
+  constructor(mp, id, name) {
+    this.mp = mp; this.id = id; this.name = name; this.group = new THREE.Group(); this.group.visible = false; mp.game.scene.add(this.group);
+    const h = hashStr(id);
+    this.human = buildHuman({ skin: [0xe2b394, 0xc89070, 0x8a5a3a, 0xf0c8a8][h % 4], shirt: SHIRTS[h % SHIRTS.length], pants: [0x34445e, 0x3a3a3a, 0x5a4a32][(h >> 3) % 3], boots: 0x2a2218, cap: SHIRTS[(h >> 5) % SHIRTS.length] });
+    this.group.add(this.human); this.tag = nameTag(name); this.group.add(this.tag); this.st = { speed: 0 };
+    this.pos = new THREE.Vector3(); this.want = new THREE.Vector3(); this.yaw = 0; this.wantYaw = 0; this.veh = null; this.vkey = null; this.first = true; this.q = new THREE.Quaternion(); this.wantQ = new THREE.Quaternion(); this.speed = 0;
+  }
+  apply(s) {
+    this.want.set(s.x, s.y, s.z); this.wantYaw = s.h; this.speed = s.sp || 0; if (this.first) { this.pos.copy(this.want); this.yaw = s.h; this.first = false; }
+    if (s.q) this.wantQ.fromArray(s.q);
+    const key = s.v ? s.v + ':' + (s.vp ?? '') : null; if (key !== this.vkey) { this.vkey = key; this.setVehicle(s.v, s.vp); }
+  }
+  setVehicle(kind, paint) {
+    if (this.veh) { this.group.remove(this.veh.g); this.veh = null; }
+    this.human.visible = true;
+    if (!kind) return;
+    let m = null; try { if (kind === 'plane') { const P = buildPlaneModel(); m = { g: P.root, wheels: [], seat: new THREE.Vector3(0.28, 0.1, -0.04), plane: true }; P.ring && (P.ring.visible = false); if (P.cabin) P.cabin.visible = true; } else if (VEHICLES[kind]) m = buildModel(VEHICLES[kind], paint ?? VEHICLES[kind].color); } catch (e) { m = null; }
+    if (!m) return; m.cab = !!VEHICLES[kind]?.cab || kind === 'plane'; this.veh = m; this.group.add(m.g); this.human.visible = !m.cab;
+  }
+  update(dt, cam) {
+    const k = Math.min(1, dt * 9); const d = this.pos.distanceTo(cam.position); this.pos.lerp(this.want, k);
+    let dy = this.wantYaw - this.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; this.yaw += dy * k;
+    this.group.visible = d < 900 && d > 0.01; if (!this.group.visible) return;
+    this.tag.visible = d < 160 && !(this.veh && this.veh.plane && d < 6); this.tag.position.set(0, this.veh ? (this.veh.cab ? 2.4 : 2.9) : 2.15, 0);
+    if (this.veh) {
+      const m = this.veh.g; if (this.veh.plane) { this.q.slerp(this.wantQ, k); m.position.set(0, 0, 0); m.quaternion.copy(this.q); this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); this.tag.position.y = 3; }
+      else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); m.rotation.y = this.yaw; for (const w of this.veh.wheels) { w.spin.rotation.x += (this.speed / w.r) * dt; } }
+      if (!this.veh.cab) { const sp = this.veh.seat.clone().applyEuler(new THREE.Euler(0, this.yaw, 0)); this.human.position.set(sp.x, sp.y - 0.55, sp.z); this.human.rotation.y = this.yaw; this.st.sit = true; this.st.speed = 0; animateHuman(this.human, this.st, dt); }
+    } else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); this.human.position.set(0, 0, 0); this.human.rotation.y = this.yaw; this.st.sit = false; this.st.speed = this.speed; animateHuman(this.human, this.st, dt); }
+  }
+  dispose() { this.mp.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose?.(); if (o.material?.map) o.material.map.dispose?.(); }); }
+}
+
+export class Multiplayer {
+  constructor(game) {
+    this.game = game; this.peer = null; this.conns = new Map(); this.remotes = new Map(); this.role = null; this.code = ''; this.status = 'Not connected'; this.t = 0; this.name = localStorage.getItem('ch_mpname') || 'Hunter' + (100 + Math.floor(Math.random() * 900)); this.myId = '';
+  }
+  get active() { return !!this.role; }
+  setStatus(s) { this.status = s; const el = document.getElementById('mpStatus'); if (el) el.textContent = s; }
+  async lib() { if (!this._lib) { const m = await import(/* @vite-ignore */ PEER_LIB); this._lib = m.Peer || m.default?.Peer || m.default; } return this._lib; }
+
+  async hostGame() {
+    if (this.active) return; this.setStatus('Starting…');
+    try {
+      const Peer = await this.lib();
+      for (let tries = 0; tries < 5; tries++) {
+        const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+        const ok = await new Promise((res) => { const p = new Peer(PREFIX + code); p.on('open', () => { this.peer = p; res(true); }); p.on('error', (e) => { try { p.destroy(); } catch (x) {} res(e.type === 'unavailable-id' ? false : e); }); });
+        if (ok === true) { this.code = code; break; } if (ok !== false) throw ok;
+      }
+      if (!this.peer) throw new Error('Could not get a room code. Try again.');
+      this.role = 'host'; this.myId = 'host'; this.peer.on('connection', (c) => this.accept(c)); this.peer.on('error', (e) => this.setStatus('Network error: ' + (e.type || e.message)));
+      this.setStatus(`Hosting room ${this.code}. Tell your friends this code.`); this.game.ui.note(`Multiplayer room ${this.code} is open!`, 'good'); this.refreshUI();
+    } catch (e) { this.leave(); this.setStatus('Could not start: ' + (e?.type || e?.message || e)); }
+  }
+  async join(code) {
+    if (this.active) return; code = String(code || '').trim().toUpperCase(); if (code.length < 3) { this.setStatus('Type the room code first.'); return; } this.setStatus('Connecting…');
+    try {
+      const Peer = await this.lib(); const p = new Peer(); this.peer = p;
+      await new Promise((res, rej) => { p.on('open', res); p.on('error', rej); });
+      this.myId = p.id; const c = p.connect(PREFIX + code, { reliable: false, serialization: 'json' });
+      await new Promise((res, rej) => { const to = setTimeout(() => rej(new Error('No room with that code (or it timed out).')), 12000); c.on('open', () => { clearTimeout(to); res(); }); c.on('error', rej); p.on('error', (e) => { clearTimeout(to); rej(e); }); });
+      this.role = 'client'; this.code = code; this.hostConn = c; c.on('data', (d) => this.onData(d, null)); c.on('close', () => { this.game.ui.note('The host left the game.', 'bad'); this.leave(); });
+      c.send({ k: 'hi', id: this.myId, name: this.name }); this.setStatus(`Connected to room ${code}.`); this.game.ui.note(`Joined room ${code}!`, 'good'); this.refreshUI();
+    } catch (e) { this.leave(); this.setStatus('Could not join: ' + (e?.type === 'peer-unavailable' ? 'no room with that code.' : e?.message || e?.type || e)); }
+  }
+  accept(c) {
+    c.on('open', () => { this.conns.set(c.peer, c); c.on('data', (d) => this.onData(d, c)); c.on('close', () => { this.conns.delete(c.peer); this.drop(c.peer); this.broadcast({ k: 'bye', id: c.peer }, c.peer); }); this.refreshUI(); });
+  }
+  broadcast(msg, except) { for (const [id, c] of this.conns) if (id !== except && c.open) try { c.send(msg); } catch (e) {} }
+  drop(id) { const r = this.remotes.get(id); if (r) { this.game.ui.note(`${r.name} left.`, 'info'); r.dispose(); this.remotes.delete(id); } this.refreshUI(); }
+  onData(d, from) {
+    if (!d || !d.k) return;
+    if (d.k === 'hi') { if (!this.remotes.has(d.id)) { this.remotes.set(d.id, new Remote(this, d.id, String(d.name || 'Hunter').slice(0, 16))); this.game.ui.note(`${String(d.name || 'Hunter').slice(0, 16)} joined.`, 'good'); this.refreshUI(); } if (this.role === 'host') { this.broadcast(d, d.id); for (const [id, r] of this.remotes) if (id !== d.id) try { from.send({ k: 'hi', id, name: r.name }); } catch (e) {} try { from.send({ k: 'hi', id: 'host', name: this.name }); } catch (e) {} } }
+    else if (d.k === 's') { let r = this.remotes.get(d.id); if (!r) { r = new Remote(this, d.id, String(d.n || 'Hunter').slice(0, 16)); this.remotes.set(d.id, r); } r.apply(d); if (this.role === 'host') this.broadcast(d, d.id); }
+    else if (d.k === 'bye') this.drop(d.id);
+  }
+  leave() {
+    for (const r of this.remotes.values()) r.dispose(); this.remotes.clear(); for (const c of this.conns.values()) try { c.close(); } catch (e) {} this.conns.clear(); try { this.hostConn?.close(); } catch (e) {} this.hostConn = null; try { this.peer?.destroy(); } catch (e) {} this.peer = null; const was = this.role; this.role = null; this.code = ''; this.setStatus('Not connected'); if (was) this.refreshUI();
+  }
+  mine() {
+    const g = this.game, p = g.player, v = p.vehicle, pl = g.plane; const pos = v ? v.pos : p.pos; const s = { k: 's', id: this.role === 'host' ? 'host' : this.myId, n: this.name, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), h: +(((v ? (v.isPlane ? v.yaw : v.yaw) : p.yaw + Math.PI)).toFixed(3)), sp: +(v ? Math.abs(v.speed || 0) : p.speed || 0).toFixed(2) };
+    if (v) { if (v.isPlane) { s.v = 'plane'; s.q = [v.q.x, v.q.y, v.q.z, v.q.w].map((n) => +n.toFixed(4)); s.y = +(pos.y).toFixed(2); } else { s.v = v.kind; s.vp = v.paint; } } return s;
+  }
+  update(dt) {
+    if (!this.active) return; const g = this.game; for (const r of this.remotes.values()) r.update(dt, g.camera);
+    this.t -= dt; if (this.t > 0 || !g.playing) return; this.t = 0.1; const s = this.mine();
+    if (this.role === 'host') this.broadcast(s); else if (this.hostConn?.open) try { this.hostConn.send(s); } catch (e) {}
+  }
+  refreshUI() { const el = document.getElementById('mpList'); if (el) el.innerHTML = this.listHTML(); const b = document.getElementById('mpBtns'); if (b) b.innerHTML = this.btnHTML(); this.bind(document.getElementById('mpBox')); }
+  listHTML() { return this.active ? `<div class="sec">PLAYERS</div><div class="list"><div class="row"><div><b>${esc(this.name)}</b> (you)</div></div>${[...this.remotes.values()].map((r) => `<div class="row"><div><b>${esc(r.name)}</b></div></div>`).join('')}</div>` : ''; }
+  btnHTML() { return this.active ? '<button data-mpleave class="primary">Leave game</button>' : '<button data-mphost class="primary">Host a game</button><div style="display:flex;gap:6px;margin-top:8px"><input id="mpCode" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;flex:1"><button data-mpjoin>Join</button></div>'; }
+  bind(box) {
+    if (!box) return; const q = (s) => box.querySelector(s);
+    const nm = q('#mpName'); if (nm) nm.onchange = () => { this.name = (nm.value || 'Hunter').trim().slice(0, 16) || 'Hunter'; localStorage.setItem('ch_mpname', this.name); };
+    q('[data-mphost]')?.addEventListener('click', () => { nm?.onchange?.(); this.hostGame(); }); q('[data-mpjoin]')?.addEventListener('click', () => { nm?.onchange?.(); this.join(q('#mpCode')?.value); }); q('[data-mpleave]')?.addEventListener('click', () => { this.leave(); });
+  }
+  openPanel() {
+    const g = this.game; g.ui.panel(`<div class="pbox" id="mpBox" style="width:min(460px,94vw)"><div class="phead"><h2>🌐 Multiplayer</h2><span class="muted">Co-op with friends</span></div><div class="pbody"><p class="muted" style="margin:0 0 10px">One person hosts and shares the 4-letter code, everyone else joins with it. You see each other walking, driving and flying. Animals, weather and money stay your own.</p><div class="kv" style="align-items:center;row-gap:8px"><span>Your name</span><input id="mpName" maxlength="16" value="${esc(this.name)}"></div><p id="mpStatus" class="muted" style="margin:10px 0">${esc(this.status)}</p><div id="mpBtns">${this.btnHTML()}</div><div id="mpList">${this.listHTML()}</div></div><div class="pfoot"><button data-close>Close</button></div></div>`, (el) => this.bind(el.querySelector('#mpBox')));
+  }
+}

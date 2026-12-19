@@ -346,7 +346,7 @@ function truckDetails(g, def, o) {
 }
 
 // Builds a vehicle model; +z forward; origin at ground centre
-function buildModel(def, paint) {
+export function buildModel(def, paint) {
   const g = new THREE.Group(); const P = new THREE.MeshStandardMaterial({ color: paint, roughness: 0.38, metalness: 0.45 }); const wheels = []; const lights = []; const steer = [];
   const dark = mat(0x1a1a1a, 0.7), chrome = mat(0xb8b8b8, 0.25, 0.9), plastic = mat(0x2a2a2a, 0.8);
   let seat = new THREE.Vector3(0, 1.3, 0), lightZ = def.L / 2;
