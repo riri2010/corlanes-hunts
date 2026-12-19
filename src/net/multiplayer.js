@@ -93,11 +93,19 @@ export class Multiplayer {
   drop(id) { const r = this.remotes.get(id); if (r) { this.game.ui.note(`${r.name} left.`, 'info'); r.dispose(); this.remotes.delete(id); } this.refreshUI(); }
   onData(d, from) {
     if (!d || !d.k) return;
-    if (d.k === 'hi') { if (!this.remotes.has(d.id)) { this.remotes.set(d.id, new Remote(this, d.id, String(d.name || 'Hunter').slice(0, 16))); this.game.ui.note(`${String(d.name || 'Hunter').slice(0, 16)} joined.`, 'good'); this.refreshUI(); } if (this.role === 'host') { this.broadcast(d, d.id); for (const [id, r] of this.remotes) if (id !== d.id) try { from.send({ k: 'hi', id, name: r.name }); } catch (e) {} try { from.send({ k: 'hi', id: 'host', name: this.name }); } catch (e) {} } }
+    if (d.k === 'hi') { if (!this.remotes.has(d.id)) { this.remotes.set(d.id, new Remote(this, d.id, String(d.name || 'Hunter').slice(0, 16))); this.game.ui.note(`${String(d.name || 'Hunter').slice(0, 16)} joined.`, 'good'); this.refreshUI(); } if (this.role === 'host') { this.broadcast(d, d.id); for (const [id, r] of this.remotes) if (id !== d.id) try { from.send({ k: 'hi', id, name: r.name }); } catch (e) {} try { from.send({ k: 'hi', id: 'host', name: this.name }); from.send(this.world()); } catch (e) {} } }
     else if (d.k === 's') { let r = this.remotes.get(d.id); if (!r) { r = new Remote(this, d.id, String(d.n || 'Hunter').slice(0, 16)); this.remotes.set(d.id, r); } r.apply(d); if (this.role === 'host') this.broadcast(d, d.id); }
+    else if (d.k === 'w' && this.role === 'client') this.applyWorld(d);
     else if (d.k === 'bye') this.drop(d.id);
   }
+  // the host decides the time of day and the weather, everyone else follows
+  world() { const g = this.game; return { k: 'w', t: +g.time.total.toFixed(2), y: g.time.year, w: g.weather.type, d: +g.weather.windDir.toFixed(2) }; }
+  applyWorld(d) {
+    const g = this.game; if (typeof d.t === 'number' && Math.abs(g.time.total - d.t) > 1.5) { g.time.total = d.t; g.time.year = d.y || g.time.year; }
+    const W = g.weather; if (d.w && d.w !== this.lastW) { this.lastW = d.w; W.setType(d.w); } if (d.w) W.lockedType = d.w; if (typeof d.d === 'number') W.windDir = d.d; this.synced = true;
+  }
   leave() {
+    if (this.synced) { this.synced = false; this.lastW = null; if (this.game.weather.lockedType) this.game.weather.lockedType = null; }
     for (const r of this.remotes.values()) r.dispose(); this.remotes.clear(); for (const c of this.conns.values()) try { c.close(); } catch (e) {} this.conns.clear(); try { this.hostConn?.close(); } catch (e) {} this.hostConn = null; try { this.peer?.destroy(); } catch (e) {} this.peer = null; const was = this.role; this.role = null; this.code = ''; this.setStatus('Not connected'); if (was) this.refreshUI();
   }
   mine() {
@@ -106,6 +114,7 @@ export class Multiplayer {
   }
   update(dt) {
     if (!this.active) return; const g = this.game; for (const r of this.remotes.values()) r.update(dt, g.camera);
+    if (this.role === 'host') { this.wt = (this.wt || 0) - dt; if (this.wt <= 0 && this.conns.size) { this.wt = 2; this.broadcast(this.world()); } }
     this.t -= dt; if (this.t > 0 || !g.playing) return; this.t = 0.1; const s = this.mine();
     if (this.role === 'host') this.broadcast(s); else if (this.hostConn?.open) try { this.hostConn.send(s); } catch (e) {}
   }
@@ -118,6 +127,6 @@ export class Multiplayer {
     q('[data-mphost]')?.addEventListener('click', () => { nm?.onchange?.(); this.hostGame(); }); q('[data-mpjoin]')?.addEventListener('click', () => { nm?.onchange?.(); this.join(q('#mpCode')?.value); }); q('[data-mpleave]')?.addEventListener('click', () => { this.leave(); });
   }
   openPanel() {
-    const g = this.game; g.ui.panel(`<div class="pbox" id="mpBox" style="width:min(460px,94vw)"><div class="phead"><h2>🌐 Multiplayer</h2><span class="muted">Co-op with friends</span></div><div class="pbody"><p class="muted" style="margin:0 0 10px">One person hosts and shares the 4-letter code, everyone else joins with it. You see each other walking, driving and flying. Animals, weather and money stay your own.</p><div class="kv" style="align-items:center;row-gap:8px"><span>Your name</span><input id="mpName" maxlength="16" value="${esc(this.name)}"></div><p id="mpStatus" class="muted" style="margin:10px 0">${esc(this.status)}</p><div id="mpBtns">${this.btnHTML()}</div><div id="mpList">${this.listHTML()}</div></div><div class="pfoot"><button data-close>Close</button></div></div>`, (el) => this.bind(el.querySelector('#mpBox')));
+    const g = this.game; g.ui.panel(`<div class="pbox" id="mpBox" style="width:min(460px,94vw)"><div class="phead"><h2>🌐 Multiplayer</h2><span class="muted">Co-op with friends</span></div><div class="pbody"><p class="muted" style="margin:0 0 10px">One person hosts and shares the 4-letter code, everyone else joins with it. You see each other walking, driving and flying. The host's time of day and weather are shared. Animals and money stay your own.</p><div class="kv" style="align-items:center;row-gap:8px"><span>Your name</span><input id="mpName" maxlength="16" value="${esc(this.name)}"></div><p id="mpStatus" class="muted" style="margin:10px 0">${esc(this.status)}</p><div id="mpBtns">${this.btnHTML()}</div><div id="mpList">${this.listHTML()}</div></div><div class="pfoot"><button data-close>Close</button></div></div>`, (el) => this.bind(el.querySelector('#mpBox')));
   }
 }
