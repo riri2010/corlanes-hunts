@@ -13,6 +13,7 @@ import { buildCorlanes } from './world/corlanes.js';
 import { buildDealership, buildFuelStation, buildBuildingSupply, buildMotel, buildTownFiller } from './world/town.js';
 import { Property } from './world/property.js';
 import { buildSites } from './world/sites.js';
+import { buildMxTrack } from './world/mxtrack.js';
 import { POIS } from './world/layout.js';
 import { batchStatic } from './world/batch.js';
 import { Post } from './core/post.js';
@@ -142,7 +143,7 @@ async function boot() {
   buildDealership(game, world); buildFuelStation(game, world); buildBuildingSupply(game, world); buildMotel(game, world); buildTownFiller(game, world); buildTownStores(game, world); buildBridges(game, world); buildNewTowns(game, world);
   await setLoad('Building your cabin on Loon Lake…', 0.68);
   game.property = new Property(game); game.property.build(world);
-  buildSites(game, world); buildFrostbite(game, world); buildPlains(game, world); buildAirfield(game, world);
+  buildSites(game, world); buildFrostbite(game, world); buildPlains(game, world); buildAirfield(game, world); buildMxTrack(game, world);
   game.camp.building = false;
   game.dealer = null;
 

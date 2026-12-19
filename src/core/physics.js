@@ -21,9 +21,9 @@ export class Physics {
   inBox(c, x, z, pad = 0) { const [lx, lz] = this.local(c, x, z); return Math.abs(lx) <= c.hx + pad && Math.abs(lz) <= c.hz + pad; }
 
   groundHeight(x, z, y = 1e5) {
-    let g = this.game.terrain.heightAt(x, z);
+    let g = this.game.terrain.heightAt(x, z); this.lastFloor = null;
     const fl = this.floorHash.queryFast(x, z, this._tb);
-    for (let i = 0; i < fl.length; i++) { const f = fl[i]; if (f.top > g && f.top <= y + 0.6 && this.inBox(f, x, z)) g = f.top; }
+    for (let i = 0; i < fl.length; i++) { const f = fl[i]; if (f.top > g && f.top <= y + 0.6 && this.inBox(f, x, z)) { g = f.top; this.lastFloor = f; } }
     this._tb.length = 0;
     return g;
   }

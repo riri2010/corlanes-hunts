@@ -973,14 +973,15 @@ export class Vehicle {
     if (!this.game.regions?.clampPos(this.pos, 15)) { const half = T.half - 15; this.pos.x = clamp(this.pos.x, -half, half); this.pos.z = clamp(this.pos.z, -half, half); }
     // vertical: follow ground with suspension
     const gh = g.physics.groundHeight(this.pos.x, this.pos.z, this.pos.y + 1.2);
+    const gf = g.physics.lastFloor, rampF = gf && gf.tag === 'ramp' ? gf : null; // jump ramps (world/mxtrack.js)
     const swim = T.waterLevelAt(this.pos.x, this.pos.z); const floor = this.isHorse && swim > -1e8 ? Math.max(gh, swim - 1.1) : gh;
-    if (this.pos.y > floor + 0.05) { this.vy -= 18 * dt; this.pos.y += this.vy * dt; if (this.pos.y < floor) { if (this.vy < -8) { this.cond -= (-this.vy - 8) * 2; g.audio?.crash(0.4, this.pos); } this.pos.y = floor; this.vy = 0; } }
-    else { const climb = (floor - this.pos.y) / dt; this.pos.y = floor; this.vy = Math.min(climb, 6) * 0.3; if (this.vy > 2.5 && Math.abs(this.speed) > 12) this.pos.y += 0.0; }
+    if (this.pos.y > floor + 0.05) { this.vy -= 18 * dt; this.pos.y += this.vy * dt; if (this.pos.y < floor) { if (this.vy < -8 && !rampF) { this.cond -= (-this.vy - 8) * 2; g.audio?.crash(0.4, this.pos); } this.pos.y = floor; this.vy = 0; } }
+    else { const climb = (floor - this.pos.y) / dt; this.pos.y = floor; this.vy = Math.min(climb, 6) * 0.3; if (rampF) { const up = rampF.slope * (fx * rampF.dx + fz * rampF.dz) * this.speed; this.rampPitch = Math.atan(rampF.slope * (fx * rampF.dx + fz * rampF.dz)); if (up > 0.5) this.vy = Math.min(up * 0.9, 9); } }
     // pitch / roll from wheel samples
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     const hL = T.heightAt(this.pos.x - rx * d.W / 2, this.pos.z - rz * d.W / 2), hR = T.heightAt(this.pos.x + rx * d.W / 2, this.pos.z + rz * d.W / 2);
     const onFloor = g.physics.groundHeight(this.pos.x, this.pos.z, this.pos.y + 1) > T.heightAt(this.pos.x, this.pos.z) + 0.1;
-    this.pitch = damp(this.pitch, onFloor ? 0 : -Math.atan(slope), 8, dt); this.roll = damp(this.roll, onFloor ? 0 : Math.atan((hR - hL) / d.W) + (d.type === 'bike' ? -this.steerA * clamp(this.speed / 10, 0, 1) * 0.9 : 0), 8, dt);
+    this.pitch = damp(this.pitch, rampF ? -(this.rampPitch || 0) : onFloor ? 0 : -Math.atan(slope), 8, dt); this.roll = damp(this.roll, onFloor ? 0 : Math.atan((hR - hL) / d.W) + (d.type === 'bike' ? -this.steerA * clamp(this.speed / 10, 0, 1) * 0.9 : 0), 8, dt);
     // fuel and odometer
     const dist = prev.distanceTo(this.pos); this.odo += dist;
     if (!this.isHorse && this.on) this.fuel = Math.max(0, this.fuel - (dist / 1000) * d.burn / 100 * (0.7 + thr * 0.6) * 6 - dt * 0.0006 * d.burn);
