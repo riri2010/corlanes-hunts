@@ -27,6 +27,7 @@ import { Bigfoot } from './entities/bigfoot.js';
 import { Yeti } from './entities/yeti.js';
 import { Wendigo } from './entities/wendigo.js';
 import { Skinwalker } from './entities/skinwalker.js';
+import { CocaineBear } from './entities/cocainebear.js';
 import { Casino } from './systems/casino.js';
 import { TownShops } from './systems/townshops.js';
 import { buildTownStores, makeStoreNpcs } from './world/stores.js';
@@ -145,7 +146,7 @@ async function boot() {
 
   await setLoad('Hank is waking up…', 0.76);
   game.talk = new Talk(game); game.jobs = new Jobs(game);
-  game.greg = new Greg(game); game.haycrew = new HayCrew(game); game.hank = new Hank(game, game.greg); game.cash = new Cash(game, game.greg); game.dale = new Dale(game); game.dogs = new Dogs(game); game.bigfoot = new Bigfoot(game); game.yeti = new Yeti(game); game.wendigo = new Wendigo(game); game.skinwalker = new Skinwalker(game); game.seamonster = new SeaMonster(game); game.rougarou = new Rougarou(game); game.elilbon = new ElIlbon(game); game.weatherfauna = new WeatherFauna(game); game.yachting = new Yachting(game); game.taxes = new Taxes(game); game.photos = new Photos(game);
+  game.greg = new Greg(game); game.haycrew = new HayCrew(game); game.hank = new Hank(game, game.greg); game.cash = new Cash(game, game.greg); game.dale = new Dale(game); game.dogs = new Dogs(game); game.bigfoot = new Bigfoot(game); game.yeti = new Yeti(game); game.wendigo = new Wendigo(game); game.skinwalker = new Skinwalker(game); game.cocainebear = new CocaineBear(game); game.seamonster = new SeaMonster(game); game.rougarou = new Rougarou(game); game.elilbon = new ElIlbon(game); game.weatherfauna = new WeatherFauna(game); game.yachting = new Yachting(game); game.taxes = new Taxes(game); game.photos = new Photos(game);
   game.townsfolk = makeTownsfolk(game);
   game.tour = new BigfootTour(game);
   game.tourGuide = new Shopkeeper(game, 'Riley', RILEY_LOOK, game.tourGuidePos, 0, { sit: true, idle: ['type', null, 'wipe'], greetRange: 5, action: () => game.tour.openMenu(), hello: ['Psst. You look like someone who believes in things.', 'Riley\'s Tours. Ask me about it.'], lines: ['Twelve years. Four sightings.', 'Take a seat, friend. I have maps.'] });
@@ -261,7 +262,7 @@ function newGame(silent, sandbox = false) {
   g.player.health = 100; g.player.stamina = 100; g.player.wet = 0;
   g.player.teleport(40, 240, 0); g.player.pitch = -0.05;
   g.stats = {}; g.business?.refreshLamps(); g.fishing?.putAway(); g.spearfish?.putAway(); g.talk.metGreg = false; g.talk.metDale = false; g.jobs.active = []; g.jobs.offers = []; g.jobs.refresh();
-  g.hunting.onEquip(); g.dogs.reset(); g.bigfoot.reset(); g.yeti?.reset(); g.wendigo?.reset(); g.skinwalker?.reset(); g.seamonster?.reset(); g.rougarou?.reset(); g.elilbon?.reset(); g.plane?.load(null); g.weatherfauna?.reset(); g.photos?.toggle(false); g.farm?.reset(); g.ranch?.reset(); g.tour?.reset();
+  g.hunting.onEquip(); g.dogs.reset(); g.bigfoot.reset(); g.yeti?.reset(); g.wendigo?.reset(); g.skinwalker?.reset(); g.cocainebear?.reset(); g.seamonster?.reset(); g.rougarou?.reset(); g.elilbon?.reset(); g.plane?.load(null); g.weatherfauna?.reset(); g.photos?.toggle(false); g.farm?.reset(); g.ranch?.reset(); g.tour?.reset();
   if (!silent) {
     g.ui.panel(`<div class="pbox" style="width:min(620px,94vw)"><div class="phead"><h2>Fireweed Flats, BC · September 8${sandbox ? ' · Sandbox' : ''}</h2></div><div class="pbody">
       ${sandbox ? `<p><b>Sandbox mode:</b> your wallet is bottomless. Buy every rifle, truck, horse and cabin upgrade you want. Everything else (seasons, tags, wardens, weather, survival) still works the same.</p>` : `<p>You've just moved into an old red barn you've fixed up on Loon Lake, outside Fireweed Flats in northern British Columbia. You have <b>$14,500</b> in savings, the clothes on your back, and a whole season ahead of you.</p>`}
@@ -353,7 +354,7 @@ function loop() {
       g.hunting.update(dt);
     } else if (!player.vehicle) player.updateCamera(dt);
     g.vehicles.update(dt); if (live) { g.fishing?.update(dt); g.spearfish?.update(dt); } g.business?.update(dt);
-    g.greg.update(dt); g.haycrew?.update(dt); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); g.bigfoot.update(dt); g.yeti?.update(dt); g.wendigo?.update(dt); g.skinwalker?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
+    g.greg.update(dt); g.haycrew?.update(dt); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); g.bigfoot.update(dt); g.yeti?.update(dt); g.wendigo?.update(dt); g.skinwalker?.update(dt); g.cocainebear?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
     const agents = [player.vehicle ? player.vehicle.pos : player.pos, g.greg.visible ? g.greg.pos : null, g.hank.agentPos, g.cash.agentPos, g.rockit?.agentPos, ...g.dogs.agents, g.bigfoot.agentPos, g.yeti?.agentPos, g.wendigo?.agentPos, g.rougarou?.agentPos, g.elilbon?.agentPos, g.dale.visible ? g.dale.pos : null];
     for (const d of g.slidingDoors || []) d.update(dt, agents);
     for (const d of g.doors || []) d.update(dt);
@@ -385,7 +386,7 @@ function loop() {
   }
   updateLights(g, dt); lightCutouts(g.weather.daylight); turnHeads(g.camera);
   g.weather.update(dt, camera.position); g.terrain.update(dt); g.wakes?.update(dt);
-  const viewDist = Math.min(g.settings.drawDist, g.drawCap || 1e9);
+  const viewDist = Math.min(g.settings.drawDist, g.drawCap || 1e9, g.regionCap || 1e9);
   g.vegetation.update(camera.position, viewDist);
   g.terrain.updateTiles(camera.position, viewDist, g.qTier === 'high' ? 500 : g.qTier === 'medium' ? 400 : 300);
   updateDistanceCulling(g, dt, viewDist);

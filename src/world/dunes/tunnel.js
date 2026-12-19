@@ -38,6 +38,10 @@ export function buildTunnel(game, parent, o) {
   b.sign(sg, 11.2, 2.2, -1.0, y0 + HT + 2.4, 0, { w: 1024, h: 200, bg: '#0f3d2e', fg: '#ffffff', border: '#ffffff', sub: o.sub || '', subColor: '#cfe8dc', glow: false }, -Math.PI / 2);
   // hazard chevrons on the piers
   for (const s of [-1, 1]) for (let k = 0; k < 4; k++) b.box(0.15, 0.7, 2.6, Mats.plain(k % 2 ? 0x111111 : 0xe8c030, 0.6), -0.95, y0 + 1 + k * 0.9, s * (HW + 2.6), { collide: false, cast: false });
+  if (o.mound) { // a hill the tube is cut into, so the portal reads as a tunnel through a ridge even on flat ground
+    const ym = (ys[0] + ys[n]) / 2; const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), Mats.plain(0x6f6d5c, 1)); dome.scale.set(L / 2 + 12, 17, 20); dome.position.set(L / 2 + 2, ym - 1.5, 0); dome.receiveShadow = true; dome.castShadow = true; b.group.add(dome);
+    for (const s of [-1, 1]) b.collider(L / 2 + 2, ym + 7, s * (HW + 6.4), L + 6, 22, 10);
+  }
   b.noGrass(-4, -HW - 6, L + 2, HW + 6);
   return { b, L, th, world: (lx, lz) => b.world(lx, lz), cols };
 }

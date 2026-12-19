@@ -50,5 +50,12 @@ export const MONSTERS = {
     gregLines: ['Greg: Lord have mercy. Is that a deer? ...No. No, that is something wearing a deer. And look at those eyes. Hank, come look at this. Actually, no, Hank, don\'t.', 'Greg: Skinwalker. My grandmother would not even say the word. Pale as a candle, mouth like a door, and it learned that dog\'s bark off our Hank. I hate that I\'m paying you for this.'],
     p: { stare: 6, close: 18, noise: 1.5, hear: 80, hold: 14, sp: 4.2, away: [40, 90] },
   },
+  cocainebear: {
+    name: 'Cocaine Bear', icon: '🐻', base: 2200, persona: 'Vibrating menace', where: 'the streets of Edmonton, any time of day',
+    guide: 'A full-grown grizzly that found something it should not have. It never stops shaking, like a chihuahua at the vet, its eyes are bloodshot and enormous, and its snout is crusted white. It shuffles around the streets sniffing the curb, then sprints in sudden bursts. Get close or stare too long and it charges, zig-zagging, faster than any bear has a right to be.',
+    tips: 'It only lives in Edmonton. Keep your distance, take the photo while it is still sniffing around and then get out of there. Cars and a lucky shot scare it off. If it catches you it just shakes you like a chew toy and loses interest.',
+    gregLines: ['Greg: Is that a bear? Why is it vibrating? Why is its nose... Oh no. Oh, that poor animal. Hank, do NOT lick that.', 'Greg: Cocaine Bear. The eyes alone are worth the money. It will not stop shaking, will it? My nephew did the same thing after a Red Bull and three coffees.'],
+    p: { stare: 3.5, close: 32, noise: 1.5, hear: 90, hold: 10, sp: 7.6, away: [30, 70] },
+  },
 };
 export const MONSTER_IDS = Object.keys(MONSTERS);

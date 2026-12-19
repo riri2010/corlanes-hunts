@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { ITEMS, LICENSES, itemDef, itemName, itemWeight } from '../data/items.js';
 import { POIS } from '../world/layout.js';
 import { OX } from '../world/dunes/layout.js';
+import { CX, PITCH } from '../world/edmonton/layout.js';
+import { district } from '../world/edmonton/city.js';
 import { fmtMoney, esc, clamp } from '../core/utils.js';
 import { makeItemModel } from '../data/itemModels.js';
 
@@ -168,7 +170,16 @@ export class UI {
   }
 
   // ---------- map
+  // Edmonton has no fixed map: draw the streets around you on a canvas (cached per call)
+  cityCanvas(cx, cz, span, N) {
+    const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), T = this.game.regions.C, k = span / N, cols = { downtown: '#7d8590', industrial: '#8a6a5a', park: '#5d8a4a', residential: '#8d8a80', commercial: '#8f8472' };
+    for (let a = 0; a < N; a += 2) for (let b = 0; b < N; b += 2) { const wx = cx - span / 2 + a * k, wz = cz - span / 2 + b * k, lx = wx - CX; x.fillStyle = T.isOpen(lx, wz) ? (district(Math.floor(lx / PITCH), Math.floor(wz / PITCH)) === 'park' ? '#6fa056' : '#d9d5cc') : cols[district(Math.floor(lx / PITCH), Math.floor(wz / PITCH))] || '#888'; x.fillRect(a, b, 2, 2); }
+    return c;
+  }
   openMap() {
+    if (this.game.regions?.inC) { const g = this.game, pl = g.player.vehicle ? g.player.vehicle.pos : g.player.pos; const img = this.cityCanvas(pl.x, pl.z, 900, 450);
+      this.panel(`<div class="pbox map" style="width:min(720px,96vw)"><div class="phead"><h2>Edmonton</h2><span class="muted"><b style="color:var(--orange)">${esc(this.whereAmI())}</b> · the city goes on forever</span></div><div class="pbody"><canvas id="mapc" width="450" height="450" style="height:min(60vh,450px);width:auto;display:block;margin:0 auto"></canvas></div><div class="pfoot"><span class="muted" style="margin-right:auto">▲ you · white = streets · green = parks · brown = industrial (the smoke) · the highway tunnel home is at the city's western edge, where you arrived</span><button data-close>Close (M)</button></div></div>`, (el) => {
+        const x = el.querySelector('#mapc').getContext('2d'); x.drawImage(img, 0, 0); x.translate(225, 225); x.rotate(-(g.player.vehicle ? g.player.vehicle.yaw + Math.PI : g.player.yaw)); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -12); x.lineTo(8, 9); x.lineTo(0, 4); x.lineTo(-8, 9); x.closePath(); x.fill(); x.stroke(); }); return; }
     const g = this.game, rg = g.regions, inB = !!(rg?.inB && rg.B), T = inB ? rg.B : g.terrain, ox = inB ? OX : 0, pois = inB ? (rg.pois || []) : POIS; const img = inB ? (this._mapB ||= T.mapCanvas(800)) : T.mapCanvas(800);
     this.panel(`<div class="pbox map" style="width:min(820px,96vw)"><div class="phead"><h2>${inB ? 'The Hollow Dunes' : 'Fireweed Flats region'}</h2><span class="muted"><b style="color:var(--orange)">${esc(this.whereAmI())}</b> · 1 grid square = 400 m</span></div><div class="pbody"><canvas id="mapc" width="800" height="800"></canvas></div><div class="pfoot"><span class="muted" style="margin-right:auto">▲ you · <b style="color:#2a6ad8">V</b> vehicle · <b style="color:#8a5a2b">H</b> horse · <b style="color:#ff6a00">●</b> dog · <b style="color:#c8242a">?</b> Bigfoot sighting · 👣 Bigfoot tracks</span><button data-close>Close (M)</button></div></div>`, (el) => {
       const c = el.querySelector('#mapc'), x = c.getContext('2d'); x.drawImage(img, 0, 0);
@@ -195,6 +206,7 @@ export class UI {
     });
   }
   whereAmI() {
+    if (this.game.regions?.inC) { const pl = this.game.player.vehicle ? this.game.player.vehicle.pos : this.game.player.pos; const d = district(Math.floor((pl.x - CX) / PITCH), Math.floor(pl.z / PITCH)); return `Edmonton: ${{ downtown: 'Downtown', industrial: 'the Industrial District', park: 'a city park', residential: 'a residential street', commercial: 'the Commercial strip' }[d] || 'the city'}`; }
     const p = this.game.player; const pl = p.vehicle ? p.vehicle.pos : p.pos; let best = null, bd = 1e9;
     for (const q of (this.game.regions?.inB ? this.game.regions.pois || [] : POIS)) { const d = Math.hypot(q.x - pl.x, q.z - pl.z); if (d < bd) { bd = d; best = q; } }
     if (!best) return '';
@@ -217,6 +229,12 @@ export class UI {
   drawMinimap() {
     const g = this.game, c = $('minimap'); if (!c) return;
     const show = g.settings.minimap !== false && !g.modal; this.setStyle(c, 'display', show ? '' : 'none'); if (!show) return;
+    if (g.regions?.inC) { const p = g.player, pl = p.vehicle ? p.vehicle.pos : p.pos, yaw = p.vehicle ? p.vehicle.yaw + Math.PI : p.yaw, now = performance.now(); const W = c.width, R = W / 2, x = c.getContext('2d');
+      if (!this._cmm || now - this._cmmT > 400 || Math.hypot(pl.x - this._cmmP.x, pl.z - this._cmmP.z) > 25) { this._cmm = this.cityCanvas(pl.x, pl.z, 600, 150); this._cmmT = now; this._cmmP = { x: pl.x, z: pl.z }; }
+      const off = ((pl.x - this._cmmP.x) / 600) * W, offz = ((pl.z - this._cmmP.z) / 600) * W;
+      x.save(); x.beginPath(); x.arc(R, R, R, 0, 7); x.clip(); x.fillStyle = '#3c4636'; x.fillRect(0, 0, W, W); x.imageSmoothingEnabled = false; x.drawImage(this._cmm, off * 150 / W, offz * 150 / W, 150, 150, 0, 0, W, W);
+      x.translate(R, R); x.rotate(-yaw); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(0, -20); x.lineTo(13, 14); x.lineTo(0, 7); x.lineTo(-13, 14); x.closePath(); x.fill(); x.stroke(); x.restore();
+      x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(R, 20, 15, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '800 20px Barlow Condensed, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText('N', R, 21); x.textBaseline = 'alphabetic'; return; }
     const rg = g.regions, inB = !!(rg?.inB && rg.B), T = inB ? rg.B : g.terrain, ox = inB ? OX : 0, pois = inB ? (rg.pois || []) : POIS; const img = inB ? (this._mmImgB ||= T.mapCanvas(800)) : (this._mmImg ||= T.mapCanvas(800)); const x = c.getContext('2d'); const W = c.width, R = W / 2;
     const p = g.player; const pl = p.vehicle ? p.vehicle.pos : p.pos; const yaw = p.vehicle ? p.vehicle.yaw + Math.PI : p.yaw;
     const span = 600; const k = 800 / T.size; const sw = span * k;
@@ -260,11 +278,11 @@ export class UI {
         <span>Bigfoot chases</span><label><input type="checkbox" id="setBf" ${s.bigfootChase !== false ? 'checked' : ''}> sometimes he charges at you</label>
         <span>Hunter vision when crouching</span><label><input type="checkbox" id="setHv" ${s.hunterVision !== false ? 'checked' : ''}> grey world, yellow animals</label>
       </div></div>
-      <div class="pfoot"><button data-cabin title="Shortcut: K">🏠 Go to barn</button><button data-store title="Shortcut: J">🏪 Go to Corlanes</button><button data-dealer title="Shortcut: U">🚙 Go to dealership</button><button data-feed title="Shortcut: L">🐄 Go to cow store</button><button data-supply>🔨 Go to building store</button><button data-frost>❄️ Go to Frostbite Basin</button><button data-town>🛍 Town shops & casino</button><button data-controls>Controls</button><button data-title>Quit to title</button><button class="primary" data-close>Resume</button></div></div>`, (el) => {
+      <div class="pfoot"><button data-cabin title="Shortcut: K">🏠 Go to barn</button><button data-store title="Shortcut: J">🏪 Go to Corlanes</button><button data-dealer title="Shortcut: U">🚙 Go to dealership</button><button data-feed title="Shortcut: L">🐄 Go to cow store</button><button data-supply>🔨 Go to building store</button><button data-frost>❄️ Go to Frostbite Basin</button>${g.regions && g.regions.at !== 'A' ? `<button data-leave>🚪 Leave ${g.regions.at === 'C' ? 'Edmonton' : 'the Dunes'}</button>` : ''}<button data-town>🛍 Town shops & casino</button><button data-controls>Controls</button><button data-title>Quit to title</button><button class="primary" data-close>Resume</button></div></div>`, (el) => {
       el.querySelector('[data-cabin]').onclick = () => g.property.goHome();
       el.querySelector('[data-store]').onclick = () => g.property.goToCorlanes();
       el.querySelector('[data-dealer]').onclick = () => g.property.goToDealer();
-      el.querySelector('[data-feed]').onclick = () => g.property.goToFeedStore(); el.querySelector('[data-supply]').onclick = () => g.property.goToSupply(); el.querySelector('[data-frost]').onclick = () => g.property.goToFrostbite();
+      el.querySelector('[data-feed]').onclick = () => g.property.goToFeedStore(); el.querySelector('[data-supply]').onclick = () => g.property.goToSupply(); el.querySelector('[data-frost]').onclick = () => g.property.goToFrostbite(); const lv = el.querySelector('[data-leave]'); if (lv) lv.onclick = () => { this.close(); g.regions.cross('A'); };
       el.querySelector('[data-town]').onclick = () => this.openTown();
       el.querySelectorAll('[data-save]').forEach((b) => b.onclick = () => { g.save.save(+b.dataset.save); this.openPause(); });
       el.querySelectorAll('[data-load]').forEach((b) => b.onclick = () => { this.close(); g.save.load(+b.dataset.load); });

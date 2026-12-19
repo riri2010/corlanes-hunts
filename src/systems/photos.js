@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { MONSTERS, MONSTER_IDS } from '../data/monsters.js';
 import { fmtMoney, esc, clamp, pick } from '../core/utils.js';
 
-const SIZE = { bigfoot: 2.6, yeti: 3.0, wendigo: 3.2, rougarou: 2.2, elilbon: 3.3, skinwalker: 1.8, seamonster: 6 };
-const LIFT = { bigfoot: 1.4, yeti: 2.2, wendigo: 2.4, rougarou: 1.5, elilbon: 2.4, skinwalker: 0.9 }; // eye-level offset above their feet
+const SIZE = { bigfoot: 2.6, yeti: 3.0, wendigo: 3.2, rougarou: 2.2, elilbon: 3.3, skinwalker: 1.8, cocainebear: 2.6, seamonster: 6 };
+const LIFT = { bigfoot: 1.4, yeti: 2.2, wendigo: 2.4, rougarou: 1.5, elilbon: 2.4, skinwalker: 0.9, cocainebear: 1.6 }; // eye-level offset above their feet
 const ACTION = new Set(['chase', 'lunge', 'strike']);
 const CAMERA_PRICE = 149;
 const rate = (q) => (q < 0.2 ? 'blurry smudge' : q < 0.45 ? 'decent' : q < 0.8 ? 'good' : q < 1.15 ? 'excellent' : 'legendary');
@@ -37,7 +37,7 @@ export class Photos {
   }
   list() {
     const g = this.game, out = [];
-    for (const id of ['bigfoot', 'yeti', 'wendigo', 'rougarou', 'elilbon', 'skinwalker']) { const m = g[id]; if (m && m.state !== 'gone' && m.model?.visible) out.push({ id, pos: m.pos.clone().add(new THREE.Vector3(0, LIFT[id], 0)), state: m.state }); }
+    for (const id of ['bigfoot', 'yeti', 'wendigo', 'rougarou', 'elilbon', 'skinwalker', 'cocainebear']) { const m = g[id]; if (m && m.state !== 'gone' && m.model?.visible) out.push({ id, pos: m.pos.clone().add(new THREE.Vector3(0, LIFT[id], 0)), state: m.state }); }
     const s = g.seamonster; if (s && s.state !== 'away' && s.group.visible && s.sp[0].y > (s.wl || 0) - 0.3) out.push({ id: 'seamonster', pos: s.sp[0].clone(), state: s.state });
     return out;
   }

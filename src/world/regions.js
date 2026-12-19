@@ -1,41 +1,44 @@
-// Regions: Corlanes' world plus the Hollow Dunes, a second map that is only built while you need it.
-//  · The dunes sit OX metres east of Corlanes in the same coordinate space, so every system (player, vehicles, physics, animals)
-//    keeps working: terrain questions east of SPLIT are simply answered by the dunes' own ground.
-//  · It is built in slices: prefetch starts ~500 m before the Highway 77 tunnel portal and the tunnel (fade + card) is the loading
-//    screen. Once built it stays resident (towns, NPCs and lights are cheap) but is never drawn or updated while you are in Corlanes.
-//  · While you are in the dunes Corlanes' ground, roads, water and buildings are hidden (zero draw cost).
+// Regions: Corlanes' world plus two places that live in the same coordinate space, east of it.
+//  · The Hollow Dunes (OX = 9000): a second map, built in slices while you approach the Highway 77 west tunnel; the tunnel fade is
+//    the loading screen. Once built it stays resident but is neither drawn nor updated while you are elsewhere.
+//  · Edmonton (CX = 40000): an endless procedural city reached through Highway 77's east tunnel. Only the blocks around you exist.
+//  Every system (player, vehicles, physics, animals) keeps working unchanged: terrain questions east of a region's split are simply
+//  answered by that region's own ground. Corlanes' ground, roads, water and buildings are hidden while you are away (zero cost).
 import * as THREE from 'three';
 import { DunesTerrain } from './dunes/terrain.js';
 import { OX, SPLIT, PORTAL, LAKE, DUNES, roadZ, A_PORTAL, B_PORTAL } from './dunes/layout.js';
+import { CX, SPLITC, roadZE, AE_PORTAL, C_PORTAL } from './edmonton/layout.js';
+import { CityTerrain, City } from './edmonton/city.js';
 import { buildTunnel } from './dunes/tunnel.js';
 import { batchStatic } from './batch.js';
 import { setupDunesWorld } from './dunes/world.js';
-export { OX, SPLIT };
+export { OX, SPLIT, CX, SPLITC };
 
 const ROUTED = ['heightAt', 'normalAt', 'waterLevelAt', 'rawDepth', 'waterDepth', 'inTown', 'nearPad', 'roadNear', 'riverNear', 'inSwamp', 'swampEdge', 'seaU', 'forestDensity', 'surfaceAt', 'inField', 'inCutblock', 'onStrip', 'sandAt', 'bridgeAt', 'inStill'];
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SMOG = new THREE.Color(0x8c8479);
 
 export class Regions {
   constructor(game) {
-    this.g = game; this.A = game.terrain; this.B = null; this.group = null; this.state = 'unloaded'; this.promise = null; this.inB = false; this.parts = {};
+    this.g = game; this.A = game.terrain; this.B = null; this.C = null; this.city = null; this.group = null; this.state = 'unloaded'; this.promise = null; this.at = 'A'; this.parts = {};
     const sc = game.scene; this.aRoots = [game.terrain.mesh, sc.getObjectByName('roads'), sc.getObjectByName('water'), sc.getObjectByName('backdrop'), game.world].filter(Boolean);
     this.builders = []; setupDunesWorld(this);
     const me = this, A = this.A;
-    for (const m of ROUTED) { const orig = A[m]; if (typeof orig !== 'function') continue; A[m] = function (x, z, ...rest) { if (x > SPLIT && me.B) return me.B[m](x - OX, z, ...rest); return orig.call(this, x, z, ...rest); }; }
+    for (const m of ROUTED) { const orig = A[m]; if (typeof orig !== 'function') continue; A[m] = function (x, z, ...rest) { if (x > SPLITC) { if (me.C) return me.C[m](x - CX, z, ...rest); } else if (x > SPLIT && me.B) return me.B[m](x - OX, z, ...rest); return orig.call(this, x, z, ...rest); }; }
     // properties the weather writes each frame
-    const gs = Object.getOwnPropertyDescriptor(A, 'groundSnow'); let snow = A.groundSnow || 0, zf = A.zoneF || 0;
+    let snow = A.groundSnow || 0, zf = A.zoneF || 0;
     Object.defineProperty(A, 'groundSnow', { configurable: true, get: () => snow, set: (v) => { snow = v; if (me.B) me.B.groundSnow = v; } });
     Object.defineProperty(A, 'zoneF', { configurable: true, get: () => zf, set: (v) => { zf = v; if (me.B) me.B.zoneF = 0; } });
   }
   get loaded() { return this.state === 'ready'; }
-  // true when a world position belongs to the dunes
-  isDunes(x) { return x > SPLIT; }
-  // keep a body inside the dunes' edge; returns true when pos belongs to the dunes (caller then skips Corlanes' own clamp)
-  clampPos(pos, m) { if (pos.x <= SPLIT) return false; const h = DUNES.size / 2 - m; pos.x = Math.min(OX + h, Math.max(OX - h, pos.x)); pos.z = Math.min(h, Math.max(-h, pos.z)); return true; }
-  toWorld(lx, lz) { return [lx + OX, lz]; }
+  get inB() { return this.at === 'B'; }
+  get inC() { return this.at === 'C'; }
+  regionOf(x) { return x > SPLITC ? 'C' : x > SPLIT ? 'B' : 'A'; }
+  // keep a body inside the dunes' edge (Edmonton has none); returns true when pos belongs to another region (caller then skips Corlanes' own clamp)
+  clampPos(pos, m) { if (pos.x <= SPLIT) return false; if (pos.x > SPLITC) return true; const h = DUNES.size / 2 - m; pos.x = Math.min(OX + h, Math.max(OX - h, pos.x)); pos.z = Math.min(h, Math.max(-h, pos.z)); return true; }
 
-  // ------------------------------------------------------------ build / tear down
+  // ------------------------------------------------------------ Hollow Dunes: build in slices
   load(onStep = () => {}) {
     if (this.promise) return this.promise;
     this.state = 'loading';
@@ -47,12 +50,10 @@ export class Regions {
       const mesh = B.buildMesh(); grp.add(mesh); onStep('mesh', 0.5); await tick();
       const roads = B.buildRoads(); grp.add(roads); const water = B.buildWater(); grp.add(water); const back = B.buildBackdrop(); grp.add(back); onStep('water', 0.6); await tick();
       g.scene.add(grp); this.B = B; this.group = grp; this.parts = { mesh, roads, water, back };
-      // everything else (trees, towns, tunnel, wildlife) hangs off here
       this.world = new THREE.Group(); this.world.name = 'dunesWorld'; g.scene.add(this.world); this.colliders = [];
       const P = g.physics, oB = P.addBox, oC = P.addCircle; // remember every collider the builders make, so unload can drop them
       P.addBox = (...a) => { const c = oB.apply(P, a); this.colliders.push(c); return c; }; P.addCircle = (...a) => { const c = oC.apply(P, a); this.colliders.push(c); return c; };
       try { for (const fn of this.builders || []) { await fn(this, onStep); await tick(); } } finally { P.addBox = oB; P.addCircle = oC; }
-      // static batching, same as Corlanes: one mesh per material per 96 m cell (interactive and animated bits are left alone)
       const keep = [...g.interact.list, ...(g.doors || []).map((d) => d.pivot), ...(g.slidingDoors || []).flatMap((d) => d.panels.map((q) => q.g))];
       const bs = batchStatic(this.world, keep); console.info('dunes batching', bs); await tick();
       this.state = 'ready'; console.info('dunes ready in', Math.round(performance.now() - t0), 'ms');
@@ -65,19 +66,41 @@ export class Regions {
     for (const root of [this.group, this.world]) if (root) { g.scene.remove(root); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     for (const c of this.colliders || []) g.physics.remove(c);
     this.B = null; this.group = null; this.world = null; this.state = 'unloaded'; this.promise = null; this.colliders = []; this.parts = {};
-    for (const r of this.aRoots) r.visible = true; this.inB = false;
+    this.setAt('A');
+  }
+  // ------------------------------------------------------------ Edmonton: instant (nothing but the tunnel until blocks stream in)
+  loadC() {
+    if (this.C) return; const g = this.g;
+    this.C = new CityTerrain(); this.city = new City(g);
+    const tun = buildTunnel(g, this.city.root, { name: 'Highway 77 Tunnel', sign: 'HWY 77 · CORLANES', sub: 'WEST PORTAL · 14 KM', mouth: { x: C_PORTAL.mouth, z: C_PORTAL.z }, end: { x: C_PORTAL.end, z: C_PORTAL.z }, hAt: () => 0 });
+    this.city.update(0.016, new THREE.Vector3(CX + 40, 0, 0), 0); // first ring of blocks right now
   }
 
-  // ------------------------------------------------------------ the tunnel crossing
-  setInB(inB) { if (inB === this.inB) return; this.inB = inB; for (const r of this.aRoots) r.visible = !inB; if (this.group && this.world) this.group.visible = this.world.visible = inB; if (!inB) this.onLeave?.(); else this.onEnter?.(); }
-  async cross(toB) {
+  // ------------------------------------------------------------ crossing
+  setAt(at) {
+    if (at === this.at) return; const prev = this.at; this.at = at; const g = this.g;
+    for (const r of this.aRoots) r.visible = at === 'A';
+    if (this.group && this.world) this.group.visible = this.world.visible = at === 'B';
+    if (this.city) this.city.root.visible = at === 'C';
+    if (at !== 'C') { g.regionCap = 0; if (prev === 'C') this.onLeaveC?.(); }
+    if (at === 'C') this.onEnterC?.();
+    if (at === 'B') this.onEnter?.(); else if (prev === 'B') this.onLeave?.();
+  }
+  async cross(dest) {
     if (this.busy) return; this.busy = true; const g = this.g, ui = g.ui;
     try {
-      ui.fade(1); ui.subtitle(toB ? 'Highway 77 · Hollow Dunes Tunnel' : 'Highway 77 · back to Corlanes', 4); await sleep(650);
-      if (toB) await this.load();
-      const veh = g.player.vehicle, body = veh || g.player, z = toB ? B_PORTAL.z : roadZ(A_PORTAL.mouthX + 30), x = toB ? B_PORTAL.mouth - 30 : A_PORTAL.mouthX + 30;
-      if (veh) { veh.pos.set(x, g.terrain.heightAt(x, z) + 0.3, z); veh.yaw = Math.PI / 2; veh.syncModel?.(0); g.player.pos.copy(veh.pos); } else g.player.teleport(x, z, -Math.PI / 2);
-      g.player.updateCamera?.(0); this.setInB(toB); this.update(0.016); await sleep(500); ui.fade(0);
+      ui.fade(1); await sleep(650);
+      if (dest === 'B') { ui.subtitle('Highway 77 · Hollow Dunes Tunnel', 4); await this.load(); }
+      else if (dest === 'C') { ui.subtitle('Highway 77 · Edmonton', 4); this.loadC(); }
+      else ui.subtitle('Highway 77 · back to Corlanes', 4);
+      const here = this.at; let x, z, east; // vehicles: yaw PI/2 faces +x; player: yaw -PI/2 faces +x
+      if (dest === 'B') { x = B_PORTAL.mouth - 30; z = B_PORTAL.z; east = true; }
+      else if (dest === 'C') { x = C_PORTAL.arrive; z = C_PORTAL.z; east = true; }
+      else if (here === 'B') { x = A_PORTAL.mouthX + 30; z = roadZ(x); east = true; }
+      else { x = AE_PORTAL.mouthX - 30; z = roadZE(x); east = false; }
+      const veh = g.player.vehicle;
+      if (veh) { veh.pos.set(x, g.terrain.heightAt(x, z) + 0.3, z); veh.yaw = east ? Math.PI / 2 : -Math.PI / 2; veh.syncModel?.(0); g.player.pos.copy(veh.pos); } else g.player.teleport(x, z, east ? -Math.PI / 2 : Math.PI / 2);
+      g.player.updateCamera?.(0); this.setAt(dest); this.update(0.016); await sleep(500); ui.fade(0);
     } finally { this.busy = false; this.cool = 3; }
   }
 
@@ -86,23 +109,35 @@ export class Regions {
     const g = this.g, cam = g.camera.position, pp = g.player.vehicle ? g.player.vehicle.pos : g.player.pos;
     if (!this.portalA) { this.portalA = true; this.buildPortalA(); }
     this.cool = Math.max(0, (this.cool || 0) - dt);
-    const inB = pp.x > SPLIT; if (inB && this.state === 'unloaded') this.load(); // saved game / teleport landed us here: build it
-    // prefetch ~500 m before the portal while driving towards it
-    if (!inB && this.state === 'unloaded' && pp.x < A_PORTAL.mouthX + 500 && pp.z > 150 && pp.z < 520) this.load();
-    if (this.B) this.setInB(inB);
+    const at = this.regionOf(pp.x);
+    if (at === 'B' && this.state === 'unloaded') this.load(); // saved game / teleport landed us here: build it
+    if (at === 'C' && !this.C) this.loadC();
+    if (at === 'A' && this.state === 'unloaded' && pp.x < A_PORTAL.mouthX + 500 && pp.z > 150 && pp.z < 520) this.load(); // prefetch ~500 m before the west portal
+    if ((at === 'B' && this.B) || at !== 'B') this.setAt(at);
     if (!this.busy && this.cool <= 0) { // the far end of each tube is the trigger
-      if (!inB && pp.x < A_PORTAL.endX + 5 && Math.abs(pp.z - roadZ(pp.x)) < 9) this.cross(true);
-      else if (inB && this.state === 'ready' && pp.x < B_PORTAL.end + 5 && Math.abs(pp.z - B_PORTAL.z) < 9) this.cross(false);
+      if (at === 'A') { if (pp.x < A_PORTAL.endX + 5 && pp.x < -1000 && Math.abs(pp.z - roadZ(pp.x)) < 9) this.cross('B'); else if (pp.x > AE_PORTAL.endX - 5 && Math.abs(pp.z - roadZE(pp.x)) < 9) this.cross('C'); }
+      else if (at === 'B' && this.state === 'ready' && pp.x < B_PORTAL.end + 5 && Math.abs(pp.z - B_PORTAL.z) < 9) this.cross('A');
+      else if (at === 'C' && pp.x < C_PORTAL.end + 5 && pp.x > C_PORTAL.end - 30 && Math.abs(pp.z - C_PORTAL.z) < 9) this.cross('A');
     }
-    if (!this.B || !inB) return;
-    this.B.update(dt);
-    const draw = Math.min(g.settings.drawDist, g.drawCap || 1e9);
-    this.B.updateTiles(new THREE.Vector3(cam.x - OX, cam.y, cam.z), draw, g.qTier === 'high' ? 500 : g.qTier === 'medium' ? 400 : 300);
-    this.tickParts?.forEach((fn) => fn(dt, this));
+    if (at === 'B' && this.B) {
+      this.B.update(dt);
+      const draw = Math.min(g.settings.drawDist, g.drawCap || 1e9);
+      this.B.updateTiles(new THREE.Vector3(cam.x - OX, cam.y, cam.z), draw, g.qTier === 'high' ? 500 : g.qTier === 'medium' ? 400 : 300);
+      this.tickParts?.forEach((fn) => fn(dt, this));
+    } else if (at === 'C' && this.city && this.at === 'C') {
+      const W = g.weather, night = W?.night || 0, day = W?.daylight ?? 1;
+      this.city.update(dt, pp, night);
+      // thick smog haze: the short view distance is the smokestacks' doing
+      g.regionCap = 300; const fog = g.scene.fog; if (fog) { fog.density = 0.006 + 0.009 * this.city.smogK; fog.color.lerp(SMOG, 0.75).multiplyScalar(0.3 + 0.7 * day); }
+    }
   }
   buildPortalA() {
-    const g = this.g; const grp = new THREE.Group(); grp.name = 'dunesPortalA'; g.scene.add(grp);
-    const A = this.A; const tun = buildTunnel(g, grp, { name: 'Hollow Dunes Tunnel', sign: 'HOLLOW DUNES TUNNEL', sub: 'HWY 77 WEST · 14 KM', mouth: { x: A_PORTAL.mouthX, z: roadZ(A_PORTAL.mouthX) }, end: { x: A_PORTAL.endX, z: roadZ(A_PORTAL.endX) }, hAt: (x, z) => A.heightAt(x, z) });
-    batchStatic(grp, [...g.interact.list]);
+    const g = this.g; const A = this.A;
+    const west = new THREE.Group(); west.name = 'dunesPortalA'; g.scene.add(west);
+    buildTunnel(g, west, { name: 'Hollow Dunes Tunnel', sign: 'HOLLOW DUNES TUNNEL', sub: 'HWY 77 WEST · 14 KM', mouth: { x: A_PORTAL.mouthX, z: roadZ(A_PORTAL.mouthX) }, end: { x: A_PORTAL.endX, z: roadZ(A_PORTAL.endX) }, hAt: (x, z) => A.heightAt(x, z) });
+    batchStatic(west, [...g.interact.list]);
+    const east = new THREE.Group(); east.name = 'edmontonPortalA'; g.scene.add(east);
+    buildTunnel(g, east, { name: 'Edmonton Tunnel', sign: 'EDMONTON', sub: 'HWY 77 EAST · CITY CENTRE', mouth: { x: AE_PORTAL.mouthX, z: roadZE(AE_PORTAL.mouthX) }, end: { x: AE_PORTAL.endX, z: roadZE(AE_PORTAL.endX) }, hAt: (x, z) => A.heightAt(x, z), mound: true });
+    batchStatic(east, [...g.interact.list]);
   }
 }

@@ -160,7 +160,7 @@ export class Hunting {
     const viol = this.shotViolations(); this.shotViol = viol;
     const pellets = d.pellets ?? (d.wtype === 'shotgun' ? 9 : 1); const results = [];
     for (let i = 0; i < pellets; i++) { const dd = dir.clone(); if (pellets > 1) { dd.x += rand(-0.022, 0.022); dd.y += rand(-0.022, 0.022); dd.z += rand(-0.022, 0.022); dd.normalize(); } results.push(this.ballistic(origin, dd, d, pellets > 1)); }
-    g.animals?.onShot(origin, d.noise ?? (d.wtype === 'bow' ? 0.08 : d.wtype === 'shotgun' ? 0.7 : 1)); g.bigfoot?.onShot(origin, dir); g.yeti?.onShot(origin, dir); g.skinwalker?.onShot(origin, dir); g.wendigo?.onShot(origin, dir); g.rougarou?.onShot(origin, dir); g.elilbon?.onShot(origin, dir);
+    g.animals?.onShot(origin, d.noise ?? (d.wtype === 'bow' ? 0.08 : d.wtype === 'shotgun' ? 0.7 : 1)); g.bigfoot?.onShot(origin, dir); g.yeti?.onShot(origin, dir); g.skinwalker?.onShot(origin, dir); g.cocainebear?.onShot(origin, dir); g.wendigo?.onShot(origin, dir); g.rougarou?.onShot(origin, dir); g.elilbon?.onShot(origin, dir);
     const th = results.find((r) => r && r.target); if (th) g.range.onHit(th.target, th.dist); else if (g.range && g.range.at(p.pos)) g.range.stats.shots++;
     const hit = results.find((r) => r && r.animal);
     if (hit) {

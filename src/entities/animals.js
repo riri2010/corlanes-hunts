@@ -2,6 +2,7 @@
 // herds, call response, tracks & blood sign, wounding, bear charges, population streaming around the player.
 import * as THREE from 'three';
 import { SPLIT, OX } from '../world/dunes/layout.js';
+import { SPLITC } from '../world/edmonton/layout.js';
 import { buildQuadruped, buildQuadrupedCached, animateRig } from './quadruped.js';
 import { Tex } from '../core/textures.js';
 import { markAnimal } from '../core/post.js';
@@ -369,6 +370,7 @@ export class Animals {
     return 0;
   }
   habitatScore(sp, x, z) {
+    if (x > SPLITC) return 0; // the city: no wildlife
     if (x > SPLIT) return this.dunesHabitat(sp, x, z);
     const T = this.game.terrain; if (T.inTown(x, z, 90) || T.waterDepth(x, z) > 0.1 || Math.abs(x) > 1550 || Math.abs(z) > 1550) return 0;
     const h = T.heightAt(x, z) - T.townH; const field = T.inField(x, z), cut = T.inCutblock(x, z), forest = T.forestDensity(x, z); const sw = T.swampEdge(x, z) < 120; const riv = T.riverNear(x, z); const river = riv && riv.d < 120;
