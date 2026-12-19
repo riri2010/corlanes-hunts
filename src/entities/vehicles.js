@@ -376,10 +376,10 @@ export function buildModel(def, paint) {
     // mirrors
     for (const sx of [-1, 1]) { box(g, 0.05, 0.05, 0.22, P, sx * (W / 2 + 0.06), base + 0.78, cz0 - 0.2); box(g, 0.2, 0.12, 0.06, P, sx * (W / 2 + 0.16), base + 0.84, cz0 - 0.2); }
     // interior: dash, wheel, seats
-    box(g, W - 0.35, 0.2, 0.4, mat(0x1c1b1b, 0.7), 0, base + 0.68, cz0 - 0.38); const sw = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.025, 6, 18), mat(0x111111, 0.6)); sw.position.set(-0.42, base + 0.84, cz0 - 0.68); sw.rotation.x = 1.15; g.add(sw);
+    box(g, W - 0.35, 0.12, 0.4, mat(0x1c1b1b, 0.7), 0, base + 0.62, cz0 - 0.38); const sw = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.02, 6, 18), mat(0x111111, 0.6)); sw.position.set(-0.42, base + 0.74, cz0 - 0.62); sw.rotation.x = 1.15; g.add(sw);
     for (const sx of [-0.45, 0.45]) { box(g, 0.55, 0.13, 0.55, mat(0x2a1a14, 0.9), sx, base + 0.42, 0.05); box(g, 0.55, 0.6, 0.12, mat(0x2a1a14, 0.9), sx, base + 0.75, -0.2).rotation.x = -0.15; box(g, 0.14, 0.2, 0.1, mat(0x2a1a14, 0.9), sx, base + 1.08, -0.2); }
     box(g, W - 0.3, 0.13, 0.5, mat(0x2a1a14, 0.9), 0, base + 0.42, -0.85); box(g, W - 0.3, 0.55, 0.12, mat(0x2a1a14, 0.9), 0, base + 0.72, -1.15);
-    seat.set(-0.45, base + 0.95, 0.15);
+    seat.set(-0.45, base + 1.22, -0.05);
     // wheels: wide black five-spoke rims, and flares on the widebody
     const tw = wide ? 0.8 : 0.62; for (const sz of [1, -1]) for (const sx of [-1, 1]) { wheels.push(wheel(g, r, tw, sx * (W / 2 - tw / 2 + 0.06), r, sz * wz, 'black')); box(g, tw * 0.5, 0.14, 1.3, P, sx * (W / 2 - 0.05), r * 2 + 0.02, sz * wz, false); } // big fat flares over fat tyres
     lightZ = front;
