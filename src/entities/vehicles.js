@@ -20,6 +20,10 @@ export const VEHICLES = {
   atv_util: { name: 'Grizzlor 570 Utility ATV', type: 'atv', style: 'util', engine: 'atv', price: 9800, color: 0x3f5a2f, mass: 380, power: 42, top: 22, grip: 1.15, steer: 0.75, wb: 1.3, L: 2.1, W: 1.2, cab: false, cargo: 140, fuelCap: 18, burn: 9, clear: 0.6, fourx: true, desc: 'Racks front and back, winch-ready, 4x4. Gets you down cutlines and pulls a moose out of the bush.', wheel: 0.32 },
   atv_sport: { name: 'Raptor-X 450 Sport ATV', type: 'atv', style: 'sport', engine: 'atv', price: 11500, color: 0xc8302a, mass: 300, power: 52, top: 27, grip: 1.0, steer: 0.78, wb: 1.25, L: 1.9, W: 1.18, cab: false, cargo: 30, fuelCap: 12, burn: 10, clear: 0.45, fourx: false, desc: 'Lightweight, fast and twitchy. Not much of a pack mule, but it\'s a blast on the oil lease roads.', wheel: 0.3 },
   sxs: { name: 'Ranger Crew 1000 Side-by-Side', type: 'sxs', engine: 'sxs', price: 26900, color: 0x5a5a3a, mass: 800, power: 82, top: 28, grip: 1.15, steer: 0.62, wb: 2.4, L: 3.4, W: 1.6, cab: false, cargo: 450, fuelCap: 42, burn: 12, clear: 0.7, fourx: true, desc: 'Roll cage, dump bed, room for gear and a quartered moose. The best hunting rig money can buy.', wheel: 0.36 },
+  rail: { name: 'Dune Slayer 1400 Sand Rail', type: 'sxs', style: 'rail', engine: 'sxs', price: 38900, color: 0xe8772e, mass: 620, power: 120, top: 36, grip: 1.1, steer: 0.7, wb: 2.5, L: 3.2, W: 1.9, cab: false, cargo: 120, fuelCap: 50, burn: 16, clear: 0.55, fourx: false, sand: true, desc: 'Open tube-frame dune buggy with paddle tyres and a rear-mounted screamer. Floats on sand like nothing else. Hopeless in the mud.', wheel: 0.46 },
+  sxs_sport: { name: 'Rhino-R 1000 Turbo Sport Side-by-Side', type: 'sxs', engine: 'sxs', price: 31900, color: 0x2a8ad8, mass: 720, power: 105, top: 34, grip: 1.12, steer: 0.66, wb: 2.4, L: 3.3, W: 1.7, cab: false, cargo: 200, fuelCap: 40, burn: 14, clear: 0.65, fourx: true, sand: true, desc: 'Long-travel suspension and a turbo. Faster than the Ranger, thirstier too. Cargo bed is a suggestion.', wheel: 0.38 },
+  atv_sandhog: { name: 'Sand Hog 700 Paddle-Tire ATV', type: 'atv', style: 'util', engine: 'atv', price: 12900, color: 0xd8b24a, mass: 400, power: 54, top: 26, grip: 1.1, steer: 0.75, wb: 1.3, L: 2.1, W: 1.3, cab: false, cargo: 120, fuelCap: 20, burn: 10, clear: 0.6, fourx: true, sand: true, desc: 'Fat paddle tyres built for dunes. Digs in and climbs the soft stuff where other quads bog down.', wheel: 0.34 },
+  truck_crawler: { name: 'Boulder Biter Rock Crawler 4x4', type: 'truck', trim: 'iron', style: 'bigrig', engine: 'oldDiesel', price: 44900, color: 0xd8741c, two: 0x1a1a1a, mass: 2700, power: 360, top: 40, grip: 1.25, steer: 0.5, wb: 3.3, L: 5.2, W: 2.1, cab: true, cargo: 500, fuelCap: 100, burn: 20, clear: 1.2, fourx: true, lift: true, desc: 'A lifted, locked-up monster on 40-inch tyres. Climbs anything, fords deep water. Slow on the highway, and it drinks.', bed: 1.8, cabLen: 1.8, wheel: 0.62, seats: 2 },
   bike_dirt: { name: 'KX 250 Dirt Bike', type: 'bike', style: 'dirt', engine: 'bike', price: 8900, color: 0x3aa84a, mass: 110, power: 40, top: 30, grip: 0.95, steer: 0.8, wb: 1.45, L: 2.1, W: 0.8, cab: false, cargo: 10, fuelCap: 8, burn: 6, clear: 0.55, fourx: false, desc: 'Light, loud and fast. Mud, roots and cutlines. Not much room for meat.', wheel: 0.36 },
   bike_dual: { name: 'DR 650 Dual-Sport', type: 'bike', style: 'dual', engine: 'bike', price: 10900, color: 0xe8e8e8, mass: 170, power: 44, top: 38, grip: 0.95, steer: 0.75, wb: 1.5, L: 2.2, W: 0.85, cab: false, cargo: 35, fuelCap: 13, burn: 5, clear: 0.5, fourx: false, desc: 'Highway-legal, gravel-ready. Panniers for a day\'s gear.', wheel: 0.36 },
   // ---- Cobus's Dirt Ridge Moto (sold only there)
@@ -418,6 +422,29 @@ function buildModel(def, paint) {
     for (const sz of [1, -1]) for (const sx of [-1, 1]) wheels.push(wheel(g, r, tw, sx * (W / 2 - 0.12), r, sz * wz - (sz > 0 ? -0.1 : 0.2), rimStyle));
     truckDetails(g, def, { P, dark, chrome, L, W, r, base, big, front, hoodLen, cy, ch, cz0, cz1, bedZ0, bedZ1, wf: wz + 0.1, wr: -wz - 0.2 });
     lightZ = front;
+  } else if (def.type === 'sxs' && def.style === 'rail') {
+    // sand rail: open chrome-moly tube frame, bucket seats, rear-mounted engine, big paddle tyres, nose cone
+    const r = def.wheel, W = def.W, L = def.L, wz = def.wb / 2; const base = r + 0.12; const tm = mat(0x1a1a1c, 0.4, 0.6), chromeT = mat(0xc8ccd0, 0.25, 0.9), seatM = mat(0x16161a, 0.9);
+    for (const s2 of [-1, 1]) { // main rails, hoops, braces
+      tube(g, 0.032, tm, s2 * 0.42, base, wz + 0.1, s2 * 0.42, base, -wz + 0.1); tube(g, 0.028, tm, s2 * 0.42, base + 0.02, wz + 0.1, s2 * 0.3, base + 0.55, wz - 0.25);
+      tube(g, 0.032, tm, s2 * 0.4, base, -0.05, s2 * 0.36, base + 1.05, -0.25); tube(g, 0.032, tm, s2 * 0.36, base + 1.05, -0.25, s2 * 0.34, base + 1.0, 0.55); tube(g, 0.03, tm, s2 * 0.34, base + 1.0, 0.55, s2 * 0.3, base + 0.55, wz - 0.25);
+      tube(g, 0.03, tm, s2 * 0.4, base, -0.25, s2 * 0.3, base + 0.8, -wz + 0.05); tube(g, 0.026, chromeT, s2 * 0.3, base + 0.8, -wz + 0.05, s2 * 0.3, base + 0.3, -wz - 0.2);
+    }
+    tube(g, 0.032, tm, -0.36, base + 1.05, -0.25, 0.36, base + 1.05, -0.25); tube(g, 0.028, tm, -0.34, base + 1.0, 0.55, 0.34, base + 1.0, 0.55); tube(g, 0.026, tm, -0.3, base + 0.55, wz - 0.25, 0.3, base + 0.55, wz - 0.25);
+    tube(g, 0.022, tm, -0.36, base + 0.7, -0.2, 0.36, base + 0.7, -0.2); // harness bar
+    box(g, 0.7, 0.05, 2.0, mat(0x2a2a2e, 0.6, 0.5), 0, base - 0.08, 0.1); // belly pan
+    box(g, 0.62, 0.24, 0.9, P, 0, base + 0.3, wz + 0.15).rotation.x = 0.18; // nose cone
+    box(g, 0.5, 0.12, 0.3, P, 0, base + 0.48, wz - 0.28).rotation.x = -0.1; // cowl
+    for (const sx of [-0.32, 0.32]) { box(g, 0.44, 0.1, 0.5, seatM, sx, base + 0.3, -0.1); box(g, 0.44, 0.6, 0.12, seatM, sx, base + 0.62, -0.38).rotation.x = -0.12; }
+    box(g, 0.3, 0.3, 0.55, mat(0x4a4c50, 0.5, 0.6), 0, base + 0.15, -wz + 0.15); // exposed engine
+    for (let i = 0; i < 4; i++) cyl(g, 0.06, 0.06, 0.1, mat(0x888b90, 0.4, 0.7), -0.14 + (i % 2) * 0.28, base + 0.38, -wz + 0.0 - Math.floor(i / 2) * 0.22, 8); // cylinder heads
+    tube(g, 0.04, chromeT, 0.1, base + 0.05, -wz - 0.1, 0.12, base + 0.1, -wz - 0.75); tube(g, 0.045, chromeT, 0.12, base + 0.1, -wz - 0.75, 0.12, base + 0.1, -wz - 0.9); // pipe
+    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 6, 16), mat(0x111111)); sw.position.set(-0.32, base + 0.78, 0.18); sw.rotation.x = 1.1; g.add(sw);
+    tube(g, 0.006, mat(0x111111), 0.3, base + 0.8, -wz + 0.05, 0.3, base + 2.1, -wz - 0.05, 5); box(g, 0.34, 0.22, 0.008, mat(0xf26a1a, 0.7), 0.3, base + 2.0, -wz - 0.2, false); // safety flag
+    for (const sx of [-1, 1]) { const hl = box(g, 0.18, 0.1, 0.04, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 }), sx * 0.2, base + 0.36, wz + 0.58, false); lights.push(hl); }
+    for (const sz of [1, -1]) for (const sx of [-1, 1]) { tube(g, 0.016, tm, sx * 0.42, base, sz * wz * 0.8, sx * (W / 2 - 0.2), r, sz * wz); tube(g, 0.016, tm, sx * 0.42, base + 0.3, sz * wz * 0.8, sx * (W / 2 - 0.2), r + 0.25, sz * wz); }
+    for (const sz of [1, -1]) for (const sx of [-1, 1]) wheels.push(wheel(g, r, sz > 0 ? 0.22 : 0.42, sx * (W / 2 - 0.12), r, sz * wz, 'black'));
+    seat.set(-0.32, base + 0.85, -0.05);
   } else if (def.type === 'atv' || def.type === 'sxs') {
     const r = def.wheel, W = def.W, L = def.L, sxs = def.type === 'sxs'; const base = r + 0.15;
     if (!sxs) { atvModel(g, def, { P, lights, steer }); seat.set(0, base + 1.25, -0.15); }
@@ -521,7 +548,8 @@ export class Vehicle {
     if (this.def.type === 'boat') return driveBoat(this, dt, ctrl);
     const g = this.game, T = g.terrain, d = this.def;
     const surf = T.surfaceAt(this.pos.x, this.pos.z); const depth = T.waterDepth(this.pos.x, this.pos.z);
-    let grip = { paved: 1.0, gravel: 0.82, grass: 0.78, forest: 0.68, rock: 0.75, mud: 0.45, snow: 0.55, water: 0.5 }[surf] ?? 0.7;
+    let grip = { paved: 1.0, gravel: 0.82, grass: 0.78, forest: 0.68, rock: 0.75, mud: 0.45, snow: 0.55, water: 0.5, sand: 0.6 }[surf] ?? 0.7;
+    if (d.sand && surf === 'sand') grip = 1.0; // paddle tyres float on dunes
     if (d.fourx || this.acc.winch) grip = Math.min(1.05, grip + (surf === 'mud' || surf === 'snow' ? 0.3 : 0.1));
     if (d.type === 'sled') grip = surf === 'snow' || T.groundSnow > 0.35 ? 1.0 : surf === 'mud' || surf === 'grass' ? 0.25 : 0.12;
     if (this.isHorse) grip = surf === 'mud' ? 0.6 : 1;
