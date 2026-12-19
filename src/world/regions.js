@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { DunesTerrain } from './dunes/terrain.js';
 import { OX, SPLIT, PORTAL, LAKE, DUNES, roadZ, A_PORTAL, B_PORTAL } from './dunes/layout.js';
 import { buildTunnel } from './dunes/tunnel.js';
+import { batchStatic } from './batch.js';
 import { setupDunesWorld } from './dunes/world.js';
 export { OX, SPLIT };
 
@@ -51,6 +52,9 @@ export class Regions {
       const P = g.physics, oB = P.addBox, oC = P.addCircle; // remember every collider the builders make, so unload can drop them
       P.addBox = (...a) => { const c = oB.apply(P, a); this.colliders.push(c); return c; }; P.addCircle = (...a) => { const c = oC.apply(P, a); this.colliders.push(c); return c; };
       try { for (const fn of this.builders || []) { await fn(this, onStep); await tick(); } } finally { P.addBox = oB; P.addCircle = oC; }
+      // static batching, same as Corlanes: one mesh per material per 96 m cell (interactive and animated bits are left alone)
+      const keep = [...g.interact.list, ...(g.doors || []).map((d) => d.pivot), ...(g.slidingDoors || []).flatMap((d) => d.panels.map((q) => q.g))];
+      const bs = batchStatic(this.world, keep); console.info('dunes batching', bs); await tick();
       this.state = 'ready'; console.info('dunes ready in', Math.round(performance.now() - t0), 'ms');
     })();
     return this.promise;
@@ -98,6 +102,7 @@ export class Regions {
   }
   buildPortalA() {
     const g = this.g; const grp = new THREE.Group(); grp.name = 'dunesPortalA'; g.scene.add(grp);
-    const A = this.A; buildTunnel(g, grp, { name: 'Hollow Dunes Tunnel', sign: 'HOLLOW DUNES TUNNEL', sub: 'HWY 77 WEST · 14 KM', mouth: { x: A_PORTAL.mouthX, z: roadZ(A_PORTAL.mouthX) }, end: { x: A_PORTAL.endX, z: roadZ(A_PORTAL.endX) }, hAt: (x, z) => A.heightAt(x, z) });
+    const A = this.A; const tun = buildTunnel(g, grp, { name: 'Hollow Dunes Tunnel', sign: 'HOLLOW DUNES TUNNEL', sub: 'HWY 77 WEST · 14 KM', mouth: { x: A_PORTAL.mouthX, z: roadZ(A_PORTAL.mouthX) }, end: { x: A_PORTAL.endX, z: roadZ(A_PORTAL.endX) }, hAt: (x, z) => A.heightAt(x, z) });
+    batchStatic(grp, [...g.interact.list]);
   }
 }

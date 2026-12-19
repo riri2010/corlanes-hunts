@@ -15,7 +15,7 @@ const CUTS = {
   trim: [['Ground', 'burger', 0.65], ['Breakfast sausage', 'sausage', 0.35]],
   bird: [['Breast fillets', 'fillet', 0.7], ['Legs & thighs', 'legs', 0.3]],
 };
-const FUR = { whitetail: '#7e6244', muledeer: '#8a7e70', moose: '#33261c', elk: '#9a7448', blackbear: '#1a1614', grizzly: '#6e5236', wolf: '#6e6862', coyote: '#9a7a58', caribou: '#6a5a4c', bison: '#2e2218', mtngoat: '#eee8dc', bighorn: '#8a7258', cougar: '#b08a5e', redfox: '#c4602a', lynx: '#9a8e7c' };
+const FUR = { whitetail: '#7e6244', muledeer: '#8a7e70', moose: '#33261c', elk: '#9a7448', blackbear: '#1a1614', grizzly: '#6e5236', wolf: '#6e6862', coyote: '#9a7a58', caribou: '#6a5a4c', bison: '#2e2218', mtngoat: '#eee8dc', bighorn: '#8a7258', cougar: '#b08a5e', redfox: '#c4602a', pronghorn: '#b8864a', lynx: '#9a8e7c' };
 
 export class Butcher {
   constructor(game) { this.game = game; this.a = null; }
@@ -166,7 +166,7 @@ export class Butcher {
     const mk = (part, frac, label) => ({ id: part === 'loins' || part === 'trim' ? 'meat' : 'quarter', qty: 1, data: { name: `${nm} ${label}`, species: sp, part, kg: Math.round(meat * frac * 10) / 10, fresh: 100 * q, cut: part === 'loins' || part === 'trim' ? 'raw' : 'quarter', detail: `${Math.round(meat * frac)} kg · bone-in` } });
     const out = [];
     if (S.meat > 0 && P.i > this.stagesFor(a).indexOf('quarter')) { out.push(mk('hind', 0.24, 'hind quarter (L)'), mk('hind', 0.24, 'hind quarter (R)'), mk('front', 0.18, 'front shoulder (L)'), mk('front', 0.18, 'front shoulder (R)'), mk('loins', 0.08, 'backstraps & tenderloins'), mk('trim', 0.08, 'neck & rib trim')); out.forEach((s) => { if (s.data.part === 'loins' || s.data.part === 'trim') { s.data.cut = 'raw'; s.data.part2 = s.data.part; } }); }
-    if (P.hideQ) { const base = { whitetail: 45, muledeer: 50, moose: 90, elk: 80, blackbear: 220, grizzly: 0, wolf: 260, coyote: 70, caribou: 60, bison: 110, mtngoat: 70, bighorn: 75, cougar: 240, redfox: 90, lynx: 200 }[sp] || 40; out.push({ id: S.canine ? 'pelt' : 'hide', qty: 1, data: { name: `${nm} ${S.canine ? 'pelt' : 'hide'}`, species: sp, quality: P.hideQ, base, kg: Math.max(1.5, a.kg * 0.07), color: parseInt((FUR[sp] || '#7a6248').slice(1), 16), detail: `${Math.round(P.hideQ * 100)}% grade` } }); }
+    if (P.hideQ) { const base = { whitetail: 45, muledeer: 50, moose: 90, elk: 80, blackbear: 220, grizzly: 0, wolf: 260, coyote: 70, caribou: 60, bison: 110, mtngoat: 70, bighorn: 75, cougar: 240, redfox: 90, pronghorn: 60, lynx: 200 }[sp] || 40; out.push({ id: S.canine ? 'pelt' : 'hide', qty: 1, data: { name: `${nm} ${S.canine ? 'pelt' : 'hide'}`, species: sp, quality: P.hideQ, base, kg: Math.max(1.5, a.kg * 0.07), color: parseInt((FUR[sp] || '#7a6248').slice(1), 16), detail: `${Math.round(P.hideQ * 100)}% grade` } }); }
     if (P.antlers) { const spread = Math.round(a.antlerScale * (sp === 'moose' ? 120 : sp === 'elk' ? 110 : 50)); out.push({ id: 'antlers', qty: 1, data: { name: `${nm} antlers (${sp === 'moose' ? spread + ' cm spread' : a.points + ' points'})`, species: sp, score: a.score, size: a.antlerScale, kg: sp === 'moose' ? 18 : sp === 'elk' ? 9 : 2.5, detail: `Score ${a.score}` } }); }
     if (P.skull) out.push({ id: 'skull', qty: 1, data: { name: `${nm} skull`, species: sp, kg: 2, size: 1, detail: `${(17 + a.kg / 40).toFixed(1)}" score` } });
     P.out = out; return out;

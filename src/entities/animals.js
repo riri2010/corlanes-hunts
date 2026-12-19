@@ -1,6 +1,7 @@
 // Wildlife: big game, predators and birds. Senses (sight, hearing, scent on the wind), daily routines,
 // herds, call response, tracks & blood sign, wounding, bear charges, population streaming around the player.
 import * as THREE from 'three';
+import { SPLIT, OX } from '../world/dunes/layout.js';
 import { buildQuadruped, buildQuadrupedCached, animateRig } from './quadruped.js';
 import { Tex } from '../core/textures.js';
 import { markAnimal } from '../core/post.js';
@@ -30,6 +31,7 @@ export const SPECIES = {
   mtngoat: { name: 'Mountain goat', male: 'billy', female: 'nanny', kg: [55, 130], q: { len: 1.3, height: 0.9, girth: 0.3, neck: 0.35, head: 0.26, leg: 0.2, color: 0xeee8dc, belly: 0xe4ddd0, legColor: 0xdcd4c4, tail: 0.08, earLen: 0.4, snout: 0x2a2622 }, walk: 1.0, run: 11, sight: 220, hear: 110, smell: 260, herd: [1, 3], track: 'hoof', meat: 0.4, prey: true, calls: ['deer'], sound: 'deergrunt', alarm: 'deer', tough: 1 },
   bighorn: { name: 'Bighorn sheep', male: 'ram', female: 'ewe', kg: [55, 125], q: { len: 1.35, height: 0.95, girth: 0.3, neck: 0.38, head: 0.27, leg: 0.22, color: 0x8a7258, belly: 0xe6dccb, legColor: 0x7a644c, tail: 0.06, rump: 0xeee6d6, earLen: 0.3, snout: 0xd8cdb8 }, antlers: 'sheep', walk: 1.1, run: 12, sight: 230, hear: 110, smell: 280, herd: [2, 6], track: 'hoof', meat: 0.42, prey: true, calls: ['deer'], sound: 'deergrunt', alarm: 'deer', tough: 1.1 },
   cougar: { name: 'Cougar', male: 'tom', female: 'female', kg: [45, 90], q: { len: 1.3, height: 0.7, girth: 0.2, neck: 0.4, head: 0.27, leg: 0.24, color: 0xb08a5e, belly: 0xe0cfae, legColor: 0xa07c52, tail: 0.65, bushy: false, earLen: 0.35, ears: 'round', snout: 0xd8c6a4, paw: true, tailColor: 0x5a4430 }, walk: 1.3, run: 16, sight: 160, hear: 170, smell: 250, herd: [1, 1], track: 'paw', meat: 0, calls: ['predator'], sound: 'bearroar', tough: 0.9, canine: true, cat: true },
+  pronghorn: { name: 'Pronghorn', male: 'buck', female: 'doe', kg: [36, 70], q: { len: 1.3, height: 0.9, girth: 0.22, neck: 0.4, head: 0.26, leg: 0.3, color: 0xb8864a, belly: 0xf4ece0, legColor: 0xc89a5e, tail: 0.06, rump: 0xf8f4ec, earLen: 0.55, snout: 0x3a3028 }, walk: 1.3, run: 19, sight: 280, hear: 110, smell: 220, herd: [3, 9], track: 'hoof', meat: 0.4, prey: true, calls: ['deer'], sound: 'deergrunt', alarm: 'deer', tough: 0.8 },
   redfox: { name: 'Red fox', male: 'dog', female: 'vixen', kg: [4, 7], q: { len: 0.7, height: 0.4, girth: 0.12, neck: 0.4, head: 0.3, leg: 0.28, color: 0xc4602a, belly: 0xf0e8dc, legColor: 0x2a1a12, tail: 0.5, bushy: true, earLen: 0.8, snout: 0xe8dcc8, paw: true, tailColor: 0xd87a38 }, walk: 1.4, run: 14, sight: 150, hear: 170, smell: 400, herd: [1, 1], track: 'paw', meat: 0, calls: ['predator'], sound: 'coyote', tough: 0.3, canine: true },
   lynx: { name: 'Canada lynx', male: 'tom', female: 'female', kg: [8, 14], q: { len: 0.85, height: 0.5, girth: 0.15, neck: 0.4, head: 0.3, leg: 0.3, color: 0x9a8e7c, belly: 0xd8d0c0, legColor: 0x8a7e6c, tail: 0.12, earLen: 0.7, snout: 0xc8bcaa, paw: true, tailColor: 0x2a2622 }, walk: 1.3, run: 14, sight: 170, hear: 170, smell: 250, herd: [1, 1], track: 'paw', meat: 0, calls: ['predator'], sound: 'coyote', tough: 0.4, canine: true, cat: true },
 };
@@ -342,7 +344,32 @@ export class Animals {
   get all() { return [...this.list, ...this.birds]; }
   nearRoad(p) { const r = this.game.terrain.roadNear(p.x, p.z); return r && r.d < 60; }
   findWater(p) { const T = this.game.terrain; for (let i = 0; i < 14; i++) { const a = rand(0, 6.28), d = rand(30, 400); const x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (T.waterDepth(x, z) > 0.05) { for (let k = 0; k < 10; k++) { const t = 1 - k * 0.04; const xx = p.x + (x - p.x) * t, zz = p.z + (z - p.z) * t; if (T.waterDepth(xx, zz) < 0.25) return new THREE.Vector3(xx, 0, zz); } return new THREE.Vector3(x, 0, z); } } return null; }
+  // The Hollow Dunes: sand sea, lake shore, badland rim, boreal hills
+  dunesHabitat(sp, x, z) {
+    const g = this.game, T = g.terrain, B = g.regions?.B; if (!B) return 0; const lx = x - OX;
+    if (T.inTown(x, z, 90) || T.waterDepth(x, z) > 0.1 || Math.abs(lx) > 1180 || Math.abs(z) > 1180) return 0;
+    const dm = B.duneMask(lx, z), forest = T.forestDensity(x, z), h = T.heightAt(x, z), shore = B.lakeD(lx, z) < 160 ? 1 : 0, rim = h > 85, m = g.time.month, winter = m === 12 || m <= 3;
+    const pond = B.ponds?.some((p) => Math.hypot(p.x - lx, p.z - z) < p.r + 90) ? 1 : 0, edge = dm > 0.1 && dm < 0.6;
+    switch (sp) {
+      case 'pronghorn': return (edge ? 3 : 0) + (dm > 0.6 ? 0.8 : 0) + (forest < 0.2 && dm < 0.1 ? 1.2 : 0);
+      case 'coyote': return (dm > 0.2 ? 2.2 : 0.4) + (edge ? 1 : 0);
+      case 'redfox': return (edge ? 1.6 : 0.3) + (forest > 0.2 ? 0.6 : 0);
+      case 'muledeer': return (rim ? 2 : 0.3) + (edge ? 1 : 0) + (forest < 0.5 ? 0.4 : 0);
+      case 'bighorn': return rim ? 3 : 0;
+      case 'mtngoat': return h > 130 ? 2.5 : 0;
+      case 'whitetail': return shore * 2.2 + forest * 1.2 + pond;
+      case 'moose': return shore * 1.6 + forest * 0.7 + pond * 2.5;
+      case 'elk': return forest * 1.4 + (rim ? 0.6 : 0);
+      case 'bison': return edge ? 1.8 : 0;
+      case 'blackbear': return winter ? 0 : forest * 1.2 + shore * 0.3;
+      case 'wolf': return forest > 0.3 ? 0.5 : 0.1;
+      case 'cougar': return winter ? 0.1 : (rim ? 0.8 : 0.1);
+      case 'lynx': return forest > 0.4 ? 0.7 : 0;
+    }
+    return 0;
+  }
   habitatScore(sp, x, z) {
+    if (x > SPLIT) return this.dunesHabitat(sp, x, z);
     const T = this.game.terrain; if (T.inTown(x, z, 90) || T.waterDepth(x, z) > 0.1 || Math.abs(x) > 1550 || Math.abs(z) > 1550) return 0;
     const h = T.heightAt(x, z) - T.townH; const field = T.inField(x, z), cut = T.inCutblock(x, z), forest = T.forestDensity(x, z); const sw = T.swampEdge(x, z) < 120; const riv = T.riverNear(x, z); const river = riv && riv.d < 120;
     const prairie = Math.hypot(x - PLAINS.x, z - PLAINS.z) < PLAINS.r + 40; // open range: deer and coyotes graze it
@@ -373,7 +400,7 @@ export class Animals {
     if (big < cap) {
       for (let tries = 0; tries < 10; tries++) {
         const a = rand(0, 6.28), d = rand(180, 650); const x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
-        const weights = Object.keys(SPECIES).map((sp) => [sp, this.habitatScore(sp, x, z) * ({ whitetail: 1.4, muledeer: 0.8, moose: 1, elk: 0.9, blackbear: 0.45, grizzly: 0.2, wolf: 0.25, coyote: 0.6, caribou: 0.7, bison: 0.5, mtngoat: 0.5, bighorn: 0.6, cougar: 0.1, redfox: 0.5, lynx: 0.15 }[sp] ?? 0.3)]);
+        const weights = Object.keys(SPECIES).map((sp) => [sp, this.habitatScore(sp, x, z) * ({ whitetail: 1.4, muledeer: 0.8, moose: 1, elk: 0.9, blackbear: 0.45, grizzly: 0.2, wolf: 0.25, coyote: 0.6, caribou: 0.7, bison: 0.5, mtngoat: 0.5, bighorn: 0.6, cougar: 0.1, redfox: 0.5, lynx: 0.15, pronghorn: 1.2 }[sp] ?? 0.3)]);
         const tot = weights.reduce((s, w) => s + w[1], 0); if (tot < 0.3) continue;
         let r = Math.random() * tot, sp = weights[0][0]; for (const [k, w] of weights) { r -= w; if (r <= 0) { sp = k; break; } }
         this.spawnGroup(sp, new THREE.Vector3(x, 0, z)); break;

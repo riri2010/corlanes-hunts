@@ -51,6 +51,7 @@ export function setupDunesWorld(R) {
   // ---------------------------------------------------------------- Sandpiper Landing: a lakeside resort town
   async function landing(R, onStep) {
     const g = R.g, B = R.B, L = B.landing, Y = B.townH; const cx = L.x + OX, cz = L.z;
+    (R.pois ||= []).push({ name: 'Sandpiper Landing', x: cx, z: cz, kind: 'town' }, { name: 'Great Hollow Lake', x: LAKE.x + OX, z: LAKE.z, kind: 'poi' }, { name: 'Hollow Dunes Tunnel', x: B_PORTAL.mouth, z: B_PORTAL.z, kind: 'poi' });
     const F = frame(cx, cz, 200, -84); // the highway's direction through the town (see dunes/terrain roads)
     const parent = R.world, T = g.terrain; const town = 'Sandpiper Landing';
     const front = (q) => (q > 0 ? 1 : -1);
@@ -100,7 +101,7 @@ export function setupDunesWorld(R) {
 
     // --- ferris wheel on the boardwalk
     { const [x, z] = F.P(46, -70), y = Y; const wg = new THREE.Group(); wg.position.set(x, y + 13.5, z); wg.rotation.y = Math.atan2(-F.uz, F.ux); R.world.add(wg);
-      const wheel = new THREE.Group(); wg.add(wheel); const metal = Mats.plain(0xe8e4d8, 0.5, 0.3), ring = new THREE.Mesh(new THREE.TorusGeometry(11, 0.22, 6, 40), metal); wheel.add(ring); wheel.add(new THREE.Mesh(new THREE.TorusGeometry(6, 0.14, 6, 30), metal));
+      wg.userData.dynamic = true; const wheel = new THREE.Group(); wg.add(wheel); const metal = Mats.plain(0xe8e4d8, 0.5, 0.3), ring = new THREE.Mesh(new THREE.TorusGeometry(11, 0.22, 6, 40), metal); wheel.add(ring); wheel.add(new THREE.Mesh(new THREE.TorusGeometry(6, 0.14, 6, 30), metal));
       const gond = []; for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; const sp = new THREE.Mesh(new THREE.BoxGeometry(11, 0.1, 0.1), metal); sp.rotation.z = a; sp.position.set(Math.cos(a) * 5.5, Math.sin(a) * 5.5, 0); wheel.add(sp);
         const gd = new THREE.Group(); gd.position.set(Math.cos(a) * 11, Math.sin(a) * 11, 0); const car = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.3, 1.5), Mats.plain([0xe8587a, 0xf0c030, 0x3a9ad8, 0x58c878][i % 4], 0.6), 0, -0.8, 0); car.position.y = -1.0; gd.add(car); const roof = new THREE.Mesh(new THREE.BoxGeometry(2, 0.12, 1.8), Mats.plain(0xffffff, 0.6)); roof.position.y = -0.3; gd.add(roof); const lt = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.4), Mats.emissive(0xffe6a0, 1.4)); lt.position.y = -0.2; gd.add(lt); wheel.add(gd); gond.push(gd); }
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.6, 12), Mats.plain(0xc8302a, 0.5)); hub.rotation.x = PI / 2; wheel.add(hub);
@@ -118,6 +119,7 @@ export function setupDunesWorld(R) {
   // ---------------------------------------------------------------- Windhaven: a wind-farm town on the north-east bluffs
   async function windhaven(R, onStep) {
     const g = R.g, B = R.B, D = B.dam, Y = B.damH, cx = D.x + OX, cz = D.z; const parent = R.world, town = 'Windhaven';
+    (R.pois ||= []).push({ name: 'Windhaven', x: cx, z: cz, kind: 'town' });
     const F = frame(cx, cz, 0.12, -0.99);
     const SH = (key, name, s, q, o) => { const [x, z] = F.P(s, q); return shop(g, parent, { key, name, x, z, y: Y + 0.2, rot: faceRot(F, q), town, ...o }); };
     const keeper = (b, name, look, action, hello, lines) => g.townsfolk.push(new Shopkeeper(g, name, look, b.keeper, b.rot, { action, greetRange: 6, idle: ['wipe', null, 'reach'], hello, lines }));
@@ -146,13 +148,13 @@ export function setupDunesWorld(R) {
     { const [x, z] = F.P(-64, -62), bb = new Builder(g, parent); bb.begin(x, Y, z, F.rot(F.ux, F.uz), 'substation'); bb.box(30, 0.1, 22, Mats.gravel(), 0, 0, 0, { collide: false, cast: false }); const fence = Mats.metal(0x9aa0a4);
       for (const [fx, fz, w, d] of [[0, 11, 30, 0.12], [0, -11, 30, 0.12], [15, 0, 0.12, 22], [-15, 0, 0.12, 22]]) bb.box(w, 2.4, d, fence, fx, 1.2, fz, {});
       for (let i = 0; i < 3; i++) { bb.box(3.2, 3.6, 2.4, Mats.plain(0x6a7a6a, 0.6, 0.3), -8 + i * 8, 1.8, -2, {}); for (let k = -1; k <= 1; k++) bb.cyl(0.18, 0.22, 1.6, Mats.plain(0xd8d0b8, 0.4), -8 + i * 8 + k * 0.9, 4.4, -2, { collide: false }); }
-      const bl = bb.box(0.4, 0.4, 0.4, Mats.emissive(0xff2a1a, 2.2), 12, 6.2, 8, { collide: false, cast: false }); bb.cyl(0.08, 0.1, 6, Mats.plain(0x4a4a4a, 0.5, 0.5), 12, 3, 8, {}); let t = 0; spin.push((dt) => { t += dt; bl.visible = (t % 1.6) < 0.8; });
+      const bl = bb.box(0.4, 0.4, 0.4, Mats.emissive(0xff2a1a, 2.2), 12, 6.2, 8, { collide: false, cast: false }); bb.cyl(0.08, 0.1, 6, Mats.plain(0x4a4a4a, 0.5, 0.5), 12, 3, 8, {}); bl.userData.dynamic = true; let t = 0; spin.push((dt) => { t += dt; bl.visible = (t % 1.6) < 0.8; });
       for (const sx of [-1, 1]) { bb.mesh(new THREE.BoxGeometry(0.3, 16, 0.3), Mats.metal(0x8a8e92), sx * 7, 8, 20, {}); } bb.box(14, 0.3, 0.3, Mats.metal(0x8a8e92), 0, 15, 20, { collide: false }); bb.sign('DANGER · HIGH VOLTAGE', 7, 0.9, 0, 2.4, 11.2, { w: 768, h: 100, bg: '#e8c030', fg: '#1a1a1a', border: '#1a1a1a' }, 0); }
     // the turbines: a ring on the bluffs around town, blades turning with the wind
     { const rnd = mulberry32(77), N = 12; let built = 0; for (let k = 0; k < 40 && built < N; k++) {
         const a = rnd() * PI * 2, r = 210 + rnd() * 420, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, lx = x - OX; if (Math.abs(lx) > 1130 || Math.abs(z) > 1130 || B.lakeD(lx, z) < 60 || B.inTown(lx, z, 40) || B.roadNear(lx, z)?.d < 14) continue;
         const y = B.heightAt(lx, z); if (y < LAKE.level + 3 || Math.abs(B.heightAt(lx + 12, z) - y) > 5 || Math.abs(B.heightAt(lx, z + 12) - y) > 5) continue;
-        const tg = new THREE.Group(); tg.position.set(x, y, z); R.world.add(tg); const white = Mats.plain(0xeeeeea, 0.45, 0.1);
+        const tg = new THREE.Group(); tg.userData.dynamic = true; tg.position.set(x, y, z); R.world.add(tg); const white = Mats.plain(0xeeeeea, 0.45, 0.1);
         const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.0, 62, 10), white); tower.position.y = 31; tower.castShadow = true; tg.add(tower);
         const nac = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 3), white); nac.position.set(0, 63, 0); nac.castShadow = true; tg.add(nac);
         tg.rotation.y = 0.6 + (k % 3) * 0.3; const rotor = new THREE.Group(); rotor.position.set(3.4, 63, 0); tg.add(rotor); rotor.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(1.4, 8, 6), white), {}));

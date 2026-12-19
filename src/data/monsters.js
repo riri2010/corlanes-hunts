@@ -42,5 +42,13 @@ export const MONSTERS = {
     tips: 'Stand still, hold his eyes, make no noise. About six seconds and he loses count and leaves a bone from the sack. Bring a hunting dog and he will not come near. Move or shoot and he charges.',
     gregLines: ['Greg: El Silbón. The Whistler. My grandmother told us about him on the porch to make us come in before dark. Straw hat, sack of bones, the whole picture. You really got him.', 'Greg: Quiet. If I hear a whistle, I am closing the store. ...That is a hell of a photo. Look at the sack on him.'],
     p: { stare: 999, close: 13, noise: 1.7, hear: 75, hold: 17, sp: 4.6, away: [45, 90] },
-  },};
+  },
+  skinwalker: {
+    name: 'Skinwalker', icon: '🎭', base: 2600, persona: 'Patient mimic', where: 'the Hollow Dunes, mostly at dusk and after dark',
+    guide: 'It wears the skin of a mule deer, a coyote, a pronghorn, a wolf, or sometimes your own dog Hank, and stands out on the dunes behaving almost right. It faces you, does not run, creeps closer whenever you look away, and calls in animal voices at the wrong moments. Get close, stare through binoculars or fire a shot and the skin slides off: a pale, hairless thing on all fours with long arms, white eyes and a mouth too wide. Then it hunts you.',
+    tips: 'An animal that will not run from you is not an animal. Keep your distance, glass it with binoculars from far away and take the photo the moment the skin comes off. Outrun it, drive away or shoot to scare it.',
+    gregLines: ['Greg: Lord have mercy. Is that a deer? ...No. No, that is something wearing a deer. And look at those eyes. Hank, come look at this. Actually, no, Hank, don\'t.', 'Greg: Skinwalker. My grandmother would not even say the word. Pale as a candle, mouth like a door, and it learned that dog\'s bark off our Hank. I hate that I\'m paying you for this.'],
+    p: { stare: 6, close: 18, noise: 1.5, hear: 80, hold: 14, sp: 4.2, away: [40, 90] },
+  },
+};
 export const MONSTER_IDS = Object.keys(MONSTERS);

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ITEMS, LICENSES, itemDef, itemName, itemWeight } from '../data/items.js';
 import { POIS } from '../world/layout.js';
+import { OX } from '../world/dunes/layout.js';
 import { fmtMoney, esc, clamp } from '../core/utils.js';
 import { makeItemModel } from '../data/itemModels.js';
 
@@ -168,16 +169,16 @@ export class UI {
 
   // ---------- map
   openMap() {
-    const g = this.game, T = g.terrain; const img = T.mapCanvas(800);
-    this.panel(`<div class="pbox map" style="width:min(820px,96vw)"><div class="phead"><h2>Fireweed Flats region</h2><span class="muted"><b style="color:var(--orange)">${esc(this.whereAmI())}</b> · 1 grid square = 400 m</span></div><div class="pbody"><canvas id="mapc" width="800" height="800"></canvas></div><div class="pfoot"><span class="muted" style="margin-right:auto">▲ you · <b style="color:#2a6ad8">V</b> vehicle · <b style="color:#8a5a2b">H</b> horse · <b style="color:#ff6a00">●</b> dog · <b style="color:#c8242a">?</b> Bigfoot sighting · 👣 Bigfoot tracks</span><button data-close>Close (M)</button></div></div>`, (el) => {
+    const g = this.game, rg = g.regions, inB = !!(rg?.inB && rg.B), T = inB ? rg.B : g.terrain, ox = inB ? OX : 0, pois = inB ? (rg.pois || []) : POIS; const img = inB ? (this._mapB ||= T.mapCanvas(800)) : T.mapCanvas(800);
+    this.panel(`<div class="pbox map" style="width:min(820px,96vw)"><div class="phead"><h2>${inB ? 'The Hollow Dunes' : 'Fireweed Flats region'}</h2><span class="muted"><b style="color:var(--orange)">${esc(this.whereAmI())}</b> · 1 grid square = 400 m</span></div><div class="pbody"><canvas id="mapc" width="800" height="800"></canvas></div><div class="pfoot"><span class="muted" style="margin-right:auto">▲ you · <b style="color:#2a6ad8">V</b> vehicle · <b style="color:#8a5a2b">H</b> horse · <b style="color:#ff6a00">●</b> dog · <b style="color:#c8242a">?</b> Bigfoot sighting · 👣 Bigfoot tracks</span><button data-close>Close (M)</button></div></div>`, (el) => {
       const c = el.querySelector('#mapc'), x = c.getContext('2d'); x.drawImage(img, 0, 0);
       const P = (v) => (v + T.half) / T.size * 800;
       x.strokeStyle = 'rgba(0,0,0,.15)'; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 100, 0); x.lineTo(i * 100, 800); x.stroke(); x.beginPath(); x.moveTo(0, i * 100); x.lineTo(800, i * 100); x.stroke(); }
       x.font = '600 13px Barlow, sans-serif'; x.textAlign = 'center';
-      for (const p of POIS) { x.fillStyle = p.kind === 'home' ? '#e8772e' : '#1b1b1b'; x.beginPath(); x.arc(P(p.x), P(p.z), p.kind === 'town' ? 6 : 4, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.85)'; const tw = x.measureText(p.name).width; x.fillRect(P(p.x) - tw / 2 - 3, P(p.z) - 22, tw + 6, 16); x.fillStyle = '#1b1b1b'; x.fillText(p.name, P(p.x), P(p.z) - 10); }
-      this.drawMarks(x, (v) => ({ x: P(v.x), y: P(v.z) }), 1);
+      for (const p of pois) { x.fillStyle = p.kind === 'home' ? '#e8772e' : '#1b1b1b'; x.beginPath(); x.arc(P(p.x - ox), P(p.z), p.kind === 'town' ? 6 : 4, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.85)'; const tw = x.measureText(p.name).width; x.fillRect(P(p.x - ox) - tw / 2 - 3, P(p.z) - 22, tw + 6, 16); x.fillStyle = '#1b1b1b'; x.fillText(p.name, P(p.x - ox), P(p.z) - 10); }
+      this.drawMarks(x, (v) => ({ x: P(v.x - ox), y: P(v.z) }), 1);
       const pl = g.player.vehicle ? g.player.vehicle.pos : g.player.pos; const yaw = g.player.vehicle ? g.player.vehicle.yaw + Math.PI : g.player.yaw;
-      const px = P(pl.x), py = P(pl.z);
+      const px = P(pl.x - ox), py = P(pl.z);
       // YOU ARE HERE: pulsing ring, big arrow, label
       const draw = () => {
         if (!c.isConnected) return; const k = (performance.now() % 1400) / 1400;
@@ -195,7 +196,7 @@ export class UI {
   }
   whereAmI() {
     const p = this.game.player; const pl = p.vehicle ? p.vehicle.pos : p.pos; let best = null, bd = 1e9;
-    for (const q of POIS) { const d = Math.hypot(q.x - pl.x, q.z - pl.z); if (d < bd) { bd = d; best = q; } }
+    for (const q of (this.game.regions?.inB ? this.game.regions.pois || [] : POIS)) { const d = Math.hypot(q.x - pl.x, q.z - pl.z); if (d < bd) { bd = d; best = q; } }
     if (!best) return '';
     if (bd < 120) return `You are at ${best.name}`;
     const D = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
@@ -216,15 +217,15 @@ export class UI {
   drawMinimap() {
     const g = this.game, c = $('minimap'); if (!c) return;
     const show = g.settings.minimap !== false && !g.modal; this.setStyle(c, 'display', show ? '' : 'none'); if (!show) return;
-    const T = g.terrain; const img = (this._mmImg ||= T.mapCanvas(800)); const x = c.getContext('2d'); const W = c.width, R = W / 2;
+    const rg = g.regions, inB = !!(rg?.inB && rg.B), T = inB ? rg.B : g.terrain, ox = inB ? OX : 0, pois = inB ? (rg.pois || []) : POIS; const img = inB ? (this._mmImgB ||= T.mapCanvas(800)) : (this._mmImg ||= T.mapCanvas(800)); const x = c.getContext('2d'); const W = c.width, R = W / 2;
     const p = g.player; const pl = p.vehicle ? p.vehicle.pos : p.pos; const yaw = p.vehicle ? p.vehicle.yaw + Math.PI : p.yaw;
     const span = 600; const k = 800 / T.size; const sw = span * k;
     x.save(); x.beginPath(); x.arc(R, R, R, 0, 7); x.clip(); x.fillStyle = '#3c4636'; x.fillRect(0, 0, W, W);
-    x.drawImage(img, (pl.x + T.half) * k - sw / 2, (pl.z + T.half) * k - sw / 2, sw, sw, 0, 0, W, W);
+    x.drawImage(img, (pl.x - ox + T.half) * k - sw / 2, (pl.z + T.half) * k - sw / 2, sw, sw, 0, 0, W, W);
     const P = (v) => ({ x: R + (v.x - pl.x) / span * W, y: R + (v.z - pl.z) / span * W });
     x.font = '700 17px Barlow, sans-serif'; x.textAlign = 'center';
     const boxes = [];
-    for (const q of POIS) { const m = P(q); if (Math.hypot(m.x - R, m.y - R) > R - 10) continue; x.fillStyle = q.kind === 'home' ? '#e8772e' : '#1b1b1b'; x.beginPath(); x.arc(m.x, m.y, 6, 0, 7); x.fill();
+    for (const q of pois) { const m = P(q); if (Math.hypot(m.x - R, m.y - R) > R - 10) continue; x.fillStyle = q.kind === 'home' ? '#e8772e' : '#1b1b1b'; x.beginPath(); x.arc(m.x, m.y, 6, 0, 7); x.fill();
       const tw = x.measureText(q.name).width, bx = { l: m.x - tw / 2, r: m.x + tw / 2, t: m.y - 26, b: m.y - 6 }; if (boxes.some((o) => bx.l < o.r && bx.r > o.l && bx.t < o.b && bx.b > o.t)) continue; boxes.push(bx); x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.85)'; x.strokeText(q.name, m.x, m.y - 12); x.fillStyle = '#1b1b1b'; x.fillText(q.name, m.x, m.y - 12); }
     this.drawMarks(x, P, 2);
     x.translate(R, R); x.rotate(-yaw); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(0, -20); x.lineTo(13, 14); x.lineTo(0, 7); x.lineTo(-13, 14); x.closePath(); x.fill(); x.stroke();
