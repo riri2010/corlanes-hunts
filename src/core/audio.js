@@ -197,7 +197,7 @@ export class AudioEngine {
     o1.connect(g1); o2.connect(g2); nz.connect(gn); g1.connect(shaper); g2.connect(shaper); gn.connect(lp); shaper.connect(lp);
     const out = ctx.createGain(); out.gain.value = 0; lp.connect(out); out.connect(this.sfx);
     o1.start(); o2.start(); nz.start();
-    const prof = { truck: [28, 0.5, 0.18], diesel: [22, 0.4, 0.22], oldDiesel: [19, 0.45, 0.26], atv: [45, 1.1, 0.13], bike: [55, 1.3, 0.12], sled: [50, 1.2, 0.13], sxs: [38, 0.9, 0.15], outboard: [66, 1.5, 0.16], inboard: [34, 0.75, 0.2], plane: [30, 0.8, 0.24], hellcat: [24, 1.7, 0.6], camino: [21, 2.0, 1.15], pontiac: [15.5, 1.35, 0.85], harley: [26, 1.25, 0.55], hemi: [13.5, 1.55, 1.0], donk: [17, 1.1, 0.75], rail: [44, 1.7, 0.3] }[kind] || [30, 0.6, 0.16];
+    const prof = { truck: [28, 0.5, 0.18], diesel: [22, 0.4, 0.22], oldDiesel: [19, 0.45, 0.26], atv: [45, 1.1, 0.13], bike: [55, 1.3, 0.12], sled: [50, 1.2, 0.13], sxs: [38, 0.9, 0.15], outboard: [66, 1.5, 0.16], inboard: [34, 0.75, 0.2], plane: [30, 0.8, 0.24], hellcat: [24, 1.7, 0.6], camino: [21, 2.0, 1.15], pontiac: [15.5, 1.35, 0.85], harley: [26, 1.25, 0.55], hemi: [13.5, 1.55, 1.0], vw: [36, 1.0, 0.24], donk: [17, 1.1, 0.75], rail: [44, 1.7, 0.3] }[kind] || [30, 0.6, 0.16];
     // old mechanical-injection inline-six: amplitude-modulated "clatter" + turbo spool whistle
     let clat = null, turbo = null, tg = null, cg = null;
     if (kind === 'oldDiesel') {
