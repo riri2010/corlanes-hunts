@@ -197,7 +197,7 @@ export class AudioEngine {
     o1.connect(g1); o2.connect(g2); nz.connect(gn); g1.connect(shaper); g2.connect(shaper); gn.connect(lp); shaper.connect(lp);
     const out = ctx.createGain(); out.gain.value = 0; lp.connect(out); out.connect(this.sfx);
     o1.start(); o2.start(); nz.start();
-    const prof = { truck: [28, 0.5, 0.18], diesel: [22, 0.4, 0.22], oldDiesel: [19, 0.45, 0.26], atv: [45, 1.1, 0.13], bike: [55, 1.3, 0.12], sled: [50, 1.2, 0.13], sxs: [38, 0.9, 0.15], outboard: [66, 1.5, 0.16], inboard: [34, 0.75, 0.2], plane: [30, 0.8, 0.24], hellcat: [24, 1.7, 0.6], camino: [21, 2.0, 1.15], pontiac: [15.5, 1.35, 0.85], harley: [26, 1.25, 0.55], rail: [44, 1.7, 0.3] }[kind] || [30, 0.6, 0.16];
+    const prof = { truck: [28, 0.5, 0.18], diesel: [22, 0.4, 0.22], oldDiesel: [19, 0.45, 0.26], atv: [45, 1.1, 0.13], bike: [55, 1.3, 0.12], sled: [50, 1.2, 0.13], sxs: [38, 0.9, 0.15], outboard: [66, 1.5, 0.16], inboard: [34, 0.75, 0.2], plane: [30, 0.8, 0.24], hellcat: [24, 1.7, 0.6], camino: [21, 2.0, 1.15], pontiac: [15.5, 1.35, 0.85], harley: [26, 1.25, 0.55], hemi: [13.5, 1.55, 1.0], donk: [17, 1.1, 0.75], rail: [44, 1.7, 0.3] }[kind] || [30, 0.6, 0.16];
     // old mechanical-injection inline-six: amplitude-modulated "clatter" + turbo spool whistle
     let clat = null, turbo = null, tg = null, cg = null;
     if (kind === 'oldDiesel') {
@@ -209,7 +209,7 @@ export class AudioEngine {
     }
     // 1968 Pontiac 400 V8 with a hot cam and dual exhaust: a lumpy, uneven idle that smooths into a deep roar, crackle and pops off the throttle
     let lope = null, ld = null, bg = null, lastThr = 0, popAt = 0;
-    if (kind === 'pontiac' || kind === 'harley') {
+    if (kind === 'pontiac' || kind === 'harley' || kind === 'hemi' || kind === 'donk') {
       bg = ctx.createGain(); bg.gain.value = 0.7; lp.disconnect(out); lp.connect(bg); bg.connect(out);
       lope = ctx.createOscillator(); lope.type = 'sine'; ld = ctx.createGain(); ld.gain.value = 0.4; lope.connect(ld); ld.connect(bg.gain); lope.frequency.value = 7; lope.start();
     }
@@ -238,7 +238,7 @@ export class AudioEngine {
       }
     }, stop: () => { const t = ctx.currentTime; out.gain.setTargetAtTime(0, t, 0.1); setTimeout(() => { try { o1.stop(); o2.stop(); nz.stop(); if (clat) { clat.stop(); clat._tick.stop(); turbo.stop(); } if (whine) { whine.stop(); rumble.stop(); } if (lope) lope.stop(); } catch (e) {} }, 600); } };
   }
-  startEngine(kind) { if (!this.ok()) return; if (kind === 'rail') { for (let i = 0; i < 8; i++) this.burst({ t: i * 0.07, dur: 0.08, f: 320, q: 1, gain: 0.35, buf: this.brown }); this.tone({ f0: 80, f1: 300, dur: 0.9, type: 'sawtooth', gain: 0.1, filter: ['lowpass', 1500] }); return; } if (kind === 'pontiac' || kind === 'harley') { for (let i = 0; i < 9; i++) this.burst({ t: i * 0.1, dur: 0.09, f: 110, q: 2, gain: 0.3, buf: this.brown }); this.tone({ f0: 70, f1: 95, dur: 0.9, type: 'sawtooth', gain: 0.07, filter: ['lowpass', 420] }); for (let i = 0; i < 7; i++) this.burst({ t: 0.95 + i * 0.11, dur: 0.16, f: 130, q: 1, gain: 0.8 - i * 0.07, buf: this.brown }); this.tone({ t: 0.95, f0: 40, f1: 95, dur: 1.5, type: 'sawtooth', gain: 0.34, filter: ['lowpass', 520] }); return; } if (kind === 'hellcat' || kind === 'camino') { const big = kind === 'camino' ? 1.7 : 1; for (let i = 0; i < 12; i++) this.burst({ t: i * 0.09, dur: 0.14, f: 240, q: 1, gain: 0.55 * big, buf: this.brown }); this.tone({ f0: 45, f1: 180, dur: 1.6, type: 'sawtooth', gain: 0.3 * big, filter: ['lowpass', 900] }); this.tone({ f0: 90, f1: 380, dur: 1.2, type: 'square', gain: 0.1, filter: ['lowpass', 1400] }); return; } const d = 0.9; for (let i = 0; i < 6; i++) this.burst({ t: i * 0.11, dur: 0.1, f: 400, q: 1, gain: 0.25, buf: this.brown }); this.tone({ f0: 60, f1: 120, dur: d, type: 'sawtooth', gain: 0.08, filter: ['lowpass', 500] }); }
+  startEngine(kind) { if (!this.ok()) return; if (kind === 'rail') { for (let i = 0; i < 8; i++) this.burst({ t: i * 0.07, dur: 0.08, f: 320, q: 1, gain: 0.35, buf: this.brown }); this.tone({ f0: 80, f1: 300, dur: 0.9, type: 'sawtooth', gain: 0.1, filter: ['lowpass', 1500] }); return; } if (kind === 'pontiac' || kind === 'harley' || kind === 'hemi' || kind === 'donk') { for (let i = 0; i < 9; i++) this.burst({ t: i * 0.1, dur: 0.09, f: 110, q: 2, gain: 0.3, buf: this.brown }); this.tone({ f0: 70, f1: 95, dur: 0.9, type: 'sawtooth', gain: 0.07, filter: ['lowpass', 420] }); for (let i = 0; i < 7; i++) this.burst({ t: 0.95 + i * 0.11, dur: 0.16, f: 130, q: 1, gain: 0.8 - i * 0.07, buf: this.brown }); this.tone({ t: 0.95, f0: 40, f1: 95, dur: 1.5, type: 'sawtooth', gain: 0.34, filter: ['lowpass', 520] }); return; } if (kind === 'hellcat' || kind === 'camino') { const big = kind === 'camino' ? 1.7 : 1; for (let i = 0; i < 12; i++) this.burst({ t: i * 0.09, dur: 0.14, f: 240, q: 1, gain: 0.55 * big, buf: this.brown }); this.tone({ f0: 45, f1: 180, dur: 1.6, type: 'sawtooth', gain: 0.3 * big, filter: ['lowpass', 900] }); this.tone({ f0: 90, f1: 380, dur: 1.2, type: 'square', gain: 0.1, filter: ['lowpass', 1400] }); return; } const d = 0.9; for (let i = 0; i < 6; i++) this.burst({ t: i * 0.11, dur: 0.1, f: 400, q: 1, gain: 0.25, buf: this.brown }); this.tone({ f0: 60, f1: 120, dur: d, type: 'sawtooth', gain: 0.08, filter: ['lowpass', 500] }); }
 
   // ---------- per-frame ambience
   update(dt) {
