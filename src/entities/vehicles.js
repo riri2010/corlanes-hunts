@@ -35,7 +35,7 @@ export const VEHICLES = {
   impala: { name: '1959 Chevy Impala Lowrider', type: 'truck', trim: 'hd', style: 'belair', engine: 'donk', price: 24900, color: 0x2a5ac8, two: 0xe8d4a0, mass: 1600, power: 280, top: 44, slick: 0.3, grip: 0.95, steer: 0.5, wb: 3.0, L: 5.3, W: 2.0, cab: true, cargo: 220, fuelCap: 70, burn: 17, clear: 0.1, fourx: false, desc: 'Candy blue, giant batwing fins, whitewalls on small chrome wheels and a body that hugs the road. Low and slow with a deep rumble. Do not try the mud.', wheel: 0.3, seats: 4, label: 'Lowrider' },
   beetle: { name: '1967 Volkswagen Beetle', type: 'truck', trim: 'hd', style: 'beetle', engine: 'vw', price: 6900, color: 0xe8c82a, two: 0xf0f0ea, mass: 800, power: 60, top: 30, slick: 0.5, grip: 1.05, steer: 0.55, wb: 2.4, L: 4.1, W: 1.55, cab: true, cargo: 80, fuelCap: 40, burn: 8, clear: 0.2, fourx: false, desc: 'Round, sunny, slow and impossible to kill. Air-cooled flat-four out back that buzzes like an angry sewing machine, whitewall-free but full of charm. Great on gas, awful on hills.', wheel: 0.3, seats: 4, label: 'Classic' },
   modelt: { name: '1923 Ford Model T Tourer', type: 'truck', trim: 'hd', style: 'modelt', engine: 'atv', price: 5900, color: 0x181818, two: 0xb5894a, mass: 700, power: 24, top: 17, slick: 0.7, grip: 1.0, steer: 0.55, wb: 2.5, L: 3.4, W: 1.6, cab: false, cargo: 120, fuelCap: 38, burn: 12, clear: 0.55, fourx: false, desc: 'A hundred years old, hand-cranked in spirit and brass where it counts. Tall black body, canvas top, spindly spoked wheels and a top speed that will not scare the cows. Takes mud better than you would think.', wheel: 0.42, seats: 2, label: 'Antique' },
-  hoonicorn: { name: "1965 Mustang 'Hoonicorn' V2, 1400 hp Twin-Turbo AWD", type: 'truck', trim: 'hd', style: 'firebird', mustang: true, hoon: true, engine: 'hellcat', price: 149900, color: 0x0c0c0e, two: 0x7cd62a, mass: 1500, power: 1400, top: 96, slick: 0.06, grip: 1.3, steer: 0.6, wb: 2.7, L: 4.6, W: 1.9, cab: true, cargo: 80, fuelCap: 60, burn: 40, clear: 0.28, fourx: true, desc: 'The most famous hooning machine ever built: a 65 Mustang fastback in matte black with green slashes, white deep-dish wheels, taped-X headlights, twin turbo E85 V8 with 1400 horsepower, all-wheel drive, a giant wing and a pair of turbos poking out of the hood that spit flames. Burns tyres on any surface. Handle with care. Or do not.', wheel: 0.37, seats: 2, label: 'Hoon car' },
+  hoonicorn: { name: "1965 Mustang 'Hoonicorn' V2, 1400 hp Twin-Turbo AWD", type: 'truck', trim: 'hd', style: 'firebird', mustang: true, hoon: true, drift: true, engine: 'hellcat', price: 149900, color: 0x0c0c0e, two: 0x7cd62a, mass: 1500, power: 1400, top: 96, slick: 0.06, grip: 1.3, steer: 0.6, wb: 2.7, L: 4.6, W: 1.9, cab: true, cargo: 80, fuelCap: 60, burn: 40, clear: 0.28, fourx: true, desc: 'The most famous hooning machine ever built: a 65 Mustang fastback in matte black with green slashes, white deep-dish wheels, taped-X headlights, twin turbo E85 V8 with 1400 horsepower, all-wheel drive, a giant wing and a pair of turbos poking out of the hood that spit flames. Drift mode (X to switch on and off) lets it slide sideways with tyre smoke and screech: hold the throttle in a turn or tap Space (handbrake) to break the rear loose. Handle with care. Or do not.', wheel: 0.37, seats: 2, label: 'Hoon car' },
   truck_blown: { name: "'Thunderbolt' 3500 Turbo & Supercharged Monster Truck", type: 'truck', trim: 'hd', engine: 'hellcat', blown: true, price: 94900, color: 0x16161a, two: 0xc8201a, mass: 3200, power: 1100, top: 66, grip: 1.2, steer: 0.5, wb: 3.9, L: 6.3, W: 2.1, cab: true, cargo: 900, fuelCap: 160, burn: 38, clear: 1.0, fourx: true, desc: 'A lifted 3500 crew cab with BOTH a supercharger and twin turbos bolted to the V8: polished blower sticking out of the hood, tall exhaust stacks behind the cab, a push bar and a roof light bar. 1100 horsepower. The whine can be heard in the next county.', bed: 2.0, cabLen: 2.7, wheel: 0.5, seats: 5, lift: true },
   atv_util: { name: 'Grizzlor 570 Utility ATV', type: 'atv', style: 'util', engine: 'atv', price: 9800, color: 0x3f5a2f, mass: 380, power: 42, top: 22, grip: 1.15, steer: 0.75, wb: 1.3, L: 2.1, W: 1.2, cab: false, cargo: 140, fuelCap: 18, burn: 9, clear: 0.6, fourx: true, desc: 'Racks front and back, winch-ready, 4x4. Gets you down cutlines and pulls a moose out of the bush.', wheel: 0.32 },
   atv_sport: { name: 'Raptor-X 450 Sport ATV', type: 'atv', style: 'sport', engine: 'atv', price: 11500, color: 0xc8302a, mass: 300, power: 52, top: 27, grip: 1.0, steer: 0.78, wb: 1.25, L: 1.9, W: 1.18, cab: false, cargo: 30, fuelCap: 12, burn: 10, clear: 0.45, fourx: false, desc: 'Lightweight, fast and twitchy. Not much of a pack mule, but it\'s a blast on the oil lease roads.', wheel: 0.3 },
@@ -871,6 +871,7 @@ export class Vehicle {
     if (d.type === 'sled') grip = surf === 'snow' || T.groundSnow > 0.35 ? 1.0 : surf === 'mud' || surf === 'grass' ? 0.25 : 0.12;
     if (this.isHorse) grip = surf === 'mud' ? 0.6 : 1;
     grip *= d.grip;
+    const dm = !!(d.drift && this.driftMode && !this.isHorse); // drift mode: the car slides, the velocity lags behind where it points
     const clear = d.clear + (this.acc.lift ? 0.3 : 0);
     const flooded = depth > clear + 0.25 && !this.isHorse;
     if (flooded && this.on) { this.on = false; g.ui.note('Engine flooded! The water was too deep.', 'bad'); g.audio?.splash(this.pos); this.cond = Math.max(0, this.cond - 15); }
@@ -908,7 +909,7 @@ export class Vehicle {
       if (canRun && thr > 0) { const f = Math.min(pw / Math.max(3, Math.abs(this.speed)), mass * 9.8 * grip * 0.9); acc += f / mass * thr; }
       if (brk > 0) { if (this.speed > 0.6) acc -= 9 * grip * brk; else if (canRun) acc -= 3.5 * brk * (this.speed > -6 ? 1 : 0); }
       }
-      if (ctrl.hand) acc -= Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 7 * grip);
+      if (ctrl.hand) acc -= Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 7 * grip) * (dm ? 0.18 : 1);
       acc -= 9.8 * slope * 0.95;
       acc -= Math.sign(this.speed) * (0.012 * (d.slick || 1) * this.speed * this.speed + (surf === 'mud' ? 2.2 : surf === 'snow' && d.type !== 'sled' ? 1.2 : surf === 'forest' ? 0.6 : 0.25));
       if (depth > 0.2) acc -= this.speed * depth * 1.8;
@@ -918,13 +919,20 @@ export class Vehicle {
     this.speed = clamp(this.speed, -8, d.top * (this.isHorse ? 1 : (0.7 + this.cond / 330)));
     if (Math.abs(this.speed) < 0.05 && thr === 0) this.speed = 0;
     // steering
-    const maxSt = d.steer * (1 - clamp(Math.abs(this.speed) / (d.top * 1.4), 0, 0.7));
+    const maxSt = d.steer * (1 - clamp(Math.abs(this.speed) / (d.top * 1.4), 0, 0.7)) * (dm ? 1.45 : 1);
     this.steerA = damp(this.steerA, ctrl.steer * maxSt, 6, dt);
-    const yawRate = this.speed / d.wb * Math.tan(this.steerA) * (0.55 + grip * 0.45);
+    const yawRate = this.speed / d.wb * Math.tan(this.steerA) * (0.55 + grip * 0.45) * (dm ? 1.4 : 1);
     this.yaw += yawRate * dt;
     // integrate position
     const prev = this.pos.clone();
-    this.pos.x += Math.sin(this.yaw) * this.speed * dt; this.pos.z += Math.cos(this.yaw) * this.speed * dt;
+    let mvx = Math.sin(this.yaw) * this.speed, mvz = Math.cos(this.yaw) * this.speed;
+    if (dm) { // the velocity vector chases the heading: low rate = long slide. Handbrake or throttle-in-a-turn breaks the rear loose.
+      const dv = this.dv || (this.dv = { x: mvx, z: mvz }); const sp = Math.hypot(dv.x, dv.z);
+      let rate = 3.2; if (ctrl.hand) rate = 0.28; else if (thr > 0.4 && Math.abs(ctrl.steer) > 0.2 && sp > 9) rate = 0.85;
+      rate *= clamp(grip, 0.35, 1); const kk = 1 - Math.exp(-rate * dt); dv.x += (mvx - dv.x) * kk; dv.z += (mvz - dv.z) * kk; mvx = dv.x; mvz = dv.z;
+      const latV = dv.x * Math.cos(this.yaw) - dv.z * Math.sin(this.yaw); this.slip = Math.abs(latV); this.speed -= Math.sign(this.speed) * this.slip * 0.3 * dt;
+    } else { this.dv = null; this.slip = 0; }
+    this.pos.x += mvx * dt; this.pos.z += mvz * dt;
     // collisions: two circles (front/rear)
     let hitSp = 0;
     for (const s of [1, -1]) {
@@ -935,7 +943,7 @@ export class Vehicle {
     }
     if (hitSp > 0.5) {
       if (hitSp > 6) { const dmg = (hitSp - 6) * 3.5; this.cond = Math.max(0, this.cond - dmg); g.audio?.crash(clamp(hitSp / 20, 0.2, 1.2), this.pos); if (hitSp > 16 && !d.cab) g.survival?.damage((hitSp - 16) * 5, 'crash'); else if (hitSp > 22) g.survival?.damage((hitSp - 22) * 4, 'crash'); }
-      this.speed *= hitSp > 3 ? -0.15 : 0.4;
+      this.speed *= hitSp > 3 ? -0.15 : 0.4; this.dv = null;
     }
     if (!this.game.regions?.clampPos(this.pos, 15)) { const half = T.half - 15; this.pos.x = clamp(this.pos.x, -half, half); this.pos.z = clamp(this.pos.z, -half, half); }
     // vertical: follow ground with suspension
@@ -1011,7 +1019,7 @@ export class Vehicle {
     const t = g.vehicles.testDrive; const tt = t && t.v === this ? `<div class="muted" style="color:#e8a050">Test drive: ${Math.max(0, Math.ceil(t.left))} s left</div>` : '';
     const man = this.manual; const gl = this.mGear === 0 ? 'N' : this.mGear < 0 ? 'R' : String(this.mGear);
     const box = man ? `<div class="gearbox"><span class="gear">${gl}</span><span class="rpm"><i style="width:${Math.round(clamp(this.rpm, 0, 1.08) / 1.08 * 100)}%;background:${this.rpm > 0.95 ? '#e8572e' : '#d9b45a'}"></i></span></div><div class="muted">Manual · Shift ▲ · Q ▼ · T auto</div>` : (this.canManual ? '<div class="muted">Automatic · T for manual</div>' : '');
-    return `<div class="big">${Math.round(Math.abs(this.speed) * 3.6)} <small>km/h</small></div>${box}<div>${this.on ? (man ? (this.mGear === 0 ? 'Neutral' : this.mGear < 0 ? 'Reverse' : 'Gear ' + this.mGear) : this.gear < 0 ? 'R' : 'D' + this.gear) : 'OFF'}${d.fourx ? ' · 4x4' : ''}${this.lights ? ' · lights' : ''}${this.radioOn && this.on ? ' · CRZY 98.1' : ''}</div>${d.fuelCap ? `<div class="bar"><span>Fuel</span><b><i style="width:${this.fuel / d.fuelCap * 100}%;background:${this.fuel / d.fuelCap < 0.15 ? '#c8442f' : '#d9b45a'}"></i></b></div>` : ''}<div class="bar"><span>Condition</span><b><i style="width:${this.cond}%;background:${this.cond < 35 ? '#c8442f' : '#8ac06a'}"></i></b></div>${tt}${this.stuck > 2 ? '<div class="muted" style="color:#ff9a7a">Stuck! Try reversing or rocking it.</div>' : ''}`;
+    return `<div class="big">${Math.round(Math.abs(this.speed) * 3.6)} <small>km/h</small></div>${box}<div>${this.on ? (man ? (this.mGear === 0 ? 'Neutral' : this.mGear < 0 ? 'Reverse' : 'Gear ' + this.mGear) : this.gear < 0 ? 'R' : 'D' + this.gear) : 'OFF'}${d.fourx ? ' · 4x4' : ''}${d.drift ? (this.driftMode ? ' · <b style="color:#7cd62a">DRIFT</b> (X)' : ' · grip (X)') : ''}${this.lights ? ' · lights' : ''}${this.radioOn && this.on ? ' · CRZY 98.1' : ''}</div>${d.fuelCap ? `<div class="bar"><span>Fuel</span><b><i style="width:${this.fuel / d.fuelCap * 100}%;background:${this.fuel / d.fuelCap < 0.15 ? '#c8442f' : '#d9b45a'}"></i></b></div>` : ''}<div class="bar"><span>Condition</span><b><i style="width:${this.cond}%;background:${this.cond < 35 ? '#c8442f' : '#8ac06a'}"></i></b></div>${tt}${this.stuck > 2 ? '<div class="muted" style="color:#ff9a7a">Stuck! Try reversing or rocking it.</div>' : ''}`;
   }
   serialize() { return { kind: this.kind, uid: this.uid, pos: this.pos.toArray(), yaw: this.yaw, paint: this.paint, acc: this.acc, fuel: this.fuel, cond: this.cond, odo: this.odo, cargo: this.cargo.serialize(), hunger: this.hunger, happy: this.happy, saddled: this.saddled }; }
 }
@@ -1127,6 +1135,25 @@ export class Vehicles {
     if (this.testDrive && this.testDrive.v === v) this.endTest();
   }
   // --------------------------------------------- per frame
+  // tyre smoke and screech while a drift-mode car slides
+  smokeInit() {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(235,235,235,0.95)'); gr.addColorStop(1, 'rgba(235,235,235,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c); this.smoke = { acc: 0, snd: 0, list: [] };
+    for (let i = 0; i < 60; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; this.game.scene.add(sp); this.smoke.list.push({ s: sp, life: 0, vy: 0, vx: 0, vz: 0, max: 1 }); }
+  }
+  driftFx(v, dt) {
+    if (!this.smoke) this.smokeInit(); const S = this.smoke, d = v.def; const slide = v.driftMode && Math.abs(v.speed) > 5 ? clamp((v.slip || 0) / 3.5, 0, 1) : 0;
+    if (slide > 0.15) {
+      S.acc += dt * 55 * slide; S.snd -= dt;
+      if (S.snd <= 0) { S.snd = 0.09; this.game.audio?.burst({ dur: 0.14, f: 1500 + Math.random() * 900, q: 5, gain: 0.12 + 0.12 * slide, f2: 1100 }); }
+      const rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw), fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+      while (S.acc >= 1) { S.acc -= 1; const p = S.list.find((q) => q.life <= 0); if (!p) break; const sx = Math.random() < 0.5 ? -1 : 1;
+        p.s.position.set(v.pos.x + rx * sx * d.W / 2 * 0.8 - fx * d.wb / 2, v.pos.y + 0.25, v.pos.z + rz * sx * d.W / 2 * 0.8 - fz * d.wb / 2); p.life = p.max = 1.2 + Math.random() * 0.8; p.vy = 0.8 + Math.random() * 0.8; p.vx = (Math.random() - 0.5) * 1.2; p.vz = (Math.random() - 0.5) * 1.2; p.s.visible = true; p.s.scale.setScalar(0.9); }
+    }
+  }
+  smokeUpdate(dt) {
+    if (!this.smoke) return; for (const p of this.smoke.list) { if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) { p.s.visible = false; continue; } const k = 1 - p.life / p.max; p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt; p.s.scale.setScalar(0.9 + k * 3.4); p.s.material.opacity = 0.55 * (1 - k) * Math.min(1, k * 8 + 0.2); }
+  }
   update(dt) {
     const g = this.game, p = g.player, inp = g.input; const v = p.vehicle;
     const cp = g.camera.position;
@@ -1138,7 +1165,9 @@ export class Vehicles {
     this.traffic?.update(dt);
     if (this.testDrive) { this.testDrive.left -= dt; if (this.testDrive.left <= 0 && v === this.testDrive.v && Math.abs(v.speed) < 25) { g.ui.note(this.testDrive.site?.cobus ? 'Test ride over. Cobus is waving you back in.' : 'Test drive over. Dale\'s waving you back in.', 'info'); this.endTest(); return; } }
     g.plane?.update(dt, v === g.plane); if (v && v === g.plane) return;
-    if (!v) { this.head.intensity = 0; return; }
+    this.smokeUpdate(dt);
+    if (!v) { this.head.intensity = 0; this._driftNoted = null; return; }
+    if (v.def.drift && this._driftNoted !== v) { this._driftNoted = v; if (v.driftMode === undefined) v.driftMode = true; g.ui.note(v.driftMode ? 'Drift mode is ON · press X to switch it off. Hold throttle in a turn or Space to slide.' : 'Press X for drift mode.', 'info'); }
     if (g.modal) { v.drive(dt, { throttle: 0, brake: 0.3, steer: 0, hand: true }); this.camera(dt, v); return; }
     const ctrl = { throttle: inp.down('KeyW') ? 1 : 0, brake: inp.down('KeyS') ? 1 : 0, steer: (inp.down('KeyA') ? 1 : 0) - (inp.down('KeyD') ? 1 : 0), hand: inp.down('Space'), sprint: inp.down('ShiftLeft'), walk: inp.down('ControlLeft') };
     // gearbox: T switches automatic / manual; in manual, Shift shifts up and Q shifts down
@@ -1149,6 +1178,10 @@ export class Vehicles {
     v.drive(dt, ctrl);
     if (inp.hit('KeyE') && performance.now() - (this.enterT || 0) > 400) { this.exit(); return; }
     if (inp.hit('KeyH') && !v.isHorse) { v.lights = !v.lights; g.audio?.click(); }
+    if (v.def.drift) {
+      if (inp.hit('KeyX')) { v.driftMode = !v.driftMode; if (!v.driftMode) v.dv = null; g.audio?.click(); g.ui.note(v.driftMode ? 'Drift mode ON: let it slide. Throttle in a turn or Space (handbrake) breaks the rear loose.' : 'Drift mode off: grip driving.', 'info'); }
+      this.driftFx(v, dt);
+    }
     if (inp.hit('KeyN') && !v.isHorse) { v.radioOn = !v.radioOn; g.ui.showRadio(); g.ui.note(v.radioOn ? 'Radio on: CRZY 98.1 The Northern Howl' : 'Radio off', 'info'); }
     if (inp.hit('BracketRight') && !v.isHorse) { g.radio?.skip(); g.ui.showRadio(); }
     if (inp.hit('KeyF') && !v.isHorse) g.audio?.horn(v.pos);
