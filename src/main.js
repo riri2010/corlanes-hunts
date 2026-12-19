@@ -19,6 +19,7 @@ import { Post } from './core/post.js';
 import { Player } from './entities/player.js';
 import { Greg, Dale, Hank, Cash, Townsperson, Shopkeeper } from './entities/npc.js';
 import { HayCrew } from './entities/haycrew.js';
+import { Regions } from './world/regions.js';
 import { BigfootTour, RILEY_LOOK } from './systems/tour.js';
 import { PlayerBody, CAM_MODES } from './entities/playerBody.js';
 import { Dogs } from './entities/dogs.js';
@@ -152,6 +153,7 @@ async function boot() {
   game.vehicles = new Vehicles(game); game.vehicles.init(); game.dealer = game.vehicles; game.plane = new Plane(game);
   await setLoad('Releasing the wildlife…', 0.86);
   game.animals = new Animals(game); game.hunting = new Hunting(game); game.butcher = new Butcher(game); game.save = new SaveSystem(game);
+  game.regions = new Regions(game);
   if (game.motelBed) game.interact.addProximity({ pos: game.motelBed, range: 2.5, prompt: () => 'Motel room bed: sleep [E]', action: () => game.survival.openSleep('motel') });
   setupLights(game);
   const keep = [...game.interact.list, ...(game.doors || []).map((d) => d.pivot), ...(game.slidingDoors || []).flatMap((d) => d.panels.map((p) => p.g)), ...(game.pumpjacks || []).flatMap((p) => [p.beam, p.rod]), game.storeRadio?.mesh];
@@ -386,6 +388,7 @@ function loop() {
   g.vegetation.update(camera.position, viewDist);
   g.terrain.updateTiles(camera.position, viewDist, g.qTier === 'high' ? 500 : g.qTier === 'medium' ? 400 : 300);
   updateDistanceCulling(g, dt, viewDist);
+  g.regions?.update(dt);
   g.grass.update(player.vehicle ? player.vehicle.pos : player.pos);
   g.audio.update(dt);
   if (camera.far !== viewDist * 4) { camera.far = viewDist * 4; camera.updateProjectionMatrix(); }

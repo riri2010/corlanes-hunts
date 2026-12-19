@@ -620,7 +620,7 @@ export class Vehicle {
       if (hitSp > 6) { const dmg = (hitSp - 6) * 3.5; this.cond = Math.max(0, this.cond - dmg); g.audio?.crash(clamp(hitSp / 20, 0.2, 1.2), this.pos); if (hitSp > 16 && !d.cab) g.survival?.damage((hitSp - 16) * 5, 'crash'); else if (hitSp > 22) g.survival?.damage((hitSp - 22) * 4, 'crash'); }
       this.speed *= hitSp > 3 ? -0.15 : 0.4;
     }
-    const half = T.half - 15; this.pos.x = clamp(this.pos.x, -half, half); this.pos.z = clamp(this.pos.z, -half, half);
+    if (!this.game.regions?.clampPos(this.pos, 15)) { const half = T.half - 15; this.pos.x = clamp(this.pos.x, -half, half); this.pos.z = clamp(this.pos.z, -half, half); }
     // vertical: follow ground with suspension
     const gh = g.physics.groundHeight(this.pos.x, this.pos.z, this.pos.y + 1.2);
     const swim = T.waterLevelAt(this.pos.x, this.pos.z); const floor = this.isHorse && swim > -1e8 ? Math.max(gh, swim - 1.1) : gh;

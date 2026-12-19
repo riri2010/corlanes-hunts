@@ -80,7 +80,7 @@ export class Player {
     // collisions
     const h = this.stance === 'stand' ? 1.75 : this.stance === 'crouch' ? 1.2 : 0.5;
     phys.resolve(this.pos, this.radius, h);
-    const half = T.half - 12; this.pos.x = clamp(this.pos.x, -half, half); this.pos.z = clamp(this.pos.z, -half, half);
+    if (!this.game.regions?.clampPos(this.pos, 12)) { const half = T.half - 12; this.pos.x = clamp(this.pos.x, -half, half); this.pos.z = clamp(this.pos.z, -half, half); }
     // ground
     let ground = phys.groundHeight(this.pos.x, this.pos.z, Math.max(this.pos.y, prevY));
     const wl = T.waterLevelAt(this.pos.x, this.pos.z);
