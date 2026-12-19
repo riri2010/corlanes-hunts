@@ -25,7 +25,7 @@ export class PlaneSystems {
   }
   // EASY FLIGHT: no walk-around, no start-up procedure, no engine troubles. Climb in and the engine is already running;
   // everything that could stop it (water in the fuel, ice, a popped breaker, a flat battery) is quietly kept fine.
-  get easy() { return true; }
+  get easy() { return false; } // easy flight was switched off again: the real, hard airplane is back
   easeUp() {
     Object.assign(this, { chocks: false, tieL: false, tieR: false, tieT: false, pitotCover: false, plugs: false, sumpL: 0, sumpR: 0, sumpN: 0, oilSeen: true, hasKey: true, keyIn: true, key: 3, lock: false, belt: true, sel: 2, mix: 1, carbHeat: false, primer: 'locked', bat: true, alt: true, avionics: true, charge: 1, ice: 0, flooded: false, starterHot: false, starterHeat: 0, line: 1, health: Math.max(this.health, 70) });
     for (const k in this.cb) this.cb[k] = true; this.fuelL = Math.max(this.fuelL, 12); this.fuelR = Math.max(this.fuelR, 12);
