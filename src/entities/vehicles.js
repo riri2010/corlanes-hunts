@@ -37,6 +37,7 @@ export const VEHICLES = {
   modelt: { name: '1923 Ford Model T Tourer', type: 'truck', trim: 'hd', style: 'modelt', engine: 'atv', price: 5900, color: 0x181818, two: 0xb5894a, mass: 700, power: 24, top: 17, slick: 0.7, grip: 1.0, steer: 0.55, wb: 2.5, L: 3.4, W: 1.6, cab: false, cargo: 120, fuelCap: 38, burn: 12, clear: 0.55, fourx: false, desc: 'A hundred years old, hand-cranked in spirit and brass where it counts. Tall black body, canvas top, spindly spoked wheels and a top speed that will not scare the cows. Takes mud better than you would think.', wheel: 0.42, seats: 2, label: 'Antique' },
   hoonicorn: { name: "1965 Mustang 'Hoonicorn' V2, 1400 hp Twin-Turbo AWD", type: 'truck', trim: 'hd', style: 'firebird', mustang: true, hoon: true, drift: true, engine: 'hellcat', price: 149900, color: 0x0c0c0e, two: 0x7cd62a, mass: 1500, power: 1400, top: 96, slick: 0.06, grip: 1.3, steer: 0.6, wb: 2.7, L: 4.6, W: 1.9, cab: true, cargo: 80, fuelCap: 60, burn: 40, clear: 0.28, fourx: true, desc: 'The most famous hooning machine ever built: a 65 Mustang fastback in matte black with green slashes, white deep-dish wheels, taped-X headlights, twin turbo E85 V8 with 1400 horsepower, all-wheel drive, a giant wing and a pair of turbos poking out of the hood that spit flames. Drift mode (X to switch on and off) lets it slide sideways with tyre smoke and screech: hold the throttle in a turn or tap Space (handbrake) to break the rear loose. Handle with care. Or do not.', wheel: 0.37, seats: 2, label: 'Hoon car' },
   truck_blown: { name: "'Thunderbolt' 3500 Turbo & Supercharged Monster Truck", type: 'truck', trim: 'hd', engine: 'hellcat', blown: true, price: 94900, color: 0x16161a, two: 0xc8201a, mass: 3200, power: 1100, top: 66, grip: 1.2, steer: 0.5, wb: 3.9, L: 6.3, W: 2.1, cab: true, cargo: 900, fuelCap: 160, burn: 38, clear: 1.0, fourx: true, desc: 'A lifted 3500 crew cab with BOTH a supercharger and twin turbos bolted to the V8: polished blower sticking out of the hood, tall exhaust stacks behind the cab, a push bar and a roof light bar. 1100 horsepower. The whine can be heard in the next county.', bed: 2.0, cabLen: 2.7, wheel: 0.5, seats: 5, lift: true },
+  transformer: { name: "'Optimal Prime' Cab-Over Transformer Semi", type: 'truck', trim: 'hd', style: 'transformer', engine: 'diesel', price: 120000, color: 0xb81c1c, two: 0x1a3a9a, mass: 7000, power: 700, top: 45, grip: 1.1, steer: 0.45, wb: 3.8, L: 6.4, W: 2.5, cab: true, cargo: 1500, fuelCap: 300, burn: 30, clear: 0.9, fourx: false, desc: "A red-and-blue cab-over semi with painted flames and tall chrome stacks. Press T inside to transform into a 7 m tall robot. We did NOT test what happens to the driver. (We did. It is bad.)", wheel: 0.55, seats: 2, label: 'Autobot' },
   atv_util: { name: 'Grizzlor 570 Utility ATV', type: 'atv', style: 'util', engine: 'atv', price: 9800, color: 0x3f5a2f, mass: 380, power: 42, top: 22, grip: 1.15, steer: 0.75, wb: 1.3, L: 2.1, W: 1.2, cab: false, cargo: 140, fuelCap: 18, burn: 9, clear: 0.6, fourx: true, desc: 'Racks front and back, winch-ready, 4x4. Gets you down cutlines and pulls a moose out of the bush.', wheel: 0.32 },
   atv_sport: { name: 'Raptor-X 450 Sport ATV', type: 'atv', style: 'sport', engine: 'atv', price: 11500, color: 0xc8302a, mass: 300, power: 52, top: 27, grip: 1.0, steer: 0.78, wb: 1.25, L: 1.9, W: 1.18, cab: false, cargo: 30, fuelCap: 12, burn: 10, clear: 0.45, fourx: false, desc: 'Lightweight, fast and twitchy. Not much of a pack mule, but it\'s a blast on the oil lease roads.', wheel: 0.3 },
   sxs: { name: 'Ranger Crew 1000 Side-by-Side', type: 'sxs', engine: 'sxs', price: 26900, color: 0x5a5a3a, mass: 800, power: 82, top: 28, grip: 1.15, steer: 0.62, wb: 2.4, L: 3.4, W: 1.6, cab: false, cargo: 450, fuelCap: 42, burn: 12, clear: 0.7, fourx: true, desc: 'Roll cage, dump bed, room for gear and a quartered moose. The best hunting rig money can buy.', wheel: 0.36 },
@@ -611,6 +612,30 @@ export function buildModel(def, paint) {
     seat.set(-0.3, base + 1.0, -0.25);
     for (const sz of [1, -1]) for (const sx of [-1, 1]) wheels.push(wheel(g, r, 0.1, sx * (W / 2 - 0.08), r, sz * wz, 'spoke'));
     lightZ = front;
+  } else if (def.style === 'transformer') {
+    // Transformer: a red-and-blue cab-over semi that unfolds into a giant robot. carG = the truck, botG = the robot (hidden until T is pressed)
+    const L = def.L, W = def.W, r = def.wheel, base = r + 0.35, front = 3.05, blue = mat(0x1a3a9a, 0.4, 0.5), grey = mat(0x8a8d92, 0.4, 0.7), flat = mat(0x303038, 0.7, 0.3);
+    const carG = new THREE.Group(); g.add(carG); const botG = new THREE.Group(); botG.visible = false; botG.scale.setScalar(0.05); g.add(botG); g.userData.tf = { car: carG, bot: botG };
+    box(carG, W - 0.6, 0.3, L - 0.4, dark, 0, base, 0); box(carG, W - 0.1, 1.45, 2.3, P, 0, base + 1.0, 1.9); box(carG, W, 0.55, 2.35, blue, 0, base + 0.42, 1.9); // chassis, red cab, blue lower cab
+    box(carG, W - 0.4, 0.95, 0.08, chrome, 0, base + 0.95, front + 0.03, false); for (let i = 0; i < 7; i++) box(carG, 0.04, 0.9, 0.1, dark, -0.8 + i * 0.27, base + 0.95, front + 0.05, false); // grille
+    for (const sx of [-1, 1]) { lights.push(box(carG, 0.45, 0.2, 0.06, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 }), sx * (W / 2 - 0.4), base + 0.6, front + 0.04, false)); }
+    const ws = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.4, 0.85), glassM); ws.position.set(0, base + 1.45, front + 0.02); ws.rotation.x = -0.12; carG.add(ws); box(carG, W - 0.3, 0.1, 2.0, blue, 0, base + 1.78, 1.9); // glass + blue roof
+    for (const sx of [-1, 1]) { for (let i = 0; i < 4; i++) box(carG, 0.02, 0.16 - i * 0.03, 0.6 - i * 0.1, mat(i % 2 ? 0xffd23a : 0xff7a18, 0.4, 0.3), sx * (W / 2 + 0.015), base + 0.75 + i * 0.12, 2.4 - i * 0.15, false); // painted flames up the cab
+      tube(carG, 0.09, chrome, sx * (W / 2 - 0.15), base + 0.6, 0.7, sx * (W / 2 - 0.15), base + 2.9, 0.7, 10); cyl(carG, 0.11, 0.11, 0.05, dark, sx * (W / 2 - 0.15), base + 2.92, 0.7, 10); box(carG, 0.05, 1.0, 2.0, blue, sx * (W / 2 - 0.02), base + 1.0, 1.9, false); } // stacks + windows frames
+    box(carG, W - 0.2, 0.25, 2.6, flat, 0, base + 0.2, -1.95); for (const sx of [-1, 1]) box(carG, 0.08, 0.5, 2.6, blue, sx * (W / 2 - 0.1), base + 0.45, -1.95);
+    for (const [sz, n] of [[2.2, 1], [-1.6, 1], [-2.6, 1]]) for (const sx of [-1, 1]) wheels.push(wheel(carG, r, 0.42, sx * (W / 2 - 0.2), r, sz, 'black'));
+    seat.set(-0.6, base + 1.35, 1.3);
+    box(carG, W - 0.5, 0.15, 0.6, mat(0x2a2a2e, 0.7), 0, base + 0.95, 2.6); const swh = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 6, 18), mat(0x111111, 0.6)); swh.position.set(-0.6, base + 1.2, 2.4); swh.rotation.x = 0.9; carG.add(swh);
+    // the robot, standing: feet on the ground at y = 0, about 7 m tall
+    const eye = new THREE.MeshStandardMaterial({ color: 0x99ffff, emissive: 0x44ddff, emissiveIntensity: 1.6 }), gl = new THREE.MeshStandardMaterial({ color: 0x7ad0ff, emissive: 0x1a6a9a, emissiveIntensity: 0.6, roughness: 0.1 });
+    for (const sx of [-1, 1]) {
+      box(botG, 0.95, 1.8, 1.0, blue, sx * 0.7, 2.7, 0); box(botG, 1.0, 2.0, 1.1, blue, sx * 0.7, 1.2, 0.05); box(botG, 1.1, 0.4, 1.9, grey, sx * 0.7, 0.2, 0.35); // legs
+      box(botG, 0.9, 0.9, 0.9, grey, sx * 1.75, 6.1, 0); box(botG, 0.7, 1.7, 0.7, P, sx * 1.95, 5.0, 0); box(botG, 0.85, 1.6, 0.85, blue, sx * 1.95, 3.4, 0.1); box(botG, 0.75, 0.75, 0.75, grey, sx * 1.95, 2.4, 0.1); // shoulders, arms, fists
+      tube(botG, 0.1, chrome, sx * 1.1, 6.0, -0.5, sx * 1.1, 7.6, -0.5, 10); // exhaust stacks over the shoulders
+      box(botG, 0.85, 0.7, 0.05, gl, sx * 0.6, 5.5, 0.78, false); box(botG, 0.2, 0.1, 0.05, eye, sx * 0.22, 6.85, 0.5, false); // chest windows, eyes
+    }
+    box(botG, 2.0, 0.8, 1.2, grey, 0, 3.8, 0); box(botG, 2.7, 2.3, 1.6, P, 0, 5.1, 0); box(botG, 1.8, 0.8, 0.1, chrome, 0, 4.35, 0.85, false); box(botG, 0.9, 1.0, 0.9, blue, 0, 6.75, 0.05); box(botG, 0.6, 0.5, 0.1, grey, 0, 6.6, 0.5, false); box(botG, 0.12, 0.35, 0.7, blue, 0, 7.4, 0.0); box(botG, 0.12, 0.7, 0.12, blue, -0.5, 7.0, -0.1); box(botG, 0.12, 0.7, 0.12, blue, 0.5, 7.0, -0.1); // hips, chest, head and crest
+    lightZ = front;
   } else if (def.style === 'camino') {
     // El Camino: long muscle-car hood, bench-seat cab, open pickup bed, two-tone with racing stripes, chrome bumpers, twin round headlights
     const L = def.L, W = def.W, r = def.wheel, wz = def.wb / 2, base = r + 0.12, front = L / 2, rear = -L / 2, bedZ = -0.95, black = mat(0x0c0c0e, 0.55, 0.3), stripe = mat(def.two ?? 0xf0f0f0, 0.4, 0.3), vinyl = mat(0x2a1a14, 0.9);
@@ -1003,6 +1028,16 @@ export class Vehicle {
     this.drive(dt, { throttle: 1, brake: 0, steer, sprint: d > 45 && Math.abs(turn) < 0.6, walk: d < 14 || Math.abs(turn) > 1.2, hand: false });
     if (this._callNeigh === undefined || (this._callNeigh -= dt) < 0) { this._callNeigh = rand(6, 12); g.audio?.animal('horse', this.pos, 0.7); }
   }
+  // transformer: unfold into a robot, then the driver gets crushed in the process
+  tfAnim(dt) {
+    const g = this.game, u = this.model.userData.tf, tf = this.tf; if (!u || !tf) return; const t = (tf.t += dt), cv = document.getElementById('c'); const car = u.car, bot = u.bot;
+    const clank = (n) => { if (Math.floor(t * 4) !== tf.last) { tf.last = Math.floor(t * 4); g.audio?.crash(0.25 + 0.05 * n, this.pos); g.audio?.tone?.({ f0: 140 + Math.random() * 300, f1: 600 + Math.random() * 600, dur: 0.3, type: 'square', gain: 0.07, filter: ['lowpass', 1600] }); } };
+    if (t < 0.9) { car.position.x = Math.sin(t * 60) * 0.05; car.rotation.z = Math.sin(t * 45) * 0.02; clank(0); }
+    else if (t < 2.7) { const k = Math.min(1, (t - 0.9) / 1.8), e = k * k * (3 - 2 * k); car.position.x = 0; car.rotation.z = 0; car.scale.setScalar(Math.max(0.02, 1 - e)); car.position.y = e * 2; bot.visible = true; bot.scale.setScalar(0.05 + 0.95 * e); bot.rotation.x = -(1 - e) * 1.3; clank(1); }
+    else if (!tf.crushed) { tf.crushed = true; car.visible = false; bot.scale.setScalar(1); bot.rotation.x = 0; g.audio?.crash(1.4, this.pos); g.audio?.crash(1.0, this.pos); const h = document.getElementById('hurt'); if (h) { h.style.opacity = 0.9; setTimeout(() => (h.style.opacity = 0), 600); } if (g.player.vehicle === this) { g.ui.note('CRUNCH. The seat folds into the dash, the dash folds into you.', 'bad'); g.survival?.die('crushed'); } }
+    if (cv) cv.style.transform = t < 2.7 ? `translate(${(Math.random() - 0.5) * 8}px,${(Math.random() - 0.5) * 8}px)` : '';
+    if (tf.crushed && t > 7 && g.player.vehicle !== this) { car.visible = true; car.scale.setScalar(1); car.position.set(0, 0, 0); car.rotation.set(0, 0, 0); bot.visible = false; bot.scale.setScalar(0.05); this.tf = null; if (cv) cv.style.transform = ''; } // folds back into a truck once the coast is clear
+  }
   idle(dt) { // parked: horses graze & wander a little
     if (this.isHorse && this.called && dt > 0) { this.comeToCall(dt); return; }
     if (this.isBoat) { // moored: bob on the water
@@ -1019,7 +1054,7 @@ export class Vehicle {
     const t = g.vehicles.testDrive; const tt = t && t.v === this ? `<div class="muted" style="color:#e8a050">Test drive: ${Math.max(0, Math.ceil(t.left))} s left</div>` : '';
     const man = this.manual; const gl = this.mGear === 0 ? 'N' : this.mGear < 0 ? 'R' : String(this.mGear);
     const box = man ? `<div class="gearbox"><span class="gear">${gl}</span><span class="rpm"><i style="width:${Math.round(clamp(this.rpm, 0, 1.08) / 1.08 * 100)}%;background:${this.rpm > 0.95 ? '#e8572e' : '#d9b45a'}"></i></span></div><div class="muted">Manual · Shift ▲ · Q ▼ · T auto</div>` : (this.canManual ? '<div class="muted">Automatic · T for manual</div>' : '');
-    return `<div class="big">${Math.round(Math.abs(this.speed) * 3.6)} <small>km/h</small></div>${box}<div>${this.on ? (man ? (this.mGear === 0 ? 'Neutral' : this.mGear < 0 ? 'Reverse' : 'Gear ' + this.mGear) : this.gear < 0 ? 'R' : 'D' + this.gear) : 'OFF'}${d.fourx ? ' · 4x4' : ''}${d.drift ? (this.driftMode ? ' · <b style="color:#7cd62a">DRIFT</b> (X)' : ' · grip (X)') : ''}${this.lights ? ' · lights' : ''}${this.radioOn && this.on ? ' · CRZY 98.1' : ''}</div>${d.fuelCap ? `<div class="bar"><span>Fuel</span><b><i style="width:${this.fuel / d.fuelCap * 100}%;background:${this.fuel / d.fuelCap < 0.15 ? '#c8442f' : '#d9b45a'}"></i></b></div>` : ''}<div class="bar"><span>Condition</span><b><i style="width:${this.cond}%;background:${this.cond < 35 ? '#c8442f' : '#8ac06a'}"></i></b></div>${tt}${this.stuck > 2 ? '<div class="muted" style="color:#ff9a7a">Stuck! Try reversing or rocking it.</div>' : ''}`;
+    return `<div class="big">${Math.round(Math.abs(this.speed) * 3.6)} <small>km/h</small></div>${box}<div>${this.on ? (man ? (this.mGear === 0 ? 'Neutral' : this.mGear < 0 ? 'Reverse' : 'Gear ' + this.mGear) : this.gear < 0 ? 'R' : 'D' + this.gear) : 'OFF'}${d.fourx ? ' · 4x4' : ''}${d.style === 'transformer' ? ' · T transform' : ''}${d.drift ? (this.driftMode ? ' · <b style="color:#7cd62a">DRIFT</b> (X)' : ' · grip (X)') : ''}${this.lights ? ' · lights' : ''}${this.radioOn && this.on ? ' · CRZY 98.1' : ''}</div>${d.fuelCap ? `<div class="bar"><span>Fuel</span><b><i style="width:${this.fuel / d.fuelCap * 100}%;background:${this.fuel / d.fuelCap < 0.15 ? '#c8442f' : '#d9b45a'}"></i></b></div>` : ''}<div class="bar"><span>Condition</span><b><i style="width:${this.cond}%;background:${this.cond < 35 ? '#c8442f' : '#8ac06a'}"></i></b></div>${tt}${this.stuck > 2 ? '<div class="muted" style="color:#ff9a7a">Stuck! Try reversing or rocking it.</div>' : ''}`;
   }
   serialize() { return { kind: this.kind, uid: this.uid, pos: this.pos.toArray(), yaw: this.yaw, paint: this.paint, acc: this.acc, fuel: this.fuel, cond: this.cond, odo: this.odo, cargo: this.cargo.serialize(), hunger: this.hunger, happy: this.happy, saddled: this.saddled }; }
 }
@@ -1160,6 +1195,7 @@ export class Vehicles {
     for (const o of this.list) {
       const d = o.pos.distanceTo(cp); o.model.visible = o === v || d < (o.owned ? 600 : 260);
       const far = d > 90; if (o._shFar !== far) { o._shFar = far; o.model.traverse((c) => { if (c.isMesh && !c.material.transparent) c.castShadow = !far; }); } // shadows only up close
+      if (o.tf) o.tfAnim(dt);
       if (o !== v) o.idle(dt);
     }
     this.traffic?.update(dt);
@@ -1171,12 +1207,14 @@ export class Vehicles {
     if (g.modal) { v.drive(dt, { throttle: 0, brake: 0.3, steer: 0, hand: true }); this.camera(dt, v); return; }
     const ctrl = { throttle: inp.down('KeyW') ? 1 : 0, brake: inp.down('KeyS') ? 1 : 0, steer: (inp.down('KeyA') ? 1 : 0) - (inp.down('KeyD') ? 1 : 0), hand: inp.down('Space'), sprint: inp.down('ShiftLeft'), walk: inp.down('ControlLeft') };
     // gearbox: T switches automatic / manual; in manual, Shift shifts up and Q shifts down
-    if (v.canManual && inp.hit('KeyT')) { g.settings.manual = !g.settings.manual; g.saveSettings(); if (g.settings.manual) v.mGear = v.fitGear(); g.audio?.click(); g.ui.note(g.settings.manual ? `Manual transmission · now in ${v.mGear === 0 ? 'neutral' : v.mGear < 0 ? 'reverse' : 'gear ' + v.mGear}. Shift = gear up, Q = gear down.` : 'Automatic transmission.', 'info'); }
+    if (v.def.style === 'transformer' && inp.hit('KeyT') && !v.tf) { if (Math.abs(v.speed) > 8) g.ui.note('Slow down before you transform!', 'bad'); else { v.tf = { t: 0 }; g.ui.note('TRANSFORMING... (what could go wrong?)', 'info'); } }
+    if (v.tf) { ctrl.throttle = 0; ctrl.brake = 0; ctrl.steer = 0; ctrl.hand = true; }
+    if (v.canManual && v.def.style !== 'transformer' && inp.hit('KeyT')) { g.settings.manual = !g.settings.manual; g.saveSettings(); if (g.settings.manual) v.mGear = v.fitGear(); g.audio?.click(); g.ui.note(g.settings.manual ? `Manual transmission · now in ${v.mGear === 0 ? 'neutral' : v.mGear < 0 ? 'reverse' : 'gear ' + v.mGear}. Shift = gear up, Q = gear down.` : 'Automatic transmission.', 'info'); }
     if (v.manual) { if (inp.hit('ShiftLeft') || inp.hit('ShiftRight')) v.shift(1); if (inp.hit('KeyQ')) v.shift(-1); }
     if (v.speed < -0.2 && ctrl.brake && !v.manual) { ctrl.throttle = 0; }
     if (v.speed <= 0.3 && ctrl.brake && !ctrl.throttle && !v.isHorse && !v.isBoat && !v.manual) { ctrl.brake = 0; ctrl.throttle = 0; if (v.on && v.fuel > 0) v.speed = damp(v.speed, -6, 0.8, dt); }
     v.drive(dt, ctrl);
-    if (inp.hit('KeyE') && performance.now() - (this.enterT || 0) > 400) { this.exit(); return; }
+    if (inp.hit('KeyE') && performance.now() - (this.enterT || 0) > 400) { if (v.tf) g.ui.note('The doors are welded shut. It is too late.', 'bad'); else { this.exit(); return; } }
     if (inp.hit('KeyH') && !v.isHorse) { v.lights = !v.lights; g.audio?.click(); }
     if (v.def.drift) {
       if (inp.hit('KeyX')) { v.driftMode = !v.driftMode; if (!v.driftMode) v.dv = null; g.audio?.click(); g.ui.note(v.driftMode ? 'Drift mode ON: let it slide. Throttle in a turn or Space (handbrake) breaks the rear loose.' : 'Drift mode off: grip driving.', 'info'); }
