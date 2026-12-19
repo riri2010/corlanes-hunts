@@ -150,9 +150,9 @@ function cobusShop(game, parent, S) {
   b.box(w + 0.6, 0.5, 0.35, Mats.plain(0xff8a2a, 0.4), 0, H - 0.5, d / 2 + 0.12, { collide: false }); // orange stripe
   b.box(w, 0.05, 0.4, Mats.emissive(0xff8a2a, 1.4), 0, 3.95, d / 2 + 0.05, { collide: false, cast: false });
   // display bikes stand on little black rubber mats
-  const spots = [[-6.5, 0.5], [-2.2, 1.6], [2.2, 0.4], [6.5, 1.4], [-4.4, -3.2], [4.4, -3.2]];
+  const spots = [[-6.5, 0.5], [-2.2, 1.6], [2.2, 0.4], [6.5, 1.4], [-4.4, -3.2], [4.4, -3.2], [0, -3.8], [-9.0, -2.4], [-9.2, 3.2], [9.2, 3.6]];
   const kinds = ['bike_mini', 'bike_trail', 'bike_mx250', 'bike_enduro', 'bike_mx450', 'bike_adv', 'bike_supermoto', 'bike_trials', 'bike_pit', 'bike_factory', 'bike_freeride', 'atv_race', 'atv_youth'];
-  const yaws = [PI - 0.6, PI + 0.5, PI - 0.4, PI + 0.6, PI + 0.25, PI - 0.3];
+  const yaws = [PI - 0.6, PI + 0.5, PI - 0.4, PI + 0.6, PI + 0.25, PI - 0.3, PI, PI - 0.7, PI - 0.5, PI + 0.5];
   for (const [x, z] of spots) { b.cyl(1.35, 1.35, 0.06, Mats.plain(0x1a1a1a, 0.9), x, 0.03, z, { seg: 24, collide: false, cast: false }); b.cyl(1.4, 1.4, 0.03, Mats.emissive(0xff8a2a, 0.6), x, 0.015, z, { seg: 24, collide: false, cast: false }); }
   // back wall: helmets, jerseys, tires
   b.box(w - 1, 0.08, 0.5, Mats.plain(0x2a2a2a, 0.5), 0, 1.0, -d / 2 + 0.4, { collide: false }); b.box(w - 1, 0.08, 0.5, Mats.plain(0x2a2a2a, 0.5), 0, 1.9, -d / 2 + 0.4, { collide: false });
@@ -174,6 +174,10 @@ function cobusShop(game, parent, S) {
   // front lot: sign pole, painted ramp and a few cones
   b.cyl(0.14, 0.18, 8, Mats.plain(0x444444, 0.5, 0.5), 15, 4, d / 2 + 6, { collide: true }); b.sign('DIRT RIDGE', 3.6, 1.8, 15, 8.4, d / 2 + 6.25, { w: 512, h: 256, bg: '#15181b', fg: '#ff8a2a', border: '#ff8a2a', sub: 'MOTO', subColor: '#ffffff', glow: true });
   for (let i = 0; i < 4; i++) b.mesh(new THREE.ConeGeometry(0.22, 0.55, 8), Mats.plain(0xff6a1a, 0.6), -6 + i * 2.4, 0.28, d / 2 + 8, { cast: false });
+  // outdoor display deck out front: a raised platform with the big-air bike and the quads
+  b.box(11.2, 0.04, 3.6, Mats.plain(0xff8a2a, 0.5), -12, 0.02, d / 2 + 7.4, { collide: false, cast: false }); b.box(11, 0.06, 3.4, Mats.plain(0x1a1a1a, 0.9), -12, 0.05, d / 2 + 7.4, { collide: false, cast: false });
+  b.sign('ON DISPLAY', 3, 0.7, -12, 2.4, d / 2 + 9.2, { w: 512, h: 120, bg: '#15181b', fg: '#ff8a2a', border: '#ff8a2a', glow: true });
+  (game.extraDisplay ||= []).push(...[['bike_freeride', -15.2, 0.5], ['atv_race', -12, -0.4], ['atv_youth', -9.2, 0.5], ['bike_mx450', -13.6, -0.9], ['bike_dirt', -10.6, -1.0]].map(([kind, x, z], i) => ({ kind, pos: b.worldV(x, 0.07, d / 2 + 7.4 + z), yaw: PI - 0.5 + i * 0.45 })));
   const bikes = spots.map(([x, z]) => b.worldV(x, 0, z));
   game.cobusSite = { kinds, bikes, bikeYaw: yaws, pickup: b.worldV(5, 0, d / 2 + 4.5), pickupYaw: PI, returnSpot: b.worldV(0, 0, d / 2 + 4), cobus: true, door };
   S.cobus = { keeper: b.worldV(7.5, 0, -5.4), yaw: PI, b };

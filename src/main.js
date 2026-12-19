@@ -325,6 +325,7 @@ function handleKeys() {
   if (inp.hit('KeyK')) g.property.goHome();
   if (inp.hit('KeyJ')) g.property.goToCorlanes();
   if (inp.hit('KeyU')) g.property.goToDealer();
+  if (inp.hit('F2')) ui.openWarp();
   if (inp.hit('KeyL')) g.property.goToFeedStore();
   if (inp.hit('KeyY')) g.dogs.command();
   if (inp.hit('KeyO')) g.dogs.call();

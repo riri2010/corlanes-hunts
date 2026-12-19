@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ITEMS, LICENSES, itemDef, itemName, itemWeight } from '../data/items.js';
 import { POIS } from '../world/layout.js';
-import { OX } from '../world/dunes/layout.js';
+import { OX, B_PORTAL } from '../world/dunes/layout.js';
 import { CX, PITCH } from '../world/edmonton/layout.js';
 import { district } from '../world/edmonton/city.js';
 import { fmtMoney, esc, clamp } from '../core/utils.js';
@@ -269,6 +269,38 @@ export class UI {
       el.querySelector('[data-back]').onclick = () => this.openPause();
     });
   }
+  // ---------- teleport: jump around inside Corlanes, the Hollow Dunes towns and Edmonton
+  openWarp() {
+    const g = this.game, rg = g.regions, P = g.property; const E = [];
+    const sec = (t) => E.push({ sec: t });
+    const add = (ic, name, desc, go) => E.push({ ic, name, desc, go });
+    const ensure = async (d) => { if (rg.at !== d) await rg.cross(d); else if (d === 'B' && rg.state === 'unloaded') await rg.load(); };
+    const warpTo = (x, z, lx, lz, msg) => P.travel({ x, z }, { x: lx, z: lz }, msg);
+    const near = (towns, pt) => { let best = null, bd = 1e9; for (const s of Object.values(g.townSpots || {})) { if (!towns.includes(s.town)) continue; const d = Math.hypot(s.spot.x - pt.x, s.spot.z - pt.z); if (d < bd) { bd = d; best = s; } } return best; };
+    const town = (name) => async () => { await ensure('B'); const poi = (rg.pois || []).find((q) => q.name === name); const s = poi && near([name], poi); if (s) P.travel(s.spot, s.look, `You're in ${name}.`); else if (poi) warpTo(poi.x, poi.z, poi.x + 10, poi.z, `You're in ${name}.`); else g.ui.note(`${name} isn't built yet. Try again in a moment.`, 'info'); };
+    const edm = (type, label, centre) => async () => {
+      await ensure('C'); const pp = g.player.pos, ci = centre ? 0 : Math.floor((pp.x - CX) / PITCH), cj = centre ? 0 : Math.floor(pp.z / PITCH); let best = null, bd = 1e9;
+      for (let a = -16; a <= 16; a++) for (let b = -16; b <= 16; b++) { const i = ci + a, j = cj + b; if (district(i, j) !== type) continue; const d = Math.hypot(a, b) + (centre ? 0 : (a === 0 && b === 0 ? 3 : 0)); if (d < bd) { bd = d; best = [i, j]; } }
+      if (!best) { g.ui.note('Could not find that part of town.', 'info'); return; }
+      const x = CX + best[0] * PITCH, z = best[1] * PITCH; warpTo(x + 5, z + 5, x + 48, z + 48, `Edmonton · ${label}.`);
+    };
+    sec('CORLANES');
+    add('🏠', 'Your barn', 'home sweet home', () => P.goHome()); add('🏪', 'Fireweed Flats', 'Corlanes Sporting Goods and town', () => P.goToCorlanes()); add('🚙', 'Northern Ridge Powersports', 'cars, trucks, quads', () => P.goToDealer());
+    add('🏍', 'Dirt Ridge Moto', 'Cobus and the dirt bikes', () => P.goToShop('cobus'));
+    if (g.mx) add('🏁', 'Dirt Ridge MX Track', 'jumps, whoops and BIG AIR', () => P.travel({ x: g.mx.x - 52, z: g.mx.z + 22 }, { x: g.mx.x - 52, z: g.mx.z - 30 }, "You're at the Dirt Ridge MX Track."));
+    add('❄️', 'Frostbite Sled Shop', 'snowmobiles, deep snow', () => P.goToFrostbite());
+    sec('THE HOLLOW DUNES');
+    add('🏖', 'Sandpiper Landing', 'the lakeside resort town', town('Sandpiper Landing')); add('⚡', 'Windhaven', 'the hydro dam town', town('Windhaven'));
+    add('🚇', 'Dunes tunnel gate', 'Highway 77, the way home', async () => { if (rg.at !== 'B') await ensure('B'); else warpTo(B_PORTAL.mouth - 30, B_PORTAL.z, B_PORTAL.mouth - 80, B_PORTAL.z, "You're at the Hollow Dunes tunnel."); });
+    for (const t of g.travelList || []) { const sp = g.townSpots?.[t.key]; if (sp && (sp.town === 'Sandpiper Landing' || sp.town === 'Windhaven')) add(t.icon, t.name, t.town, () => P.goToShop(t.key)); }
+    sec('EDMONTON');
+    add('🏙', 'City centre', 'downtown towers', edm('downtown', 'city centre', true)); add('🌳', 'Nearest park', 'trees and a pond', edm('park', 'park')); add('🏭', 'Industrial yards', 'smokestacks and smog', edm('industrial', 'the industrial yards')); add('🏘', 'Residential streets', 'quiet suburbs', edm('residential', 'the suburbs')); add('🛒', 'Shopping strip', 'commercial blocks', edm('commercial', 'the shopping strip'));
+    add('🚇', 'Edmonton tunnel gate', 'Highway 77, the way home', async () => { if (rg.at !== 'C') await ensure('C'); else warpTo(CX + 60, 0, CX + 140, 0, "You're at the Edmonton tunnel."); });
+    this.panel(`<div class="pbox" style="width:min(560px,94vw)"><div class="phead"><h2>🌀 Teleport</h2><span class="muted">F2 any time</span></div><div class="pbody"><div class="list">${E.map((e, i) => e.sec ? `<div class="sec">${e.sec}</div>` : `<div class="row"><div><b>${e.ic} ${esc(e.name)}</b><small>${esc(e.desc || '')}</small></div><button data-w="${i}">Go</button></div>`).join('')}</div><div class="pfoot"><button data-back>Back</button><button data-close>Close</button></div></div></div>`, (el) => {
+      el.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { this.close(); E[+b.dataset.w].go(); });
+      el.querySelector('[data-back]').onclick = () => this.openPause();
+    });
+  }
   openPause() {
     const g = this.game; const s = g.settings;
     this.panel(`<div class="pbox" style="width:min(560px,94vw)"><div class="phead"><h2>Paused</h2><span class="muted">${g.time.dateStr()} ${g.time.clock()}</span></div><div class="pbody">
@@ -288,12 +320,13 @@ export class UI {
         <span>Bigfoot chases</span><label><input type="checkbox" id="setBf" ${s.bigfootChase !== false ? 'checked' : ''}> sometimes he charges at you</label>
         <span>Hunter vision when crouching</span><label><input type="checkbox" id="setHv" ${s.hunterVision !== false ? 'checked' : ''}> grey world, yellow animals</label>
       </div></div>
-      <div class="pfoot"><button data-cabin title="Shortcut: K">🏠 Go to barn</button><button data-store title="Shortcut: J">🏪 Go to Corlanes</button><button data-dealer title="Shortcut: U">🚙 Go to dealership</button><button data-feed title="Shortcut: L">🐄 Go to cow store</button><button data-supply>🔨 Go to building store</button><button data-frost>❄️ Go to Frostbite Basin</button>${g.regions && g.regions.at !== 'A' ? `<button data-leave>🚪 Leave ${g.regions.at === 'C' ? 'Edmonton' : 'the Dunes'}</button>` : ''}<button data-town>🛍 Town shops & casino</button><button data-mp>🌐 Multiplayer</button><button data-controls>Controls</button><button data-title>Quit to title</button><button class="primary" data-close>Resume</button></div></div>`, (el) => {
+      <div class="pfoot"><button data-cabin title="Shortcut: K">🏠 Go to barn</button><button data-store title="Shortcut: J">🏪 Go to Corlanes</button><button data-dealer title="Shortcut: U">🚙 Go to dealership</button><button data-feed title="Shortcut: L">🐄 Go to cow store</button><button data-supply>🔨 Go to building store</button><button data-frost>❄️ Go to Frostbite Basin</button>${g.regions && g.regions.at !== 'A' ? `<button data-leave>🚪 Leave ${g.regions.at === 'C' ? 'Edmonton' : 'the Dunes'}</button>` : ''}<button data-town>🛍 Town shops & casino</button><button data-warp title="Shortcut: F2">🌀 Teleport</button><button data-mp>🌐 Multiplayer</button><button data-controls>Controls</button><button data-title>Quit to title</button><button class="primary" data-close>Resume</button></div></div>`, (el) => {
       el.querySelector('[data-cabin]').onclick = () => g.property.goHome();
       el.querySelector('[data-store]').onclick = () => g.property.goToCorlanes();
       el.querySelector('[data-dealer]').onclick = () => g.property.goToDealer();
       el.querySelector('[data-feed]').onclick = () => g.property.goToFeedStore(); el.querySelector('[data-supply]').onclick = () => g.property.goToSupply(); el.querySelector('[data-frost]').onclick = () => g.property.goToFrostbite(); el.querySelector('[data-mp]').onclick = () => g.mp.openPanel(); const lv = el.querySelector('[data-leave]'); if (lv) lv.onclick = () => { this.close(); g.regions.cross('A'); };
       el.querySelector('[data-town]').onclick = () => this.openTown();
+      el.querySelector('[data-warp]').onclick = () => this.openWarp();
       el.querySelectorAll('[data-save]').forEach((b) => b.onclick = () => { g.save.save(+b.dataset.save); this.openPause(); });
       el.querySelectorAll('[data-load]').forEach((b) => b.onclick = () => { this.close(); g.save.load(+b.dataset.load); });
       const bindR = (id, key, fn) => { el.querySelector(id).oninput = (e) => { s[key] = e.target.type === 'checkbox' ? e.target.checked : parseFloat(e.target.value); fn && fn(); g.saveSettings(); }; };

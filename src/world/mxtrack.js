@@ -86,6 +86,10 @@ export function buildMxTrack(game, parent) {
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; add(new THREE.PlaneGeometry(4.4, 1.4), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), gx, Y + 4.5, gz + 10, { cast: false });
     add(new THREE.CylinderGeometry(0.08, 0.08, 4.2, 6), plain(0x444444, 0.5, 0.5), gx, Y + 2.1, gz + 10, { cast: false }); }
   game.mx.parking = new THREE.Vector3(P.x + 25, Y, P.z + 66);
+  // pit row beside the start gate: display bikes under a canopy
+  { const px = -45, pz = 63; for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.CylinderGeometry(0.07, 0.07, 3, 6), plain(0x444444, 0.5, 0.5), px + sx * 9, Y + 1.5, pz + sz * 2.4, { cast: false });
+    add(new THREE.BoxGeometry(19, 0.12, 6), plain(0xff8a2a, 0.6), px, Y + 3.05, pz, { cast: false });
+    (game.extraDisplay ||= []).push(...['bike_mx250', 'bike_mx450', 'bike_enduro', 'bike_factory', 'bike_supermoto', 'bike_freeride', 'bike_trials'].map((kind, i) => ({ kind, pos: new THREE.Vector3(P.x + px - 7.5 + i * 2.5, Y, P.z + pz), yaw: Math.PI / 2 + (i % 2 ? 0.25 : -0.25) }))); }
 
   // ---- berms: banked dirt walls on the outside of the corners (visual)
   for (let i = 0; i < N; i += 3) {
