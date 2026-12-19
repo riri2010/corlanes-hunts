@@ -63,10 +63,15 @@ export const VEHICLES = {
   bike_pit: { cobus: true, name: 'Pit Rocket 110 Pit Bike', type: 'bike', style: 'dirt', engine: 'bike', num: '9', two: 0x1a1a1a, price: 2900, color: 0x20c8d8, mass: 58, power: 12, top: 21, grip: 0.95, steer: 0.95, wb: 1.1, L: 1.7, W: 0.7, cab: false, cargo: 3, fuelCap: 3, burn: 3, clear: 0.4, fourx: false, desc: 'Tiny, loud and hilarious. A grown adult on this is a sight to behold.', wheel: 0.26 },
   bike_factory: { cobus: true, name: 'Phantom 450 Factory Edition', type: 'bike', style: 'dirt', engine: 'bike', num: '7', two: 0xd8a830, price: 15900, color: 0x141416, mass: 105, power: 62, top: 39, grip: 0.92, steer: 0.8, wb: 1.48, L: 2.12, W: 0.8, cab: false, cargo: 6, fuelCap: 6, burn: 8, clear: 0.55, fourx: false, desc: 'Blacked-out factory machine with gold forks and a very serious attitude.', wheel: 0.36 },
   bike_freeride: { cobus: true, name: 'Skyline 300 Freeride Big Air', type: 'bike', style: 'dirt', engine: 'bike', num: '3', two: 0xf26a1a, price: 11400, color: 0x6a2ad8, mass: 107, power: 48, top: 34, grip: 0.95, steer: 0.84, wb: 1.5, L: 2.14, W: 0.8, cab: false, cargo: 7, fuelCap: 7, burn: 7, clear: 0.6, fourx: false, desc: 'Long-travel suspension built for the big jumps. Land it or bail.', wheel: 0.37 },
-  sled: { name: 'Summit 850 Mountain Snowmobile', type: 'sled', style: 'mountain', two: 0xe8e8e8, engine: 'sled', price: 16900, color: 0x1f3a8a, mass: 230, power: 120, top: 32, grip: 1.0, steer: 0.6, wb: 1.8, L: 3.4, W: 1.1, cab: false, cargo: 60, fuelCap: 40, burn: 15, clear: 0.6, fourx: false, snow: true, desc: 'Deep-powder mountain sled. Needs snow. It\'s September, so park it in the garage until November.', wheel: 0.2 },
-  sled_trail: { name: 'Ridge Runner 600 Trail Sled', type: 'sled', style: 'trail', engine: 'sled', snow: true, two: 0x1a1a1a, price: 11900, color: 0xc8302a, mass: 215, power: 90, top: 36, grip: 1.0, steer: 0.65, wb: 1.8, L: 3.2, W: 1.1, cab: false, cargo: 45, fuelCap: 28, burn: 12, clear: 0.5, fourx: false, desc: 'Comfy trail sled with a big windshield and a smooth ride. Needs snow, like all of them.', wheel: 0.2 },
-  sled_sport: { name: 'Viper 850 Turbo Sport Sled', type: 'sled', style: 'sport', engine: 'sled', snow: true, two: 0xd8f020, price: 19900, color: 0x141416, mass: 225, power: 150, top: 43, grip: 1.0, steer: 0.7, wb: 1.75, L: 3.2, W: 1.1, cab: false, cargo: 35, fuelCap: 22, burn: 17, clear: 0.5, fourx: false, desc: 'Turbocharged, lowered and wicked fast. Neon graphics so they can see you coming. Barely.', wheel: 0.2 },
-  sled_util: { name: 'Workhorse 600 Utility Sled', type: 'sled', style: 'util', engine: 'sled', snow: true, two: 0x1a1a1a, price: 10900, color: 0x3f5a2f, mass: 265, power: 72, top: 27, grip: 1.05, steer: 0.55, wb: 2.0, L: 3.8, W: 1.2, cab: false, cargo: 170, fuelCap: 45, burn: 12, clear: 0.6, fourx: false, desc: 'Long track, rear rack and two-up seat. Hauls meat, firewood and the whole crew.', wheel: 0.2 },
+  sled: { name: 'Summit 850 Mountain Snowmobile', type: 'sled', style: 'mountain', two: 0xe8e8e8, logo: 'SUMMIT', engine: 'sled', price: 16900, color: 0x1f3a8a, mass: 230, power: 120, top: 32, grip: 1.0, steer: 0.6, wb: 1.8, L: 3.4, W: 1.1, cab: false, cargo: 60, fuelCap: 40, burn: 15, clear: 0.6, fourx: false, snow: true, desc: 'Deep-powder mountain sled. Needs snow. It\'s September, so park it in the garage until November.', wheel: 0.2 },
+  sled_cross: { name: 'Rift 800 Crossover Sled', type: 'sled', style: 'cross', engine: 'sled', snow: true, logo: 'RIFT', two: 0xf2f2f2, price: 14900, color: 0xe8772e, mass: 225, power: 110, top: 38, grip: 1.0, steer: 0.62, wb: 1.8, L: 3.4, W: 1.1, cab: false, cargo: 50, fuelCap: 38, burn: 14, clear: 0.55, fourx: false, desc: 'Half trail, half mountain. Goes everywhere there is snow, and some places where there is not much.', wheel: 0.2 },
+  sled_tour: { name: 'Glacier 900 Luxury Touring Sled', type: 'sled', style: 'tour', engine: 'sled', snow: true, logo: 'GLACIER', two: 0x2a3a5a, price: 21900, color: 0xb8bcc4, mass: 290, power: 95, top: 34, grip: 1.0, steer: 0.62, wb: 1.8, L: 3.7, W: 1.2, cab: false, cargo: 90, fuelCap: 45, burn: 13, clear: 0.55, fourx: false, desc: 'Heated seats, a huge windshield and side bags. Two-up touring in comfort.', wheel: 0.2 },
+  sled_vintage: { name: '1975 Blizzard 440 Vintage Sled', type: 'sled', style: 'vintage', engine: 'sled', snow: true, logo: 'BLIZZARD', two: 0xc8302a, price: 6900, color: 0xe8d8a8, mass: 190, power: 38, top: 22, grip: 1.0, steer: 0.62, wb: 1.8, L: 3.0, W: 1.0, cab: false, cargo: 25, fuelCap: 22, burn: 11, clear: 0.55, fourx: false, desc: 'A cream-and-red classic with a round headlight and chrome. Loud, slow and loved.', wheel: 0.2 },
+  sled_mini: { name: 'Snow Pup 120 Youth Sled', type: 'sled', style: 'mini', engine: 'sled', snow: true, logo: 'PUP', two: 0x1a1a1a, price: 3200, color: 0xe8c820, mass: 110, power: 14, top: 16, grip: 1.0, steer: 0.62, wb: 1.8, L: 2.4, W: 0.85, cab: false, cargo: 10, fuelCap: 10, burn: 6, clear: 0.55, fourx: false, desc: 'Governed little sled for little riders. Zero chance of frostbite from boredom.', wheel: 0.2 },
+  sled_race: { name: 'Hillclimb 1000 Race Sled', type: 'sled', style: 'race', engine: 'sled', snow: true, logo: 'HC1000', two: 0xf0f0f0, num: '12', price: 24900, color: 0x1fa8d8, mass: 200, power: 190, top: 48, grip: 1.0, steer: 0.62, wb: 1.8, L: 3.3, W: 1.0, cab: false, cargo: 5, fuelCap: 20, burn: 22, clear: 0.55, fourx: false, desc: 'Stripped-out hillclimb monster. Almost no brakes and absolutely no manners.', wheel: 0.2 },
+  sled_trail: { name: 'Ridge Runner 600 Trail Sled', type: 'sled', style: 'trail', logo: 'RIDGE', engine: 'sled', snow: true, two: 0x1a1a1a, price: 11900, color: 0xc8302a, mass: 215, power: 90, top: 36, grip: 1.0, steer: 0.65, wb: 1.8, L: 3.2, W: 1.1, cab: false, cargo: 45, fuelCap: 28, burn: 12, clear: 0.5, fourx: false, desc: 'Comfy trail sled with a big windshield and a smooth ride. Needs snow, like all of them.', wheel: 0.2 },
+  sled_sport: { name: 'Viper 850 Turbo Sport Sled', type: 'sled', style: 'sport', logo: 'VIPER', num: '85', engine: 'sled', snow: true, two: 0xd8f020, price: 19900, color: 0x141416, mass: 225, power: 150, top: 43, grip: 1.0, steer: 0.7, wb: 1.75, L: 3.2, W: 1.1, cab: false, cargo: 35, fuelCap: 22, burn: 17, clear: 0.5, fourx: false, desc: 'Turbocharged, lowered and wicked fast. Neon graphics so they can see you coming. Barely.', wheel: 0.2 },
+  sled_util: { name: 'Workhorse 600 Utility Sled', type: 'sled', style: 'util', logo: 'WORKHORSE', engine: 'sled', snow: true, two: 0x1a1a1a, price: 10900, color: 0x3f5a2f, mass: 265, power: 72, top: 27, grip: 1.05, steer: 0.55, wb: 2.0, L: 3.8, W: 1.2, cab: false, cargo: 170, fuelCap: 45, burn: 12, clear: 0.6, fourx: false, desc: 'Long track, rear rack and two-up seat. Hauls meat, firewood and the whole crew.', wheel: 0.2 },
   horse_bay: { name: 'Quarter Horse, "Duke" (Bay)', type: 'horse', engine: null, price: 4500, color: 0x6a3a1e, mane: 0x1a1210, mass: 500, power: 0, top: 15, grip: 1.2, steer: 1.0, wb: 1.4, L: 2.4, W: 0.7, cab: false, cargo: 90, fuelCap: 0, burn: 0, clear: 1.1, desc: 'Calm, sure-footed ranch horse. Goes where no machine can and packs out an elk quarter. Needs a saddle, feed and grooming.' },
   horse_paint: { name: 'Paint Horse, "Juniper"', type: 'horse', engine: null, price: 5200, color: 0xd8c8b0, mane: 0x3a2a1a, rump: 0x4a2a1a, mass: 470, power: 0, top: 16, grip: 1.2, steer: 1.0, wb: 1.4, L: 2.35, W: 0.7, cab: false, cargo: 80, fuelCap: 0, burn: 0, clear: 1.1, desc: 'Quick and smart, a little opinionated. Loves apples and hates muskeg.' },
   horse_grey: { name: 'Appaloosa, "Smoke"', type: 'horse', engine: null, price: 4800, color: 0x9a9890, mane: 0x4a4a48, rump: 0xe8e4dc, mass: 480, power: 0, top: 15, grip: 1.25, steer: 1.0, wb: 1.4, L: 2.35, W: 0.7, cab: false, cargo: 85, fuelCap: 0, burn: 0, clear: 1.1, desc: 'Steady old mountain horse. Has packed more elk out of the Rockies than most outfitters.' },
@@ -229,69 +234,93 @@ function atvModel(g, def, o) {
   box(sg, 0.14, 0.06, 0.08, black, 0, 0.38, -0.08).rotation.x = 0.4; box(sg, 0.1, 0.03, 0.01, new THREE.MeshBasicMaterial({ color: 0x3ad8c8 }), 0, 0.395, -0.045, false).rotation.x = 0.4;
 }
 
-// Snowmobile: tapered hood with scoop + vents, tall windshield, A-arm skis with springs, rubber track with lugs on slide rails
-// and bogey wheels, running boards, tunnel, seat, steering post with bars/grips/hand guards, can exhaust, snow flap, tail light.
-//   mountain = tall narrow powder sled, trail = comfy touring, sport = low aggressive turbo, util = long track + rack + two-up seat
-function sledModel(g, def, o) {
+// ---- snowmobile helpers
+const _sd = {};
+function sledDecal(text, two = 0xffffff) {
+  const key = text + two; if (_sd[key]) return _sd[key];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.clearRect(0, 0, 256, 64);
+  const col = '#' + two.toString(16).padStart(6, '0'); x.fillStyle = col; x.fillRect(0, 44, 256, 6); x.fillRect(40, 54, 216, 4);
+  x.font = 'italic 800 40px Impact, sans-serif'; x.textAlign = 'left'; x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText(text, 8, 38); x.fillStyle = '#fff'; x.fillText(text, 8, 38);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return (_sd[key] = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -3, side: THREE.DoubleSide, depthWrite: false }));
+}
+function ell(parent, m, rx, ry, rz, x, y, z, ax = 0, az = 0, seg = 14) { const me = new THREE.Mesh(new THREE.SphereGeometry(1, seg, Math.max(6, seg * 0.7 | 0)), m); me.scale.set(rx, ry, rz); me.position.set(x, y, z); me.rotation.set(ax, 0, az); me.castShadow = true; me.receiveShadow = true; parent.add(me); return me; }
+function capsule(parent, m, w, h, len, x, y, z, ax = 0) { const me = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, len, 14), m); me.rotation.x = Math.PI / 2 + ax; me.scale.set(w, 1, h); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; parent.add(me); return me; }
+
+// Snowmobile: smooth ellipsoid hood, nose and cowl, decals, curved windshield, A-arm skis with springs and loops, rubber track with lugs
+// on slide rails and bogey wheels, heat-exchanger side panels, running boards, mirrors, bars with hand guards, can exhaust and snow flap.
+//   mountain = tall narrow powder sled, trail = touring, sport = low turbo, util = long track + rack, cross = crossover, tour = luxury 2-up with bags,
+//   vintage = 70s round-light classic with chrome, mini = youth sled, race = hillclimb with number plate
+function sledModel(g0, def, o) {
   const { P, lights, steer } = o; const st = def.style || 'mountain', L = def.L;
-  P.metalness = 0.2; P.roughness = 0.32;
-  const black = mat(0x141414, 0.85), rubber = mat(0x0c0c0c, 0.95), alu = mat(0xb4b8bc, 0.3, 0.85), seatM = mat(0x1c1c1c, 0.92), steel = mat(0x2a2a2e, 0.5, 0.6);
-  const acc = mat(def.two ?? 0xffffff, 0.4, 0.2), springM = mat(st === 'sport' ? 0xd8f020 : 0xe87820, 0.5, 0.4);
+  const K = { mountain: { tw: 0.4, ws: 0.36, seat: 0.85, sk: 0.46 }, trail: { tw: 0.46, ws: 0.52, seat: 1.1, sk: 0.5 }, sport: { tw: 0.46, ws: 0.26, seat: 1.0, sk: 0.5 }, util: { tw: 0.5, ws: 0.52, seat: 1.5, sk: 0.52 },
+    cross: { tw: 0.44, ws: 0.4, seat: 1.0, sk: 0.5 }, tour: { tw: 0.5, ws: 0.64, seat: 1.6, sk: 0.54 }, vintage: { tw: 0.42, ws: 0.4, seat: 1.2, sk: 0.48 }, mini: { tw: 0.4, ws: 0.34, seat: 0.8, sk: 0.46 }, race: { tw: 0.4, ws: 0.22, seat: 0.8, sk: 0.46 } }[st] || { tw: 0.46, ws: 0.4, seat: 1.0, sk: 0.5 };
+  const g = new THREE.Group(); g0.add(g); const mini = st === 'mini', sc = mini ? 0.78 : 1; if (mini) g.scale.setScalar(sc);
+  P.metalness = 0.3; P.roughness = 0.22;
+  const black = mat(0x141414, 0.85), rubber = mat(0x0c0c0c, 0.95), alu = mat(0xb4b8bc, 0.3, 0.85), seatM = mat(0x1c1c1c, 0.92), steel = mat(0x2a2a2e, 0.5, 0.6), chromeM = mat(0xd8d8d8, 0.15, 0.95);
+  const acc = mat(def.two ?? 0xffffff, 0.35, 0.2), springM = mat(st === 'sport' ? 0xd8f020 : 0xe87820, 0.5, 0.4), belly = mat(0x1a1b1e, 0.7, 0.3);
   const lensM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 });
-  const tz0 = -L / 2 + 0.25, tz1 = 0.25, tw = st === 'mountain' ? 0.4 : st === 'util' ? 0.5 : 0.46, trL = tz1 - tz0;
-  const rot = (m, x, y, z) => { m.rotation.set(x, y, z); return m; };
-  // --- track: belt loop (top and bottom runs + end rollers), lugs, slide rails, bogey wheels, suspension arms
+  const tz0 = -L / 2 + 0.25, tz1 = 0.25, tw = K.tw, trL = tz1 - tz0, rot = (m, x, y, z) => { m.rotation.set(x, y, z); return m; };
+  const low = st === 'sport' || st === 'race' ? -0.05 : 0;
+  // --- track
   box(g, tw, 0.05, trL, rubber, 0, 0.52, (tz0 + tz1) / 2); box(g, tw, 0.05, trL - 0.2, rubber, 0, 0.07, (tz0 + tz1) / 2);
-  for (const z of [tz0 + 0.02, tz1 - 0.02]) rot(cyl(g, 0.23, 0.23, tw, rubber, 0, 0.295, z, 14), 0, 0, Math.PI / 2);
-  for (let i = 0; i < Math.floor((trL - 0.3) / 0.12); i++) box(g, tw, 0.035, 0.03, black, 0, 0.035, tz0 + 0.2 + i * 0.12, false);
+  for (const z of [tz0 + 0.02, tz1 - 0.02]) rot(cyl(g, 0.23, 0.23, tw, rubber, 0, 0.295, z, 16), 0, 0, Math.PI / 2);
+  for (let i = 0; i < Math.floor((trL - 0.3) / 0.11); i++) box(g, tw, 0.04, 0.03, black, 0, 0.035, tz0 + 0.2 + i * 0.11, false);
   for (const sx of [-1, 1]) {
-    box(g, 0.035, 0.035, trL - 0.3, alu, sx * (tw / 2 - 0.06), 0.14, (tz0 + tz1) / 2); // slide rails
+    box(g, 0.035, 0.035, trL - 0.3, alu, sx * (tw / 2 - 0.06), 0.14, (tz0 + tz1) / 2);
     for (const z of [tz0 + 0.5, (tz0 + tz1) / 2, tz1 - 0.5]) rot(cyl(g, 0.07, 0.07, 0.04, black, sx * (tw / 2 - 0.02), 0.22, z, 10), 0, 0, Math.PI / 2);
     tube(g, 0.017, steel, sx * 0.16, 0.5, tz1 - 0.2, sx * (tw / 2 - 0.06), 0.15, tz0 + 0.6, 6); tube(g, 0.027, springM, sx * 0.16, 0.5, tz1 - 0.3, sx * 0.22, 0.34, tz0 + 0.8, 8);
+    box(g, 0.03, 0.22, trL - 0.2, alu, sx * (tw / 2 + 0.03), 0.4, (tz0 + tz1) / 2 - 0.1); // heat-exchanger side panel
   }
-  // --- tunnel + chassis
-  box(g, tw + 0.14, 0.12, trL + 0.1, st === 'sport' ? black : mat(0x24262a, 0.6, 0.4), 0, 0.62, (tz0 + tz1) / 2 - 0.05);
-  box(g, 0.7, 0.14, 1.5, black, 0, 0.36, 0.95); // front pan
-  // --- skis with A-arms and shocks
+  // --- tunnel, belly pan, chassis
+  box(g, tw + 0.1, 0.1, trL + 0.1, st === 'sport' || st === 'race' ? black : mat(0x24262a, 0.6, 0.4), 0, 0.62, (tz0 + tz1) / 2 - 0.05);
+  ell(g, belly, 0.42, 0.2, 1.05, 0, 0.3, 0.95);
+  // --- skis: tapered ski + curled tip + loop, A-arms, spring shocks
   for (const sx of [-1, 1]) {
-    const x = sx * (st === 'mountain' ? 0.46 : 0.5), sz = 1.18;
-    box(g, 0.15, 0.04, 1.2, black, x, 0.07, sz); rot(box(g, 0.15, 0.04, 0.4, black, x, 0.14, sz + 0.78), -0.5, 0, 0); // ski + upturned tip
-    box(g, 0.06, 0.03, 1.1, alu, x, 0.025, sz, false); // keel
+    const x = sx * K.sk, sz = 1.2;
+    box(g, 0.15, 0.04, 0.95, black, x, 0.07, sz - 0.1); rot(box(g, 0.15, 0.04, 0.34, black, x, 0.1, sz + 0.5), -0.28, 0, 0); rot(box(g, 0.14, 0.04, 0.26, black, x, 0.2, sz + 0.78), -0.75, 0, 0); box(g, 0.05, 0.03, 1.0, alu, x, 0.025, sz - 0.08, false);
+    tube(g, 0.008, steel, x, 0.25, sz + 0.82, x, 0.25, sz + 0.6, 5); // pull loop
     tube(g, 0.016, steel, sx * 0.14, 0.38, 0.95, x, 0.16, sz - 0.05, 6); tube(g, 0.016, steel, sx * 0.14, 0.32, 1.25, x, 0.14, sz + 0.1, 6);
-    tube(g, 0.02, alu, sx * 0.24, 0.72, 1.05, x, 0.16, sz, 8); tube(g, 0.034, springM, sx * 0.26 + (x - sx * 0.26) * 0.3, 0.7 - 0.46 * 0.3, 1.04, sx * 0.26 + (x - sx * 0.26) * 0.75, 0.7 - 0.46 * 0.75, 1.03, 10);
+    tube(g, 0.02, alu, sx * 0.24, 0.74, 1.05, x, 0.16, sz, 8); tube(g, 0.034, springM, sx * 0.26 + (x - sx * 0.26) * 0.3, 0.72 - 0.48 * 0.3, 1.04, sx * 0.26 + (x - sx * 0.26) * 0.75, 0.72 - 0.48 * 0.75, 1.03, 10);
   }
-  // --- bodywork: tapered hood, cowl, side panels
-  const hy = st === 'sport' ? 0.0 : 0.04;
-  rot(box(g, 0.66, 0.26, 0.8, P, 0, 0.66 + hy, 1.38), -0.17, 0, 0); // nose
-  rot(box(g, 0.84, 0.32, 0.9, P, 0, 0.72 + hy, 0.78), -0.07, 0, 0); // hood
-  box(g, 0.88, 0.3, 0.55, P, 0, 0.78, 0.18); // cowl
-  for (const sx of [-1, 1]) { rot(box(g, 0.05, 0.28, 1.6, P, sx * 0.44, 0.58, 0.85), 0, sx * 0.04, 0); box(g, 0.18, 0.035, 1.0, steel, sx * 0.4, 0.32, -0.15); for (let i = 0; i < 5; i++) box(g, 0.14, 0.012, 0.03, black, sx * 0.4, 0.34, -0.55 + i * 0.2, false); } // flanks + running boards with tread
-  if (def.two != null) { rot(box(g, 0.2, 0.02, 1.5, acc, 0, 0.93 + hy - 0.07, 0.95), -0.1, 0, 0); for (const sx of [-1, 1]) box(g, 0.03, 0.08, 1.2, acc, sx * 0.452, 0.62, 0.8); }
-  // hood scoop + vents
-  rot(box(g, 0.3, 0.1, 0.4, black, 0, 0.9 + hy, 0.9), -0.1, 0, 0); for (let i = 0; i < 3; i++) for (const sx of [-1, 1]) box(g, 0.14, 0.01, 0.025, black, sx * 0.27, 0.9 + hy, 0.55 + i * 0.12, false);
-  // --- windshield: height by style
-  const wh = st === 'sport' ? 0.28 : st === 'mountain' ? 0.34 : 0.5; const ws = new THREE.Mesh(new THREE.PlaneGeometry(0.62, wh), glassM); ws.position.set(0, 0.93 + wh / 2 - 0.05, 0.38); ws.rotation.x = -0.55; g.add(ws);
-  for (const sx of [-1, 1]) tube(g, 0.012, black, sx * 0.31, 0.9, 0.42, sx * 0.3, 0.9 + wh * 0.9, 0.42 - wh * 0.55, 6);
+  // --- bodywork: smooth ellipsoids (sits low over the skis)
+  const bd = new THREE.Group(); bd.position.y = -0.14; g.add(bd);
+  const hd = st === 'sport' || st === 'race' ? 0.0 : 0.03;
+  ell(bd, P, 0.46, 0.17 + hd, 0.92, 0, 0.77 + hd + low, 0.9, -0.1); // hood
+  ell(bd, P, 0.31, 0.12, 0.36, 0, 0.64 + low, 1.52, 0.3); // nose
+  ell(bd, P, 0.47, 0.24, 0.5, 0, 0.82 + low * 0.5, 0.2); // cowl
+  for (const sx of [-1, 1]) { ell(bd, P, 0.09, 0.2, 0.92, sx * 0.4, 0.6, 0.85, 0, sx * -0.12); box(bd, 0.18, 0.035, 1.0, steel, sx * 0.4, 0.32, -0.15); for (let i = 0; i < 5; i++) box(bd, 0.14, 0.012, 0.03, black, sx * 0.4, 0.34, -0.55 + i * 0.2, false); }
+  ell(bd, acc, 0.12, 0.03, 0.7, 0, 0.96 + hd + low, 0.9, -0.1); // hood stripe
+  if (st === 'sport' || st === 'race' || st === 'mountain' || st === 'cross') ell(bd, black, 0.13, 0.06, 0.26, 0, 0.99 + hd + low, 0.6, -0.1); // hood scoop
+  for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.155), sledDecal(def.logo || 'SNO', def.two ?? 0xffffff)); d.position.set(sx * 0.452, 0.75 + low, 0.88); d.rotation.y = sx * Math.PI / 2; bd.add(d); }
+  if (st === 'race' && def.num) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.2), numberPlate(def.num, def.two)); pl.position.set(0, 0.7, 1.77); pl.rotation.x = -0.2; bd.add(pl); }
+  // --- windshield (curved look: tilted pane + side wings) with mirrors
+  const wh = K.ws, ws = new THREE.Mesh(new THREE.PlaneGeometry(0.64, wh), glassM); ws.position.set(0, 0.97 + wh / 2 - 0.05, 0.4); ws.rotation.x = -0.55; bd.add(ws);
+  for (const sx of [-1, 1]) { const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.2, wh * 0.9), glassM); wing.position.set(sx * 0.33, 0.97 + wh * 0.45 - 0.05, 0.35); wing.rotation.set(-0.5, sx * 0.9, 0); bd.add(wing); tube(bd, 0.012, black, sx * 0.31, 0.95, 0.44, sx * 0.3, 0.95 + wh * 0.9, 0.44 - wh * 0.55, 6); }
+  if (st === 'trail' || st === 'tour' || st === 'util' || st === 'cross') for (const sx of [-1, 1]) { ell(bd, P, 0.05, 0.035, 0.03, sx * 0.4, 1.02 + wh * 0.6, 0.18); tube(bd, 0.008, black, sx * 0.34, 0.97 + wh * 0.5, 0.3, sx * 0.4, 1.02 + wh * 0.6, 0.18, 5); }
   // --- headlights
-  for (const sx of [-1, 1]) { box(g, 0.2, 0.1, 0.06, black, sx * 0.22, 0.72, 1.74); lights.push(rot(box(g, 0.16, 0.07, 0.02, lensM, sx * 0.22, 0.72, 1.775, false), -0.17, 0, 0)); }
-  if (st === 'util' || st === 'trail') for (const sx of [-1, 1]) box(g, 0.08, 0.08, 0.05, mat(0xe89a20, 0.3), sx * 0.38, 0.68, 1.68, false);
-  // --- steering post, bars, grips, hand guards and gauge (turns with the bars)
-  const sg = new THREE.Group(); sg.position.set(0, 0.92, 0.3); g.add(sg); sg.userData.k = 1; steer.push(sg);
-  tube(sg, 0.03, steel, 0, -0.15, 0.0, 0, 0.18, -0.12);
-  for (const sx of [-1, 1]) { tube(sg, 0.013, alu, sx * 0.36, 0.2, -0.16, sx * 0.1, 0.2, -0.12); tube(sg, 0.02, black, sx * 0.3, 0.2, -0.17, sx * 0.43, 0.2, -0.2); rot(box(sg, 0.03, 0.12, 0.2, st === 'sport' ? acc : black, sx * 0.4, 0.24, -0.12), 0, sx * 0.2, 0); }
+  if (st === 'vintage') { cyl(bd, 0.12, 0.12, 0.1, chromeM, 0, 0.74, 1.72, 16).rotation.x = Math.PI / 2; const ls = cyl(bd, 0.1, 0.1, 0.02, lensM, 0, 0.74, 1.78, 16); ls.rotation.x = Math.PI / 2; lights.push(ls); }
+  else for (const sx of [-1, 1]) { rot(box(bd, 0.2, 0.07, 0.04, black, sx * 0.2, 0.7 + low, 1.74), -0.2, 0, 0); lights.push(rot(box(bd, 0.17, 0.035, 0.02, lensM, sx * 0.2, 0.715 + low, 1.765, false), -0.2, 0, 0)); }
+  if (st === 'util' || st === 'trail' || st === 'tour') for (const sx of [-1, 1]) box(bd, 0.08, 0.07, 0.05, mat(0xe89a20, 0.3), sx * 0.37, 0.64, 1.62, false);
+  // --- steering post, bars, grips, hand guards, gauge
+  const sg = new THREE.Group(); sg.position.set(0, 0.95, 0.3); bd.add(sg); sg.userData.k = 1; steer.push(sg);
+  tube(sg, 0.03, steel, 0, -0.18, 0.0, 0, 0.18, -0.12);
+  for (const sx of [-1, 1]) { tube(sg, 0.013, st === 'vintage' ? chromeM : alu, sx * 0.36, 0.2, -0.16, sx * 0.1, 0.2, -0.12); tube(sg, 0.02, black, sx * 0.3, 0.2, -0.17, sx * 0.43, 0.2, -0.2); rot(box(sg, 0.03, 0.12, 0.2, st === 'sport' || st === 'race' ? acc : black, sx * 0.4, 0.24, -0.12), 0, sx * 0.2, 0); }
   rot(box(sg, 0.22, 0.08, 0.1, black, 0, 0.26, -0.02), 0.4, 0, 0); rot(box(sg, 0.14, 0.04, 0.01, new THREE.MeshBasicMaterial({ color: 0x3ad8c8 }), 0, 0.285, 0.03, false), 0.4, 0, 0);
-  // --- seat, rack, tail
-  const long = st === 'util' ? 1.5 : st === 'mountain' ? 0.85 : 1.1, sc = -0.35 - (long - 1) * 0.4;
-  rot(box(g, 0.4, 0.14, long, seatM, 0, 0.78, sc), 0.02, 0, 0); box(g, 0.36, 0.03, long - 0.1, mat(0x2c2c2c, 0.9), 0, 0.855, sc, false);
-  if (st === 'util' || st === 'trail') box(g, 0.34, 0.26, 0.08, seatM, 0, 0.98, sc - long / 2 - 0.02); // passenger backrest
+  // --- seat (rounded), backrest, racks, bags, tail
+  const long = K.seat, sc0 = -0.35 - (long - 1) * 0.4;
+  capsule(bd, seatM, 0.42, 0.15, long, 0, 0.8, sc0, 0.03); if (st !== 'mountain' && st !== 'race' && st !== 'sport') capsule(bd, mat(0x2c2c2c, 0.9), 0.3, 0.05, long - 0.15, 0, 0.88, sc0, 0.03);
+  if (st === 'util' || st === 'trail' || st === 'tour') box(bd, 0.34, 0.26, 0.08, seatM, 0, 1.0, sc0 - long / 2 - 0.02);
   const tz = tz0 - 0.15;
-  if (st === 'util') { for (const sx of [-1, 1]) tube(g, 0.014, steel, sx * 0.24, 0.72, tz + 0.1, sx * 0.24, 0.72, tz + 1.0, 6); for (let i = 0; i < 6; i++) tube(g, 0.012, steel, -0.24, 0.72, tz + 0.1 + i * 0.18, 0.24, 0.72, tz + 0.1 + i * 0.18, 6); }
-  else for (const sx of [-1, 1]) tube(g, 0.016, black, sx * 0.2, 0.7, tz + 0.15, sx * 0.2, 0.76, tz + 0.5, 6);
-  rot(box(g, 0.44, 0.2, 0.03, rubber, 0, 0.45, tz - 0.02), 0.2, 0, 0); // snow flap
-  box(g, 0.24, 0.06, 0.03, new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0xff2010, emissiveIntensity: 0.3 }), 0, 0.68, tz + 0.03, false);
+  if (st === 'util') { for (const sx of [-1, 1]) tube(bd, 0.014, steel, sx * 0.24, 0.72, tz + 0.1, sx * 0.24, 0.72, tz + 1.0, 6); for (let i = 0; i < 6; i++) tube(bd, 0.012, steel, -0.24, 0.72, tz + 0.1 + i * 0.18, 0.24, 0.72, tz + 0.1 + i * 0.18, 6); }
+  else if (st === 'tour') { for (const sx of [-1, 1]) ell(bd, P, 0.13, 0.17, 0.42, sx * 0.34, 0.66, tz + 0.5); box(bd, 0.4, 0.22, 0.5, black, 0, 0.84, tz + 0.35); box(bd, 0.36, 0.03, 0.46, acc, 0, 0.96, tz + 0.35); }
+  else if (st === 'vintage') { for (let i = 0; i < 4; i++) tube(bd, 0.012, chromeM, -0.2, 0.7, tz + 0.1 + i * 0.14, 0.2, 0.7, tz + 0.1 + i * 0.14, 6); for (const sx of [-1, 1]) tube(bd, 0.012, chromeM, sx * 0.2, 0.7, tz + 0.1, sx * 0.2, 0.7, tz + 0.56, 6); }
+  else for (const sx of [-1, 1]) tube(bd, 0.016, black, sx * 0.2, 0.7, tz + 0.15, sx * 0.2, 0.76, tz + 0.5, 6);
+  rot(box(bd, 0.44, 0.2, 0.03, rubber, 0, 0.45, tz - 0.02), 0.2, 0, 0);
+  box(bd, 0.24, 0.06, 0.03, new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0xff2010, emissiveIntensity: 0.3 }), 0, 0.68, tz + 0.03, false);
   // exhaust can
-  rot(cyl(g, 0.07, 0.065, 0.55, alu, 0.4, 0.68, -0.1, 10), 0.4, 0, 0.05); rot(cyl(g, 0.045, 0.045, 0.1, black, 0.4, 0.88, -0.28, 8), 0.4, 0, 0.05);
-  if (st === 'sport') for (const sx of [-1, 1]) box(g, 0.06, 0.12, 0.5, acc, sx * 0.452, 0.55, 1.0); // side flashes
+  rot(cyl(g, 0.07, 0.065, 0.55, st === 'vintage' ? chromeM : alu, 0.4, 0.68, -0.1, 10), 0.4, 0, 0.05); rot(cyl(g, 0.045, 0.045, 0.1, black, 0.4, 0.88, -0.28, 8), 0.4, 0, 0.05);
+  if (st === 'sport' || st === 'race') for (const sx of [-1, 1]) box(g, 0.06, 0.12, 0.5, acc, sx * 0.47, 0.55, 1.0);
 }
 
 // Motorcycles: dirt bike (twin-spar aluminium frame, finned engine, expansion pipe, gold forks, number plates, high fender,
