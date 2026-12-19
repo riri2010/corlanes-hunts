@@ -179,9 +179,9 @@ export class UI {
   openMap() {
     if (this.game.regions?.inC) { const g = this.game, pl = g.player.vehicle ? g.player.vehicle.pos : g.player.pos; const img = this.cityCanvas(pl.x, pl.z, 900, 450);
       this.panel(`<div class="pbox map" style="width:min(720px,96vw)"><div class="phead"><h2>Edmonton</h2><span class="muted"><b style="color:var(--orange)">${esc(this.whereAmI())}</b> · the city goes on forever</span></div><div class="pbody"><canvas id="mapc" width="450" height="450" style="height:min(60vh,450px);width:auto;display:block;margin:0 auto"></canvas></div><div class="pfoot"><span class="muted" style="margin-right:auto">▲ you · white = streets · green = parks · brown = industrial (the smoke) · the highway tunnel home is at the city's western edge, where you arrived</span><button data-close>Close (M)</button></div></div>`, (el) => {
-        const x = el.querySelector('#mapc').getContext('2d'); x.drawImage(img, 0, 0); x.translate(225, 225); x.rotate(-(g.player.vehicle ? g.player.vehicle.yaw + Math.PI : g.player.yaw)); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -12); x.lineTo(8, 9); x.lineTo(0, 4); x.lineTo(-8, 9); x.closePath(); x.fill(); x.stroke(); }); return; }
+        const cv = el.querySelector('#mapc'), x = cv.getContext('2d'), draw = () => { if (!cv.isConnected) return; x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(img, 0, 0); this.drawPeers(x, (v) => ({ x: 225 + (v.x - pl.x) / 900 * 450, y: 225 + (v.z - pl.z) / 900 * 450 }), 1.2); x.translate(225, 225); x.rotate(-(g.player.vehicle ? g.player.vehicle.yaw + Math.PI : g.player.yaw)); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -12); x.lineTo(8, 9); x.lineTo(0, 4); x.lineTo(-8, 9); x.closePath(); x.fill(); x.stroke(); requestAnimationFrame(draw); }; draw(); }); return; }
     const g = this.game, rg = g.regions, inB = !!(rg?.inB && rg.B), T = inB ? rg.B : g.terrain, ox = inB ? OX : 0, pois = inB ? (rg.pois || []) : POIS; const img = inB ? (this._mapB ||= T.mapCanvas(800)) : T.mapCanvas(800);
-    this.panel(`<div class="pbox map" style="width:min(820px,96vw)"><div class="phead"><h2>${inB ? 'The Hollow Dunes' : 'Fireweed Flats region'}</h2><span class="muted"><b style="color:var(--orange)">${esc(this.whereAmI())}</b> · 1 grid square = 400 m</span></div><div class="pbody"><canvas id="mapc" width="800" height="800"></canvas></div><div class="pfoot"><span class="muted" style="margin-right:auto">▲ you · <b style="color:#2a6ad8">V</b> vehicle · <b style="color:#8a5a2b">H</b> horse · <b style="color:#ff6a00">●</b> dog · <b style="color:#c8242a">?</b> Bigfoot sighting · 👣 Bigfoot tracks</span><button data-close>Close (M)</button></div></div>`, (el) => {
+    this.panel(`<div class="pbox map" style="width:min(820px,96vw)"><div class="phead"><h2>${inB ? 'The Hollow Dunes' : 'Fireweed Flats region'}</h2><span class="muted"><b style="color:var(--orange)">${esc(this.whereAmI())}</b> · 1 grid square = 400 m</span></div><div class="pbody"><canvas id="mapc" width="800" height="800"></canvas></div><div class="pfoot"><span class="muted" style="margin-right:auto">▲ you · <b style="color:#35c46a">▲</b> other players · <b style="color:#2a6ad8">V</b> vehicle · <b style="color:#8a5a2b">H</b> horse · <b style="color:#ff6a00">●</b> dog · <b style="color:#c8242a">?</b> Bigfoot sighting · 👣 Bigfoot tracks</span><button data-close>Close (M)</button></div></div>`, (el) => {
       const c = el.querySelector('#mapc'), x = c.getContext('2d'); x.drawImage(img, 0, 0);
       const P = (v) => (v + T.half) / T.size * 800;
       x.strokeStyle = 'rgba(0,0,0,.15)'; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 100, 0); x.lineTo(i * 100, 800); x.stroke(); x.beginPath(); x.moveTo(0, i * 100); x.lineTo(800, i * 100); x.stroke(); }
@@ -193,7 +193,7 @@ export class UI {
       // YOU ARE HERE: pulsing ring, big arrow, label
       const draw = () => {
         if (!c.isConnected) return; const k = (performance.now() % 1400) / 1400;
-        x.save(); x.beginPath(); x.arc(px, py, 46, 0, 7); x.clip(); x.drawImage(this._mapLayer, px - 46, py - 46, 92, 92, px - 46, py - 46, 92, 92); x.restore();
+        x.drawImage(this._mapLayer, 0, 0); this.drawPeers(x, (v) => ({ x: P(v.x - ox), y: P(v.z) }), 1.2);
         x.strokeStyle = `rgba(232,119,46,${1 - k})`; x.lineWidth = 3; x.beginPath(); x.arc(px, py, 12 + k * 32, 0, 7); x.stroke();
         x.save(); x.translate(px, py); x.rotate(-yaw); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -17); x.lineTo(11, 12); x.lineTo(0, 6); x.lineTo(-11, 12); x.closePath(); x.fill(); x.stroke(); x.restore();
         requestAnimationFrame(draw);
@@ -226,6 +226,15 @@ export class UI {
     for (const sp of g.stats?.bigfoot?.spots || []) { const q = P(sp); x.font = `800 ${Math.round(14 * s)}px Barlow Condensed, sans-serif`; if (sp.kind === 'seen') { dot(q, 6, '#c8242a', '#fff'); x.fillStyle = '#fff'; x.font = `800 ${Math.round(10 * s)}px Barlow, sans-serif`; x.fillText('?', q.x, q.y + 0.5); } else x.fillText('👣', q.x, q.y); }
     x.textBaseline = 'alphabetic';
   }
+  // other players (multiplayer): green arrows with name tags; P maps world {x,z} -> canvas {x,y}
+  drawPeers(x, P, s) {
+    const mp = this.game.mp; if (!mp?.active) return;
+    for (const r of mp.remotes.values()) {
+      const q = P({ x: r.pos.x, z: r.pos.z }); if (!isFinite(q.x) || !isFinite(q.y)) continue;
+      x.save(); x.translate(q.x, q.y); x.save(); x.rotate(-(r.yaw + Math.PI)); x.fillStyle = '#35c46a'; x.strokeStyle = '#fff'; x.lineWidth = 2.2 * s; x.beginPath(); x.moveTo(0, -12 * s); x.lineTo(8 * s, 9 * s); x.lineTo(0, 4 * s); x.lineTo(-8 * s, 9 * s); x.closePath(); x.fill(); x.stroke(); x.restore();
+      x.font = `800 ${Math.round(13 * s)}px Barlow Condensed, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineWidth = 4 * s; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText(r.name, 0, -16 * s); x.fillStyle = '#9dffbe'; x.fillText(r.name, 0, -16 * s); x.restore();
+    }
+  }
   drawMinimap() {
     const g = this.game, c = $('minimap'); if (!c) return;
     const show = g.settings.minimap !== false && !g.modal; this.setStyle(c, 'display', show ? '' : 'none'); if (!show) return;
@@ -233,6 +242,7 @@ export class UI {
       if (!this._cmm || now - this._cmmT > 400 || Math.hypot(pl.x - this._cmmP.x, pl.z - this._cmmP.z) > 25) { this._cmm = this.cityCanvas(pl.x, pl.z, 600, 150); this._cmmT = now; this._cmmP = { x: pl.x, z: pl.z }; }
       const off = ((pl.x - this._cmmP.x) / 600) * W, offz = ((pl.z - this._cmmP.z) / 600) * W;
       x.save(); x.beginPath(); x.arc(R, R, R, 0, 7); x.clip(); x.fillStyle = '#3c4636'; x.fillRect(0, 0, W, W); x.imageSmoothingEnabled = false; x.drawImage(this._cmm, off * 150 / W, offz * 150 / W, 150, 150, 0, 0, W, W);
+      this.drawPeers(x, (v) => ({ x: R + (v.x - pl.x) / 600 * W, y: R + (v.z - pl.z) / 600 * W }), 1.5);
       x.translate(R, R); x.rotate(-yaw); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(0, -20); x.lineTo(13, 14); x.lineTo(0, 7); x.lineTo(-13, 14); x.closePath(); x.fill(); x.stroke(); x.restore();
       x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(R, 20, 15, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '800 20px Barlow Condensed, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText('N', R, 21); x.textBaseline = 'alphabetic'; return; }
     const rg = g.regions, inB = !!(rg?.inB && rg.B), T = inB ? rg.B : g.terrain, ox = inB ? OX : 0, pois = inB ? (rg.pois || []) : POIS; const img = inB ? (this._mmImgB ||= T.mapCanvas(800)) : (this._mmImg ||= T.mapCanvas(800)); const x = c.getContext('2d'); const W = c.width, R = W / 2;
@@ -245,7 +255,7 @@ export class UI {
     const boxes = [];
     for (const q of pois) { const m = P(q); if (Math.hypot(m.x - R, m.y - R) > R - 10) continue; x.fillStyle = q.kind === 'home' ? '#e8772e' : '#1b1b1b'; x.beginPath(); x.arc(m.x, m.y, 6, 0, 7); x.fill();
       const tw = x.measureText(q.name).width, bx = { l: m.x - tw / 2, r: m.x + tw / 2, t: m.y - 26, b: m.y - 6 }; if (boxes.some((o) => bx.l < o.r && bx.r > o.l && bx.t < o.b && bx.b > o.t)) continue; boxes.push(bx); x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.85)'; x.strokeText(q.name, m.x, m.y - 12); x.fillStyle = '#1b1b1b'; x.fillText(q.name, m.x, m.y - 12); }
-    this.drawMarks(x, P, 2);
+    this.drawMarks(x, P, 2); this.drawPeers(x, P, 1.5);
     x.translate(R, R); x.rotate(-yaw); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(0, -20); x.lineTo(13, 14); x.lineTo(0, 7); x.lineTo(-13, 14); x.closePath(); x.fill(); x.stroke();
     x.restore();
     x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(R, 20, 15, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '800 20px Barlow Condensed, sans-serif'; x.textBaseline = 'middle'; x.fillText('N', R, 21); x.textBaseline = 'alphabetic';
