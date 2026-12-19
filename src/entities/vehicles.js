@@ -17,6 +17,8 @@ export const VEHICLES = {
   truck_4x4: { name: '2024 Ridgeline 2500 Diesel Crew Cab', type: 'truck', trim: 'hd', engine: 'diesel', price: 61900, color: 0xe8e8e2, mass: 3100, power: 430, top: 50, grip: 1.15, steer: 0.52, wb: 3.9, L: 6.3, W: 2.1, cab: true, cargo: 1100, fuelCap: 130, burn: 14, clear: 1.0, fourx: true, desc: 'Heavy-duty diesel with locking diffs, heated everything and a box big enough for two moose.', bed: 2.0, cabLen: 2.7, wheel: 0.48, seats: 5, lift: true },
   truck_iron: { name: "1998 Ironhorn 2500 Turbo Diesel 4x4", type: 'truck', trim: 'iron', style: 'bigrig', engine: 'oldDiesel', price: 18900, color: 0x1f4a34, two: 0xb8b8b4, mass: 2900, power: 340, top: 44, grip: 1.1, steer: 0.5, wb: 3.75, L: 6.0, W: 2.02, cab: true, cargo: 1000, fuelCap: 132, burn: 15, clear: 0.95, fourx: true, desc: "Big-rig nose, a mechanical inline-six turbo diesel and a manual transfer case. 412,000 km and just getting broken in. You'll hear it coming a mile off.", bed: 2.4, cabLen: 2.05, wheel: 0.46, seats: 3 },
   truck_ram: { name: '2005 Ram 2500 5.9 Cummins Quad Cab 4x4', type: 'truck', trim: 'ram', style: 'ram3', engine: 'diesel', price: 34900, color: 0x1c1c20, two: 0x8a8a88, mass: 3150, power: 385, top: 47, grip: 1.12, steer: 0.5, wb: 3.9, L: 6.4, W: 2.04, cab: true, cargo: 1050, fuelCap: 129, burn: 15, clear: 0.98, fourx: true, desc: 'The third-gen Ram everyone still wants: a 5.9 L Cummins turbo diesel with 610 lb-ft, big crosshair grille, quad cab, and a transfer case that never gives up. 330,000 km and the clutch still bites. Shift it yourself with T.', bed: 2.05, cabLen: 2.45, wheel: 0.47, seats: 5 },
+  hellcat: { name: 'Hellcat 707 Supercharged Muscle Sedan', type: 'truck', trim: 'hd', style: 'muscle', engine: 'truck', price: 79900, color: 0x16161a, two: 0xe8772e, mass: 2050, power: 620, top: 66, grip: 1.0, steer: 0.5, wb: 3.05, L: 5.0, W: 1.95, cab: true, cargo: 260, fuelCap: 72, burn: 24, clear: 0.28, fourx: false, desc: 'A long, low, supercharged V8 muscle sedan with a hood scoop, racing stripes and a tail light that goes all the way across. 707 horsepower and the exhaust note of a thunderstorm. Great on pavement, helpless in mud and snow.', wheel: 0.36, seats: 2, label: 'Muscle car' },
+  hellcat_wide: { name: 'Hellcat Redeye Widebody', type: 'truck', trim: 'hd', style: 'muscle', wide: true, engine: 'truck', price: 99900, color: 0x6a1a8a, two: 0x101010, mass: 2100, power: 720, top: 72, grip: 1.08, steer: 0.5, wb: 3.05, L: 5.0, W: 2.1, cab: true, cargo: 260, fuelCap: 72, burn: 28, clear: 0.28, fourx: false, desc: 'Fender flares, fat tyres and 797 horsepower. Plum purple with black stripes. The fastest thing on four wheels in the whole game. Keep it on the highway.', wheel: 0.37, seats: 2, label: 'Muscle car' },
   atv_util: { name: 'Grizzlor 570 Utility ATV', type: 'atv', style: 'util', engine: 'atv', price: 9800, color: 0x3f5a2f, mass: 380, power: 42, top: 22, grip: 1.15, steer: 0.75, wb: 1.3, L: 2.1, W: 1.2, cab: false, cargo: 140, fuelCap: 18, burn: 9, clear: 0.6, fourx: true, desc: 'Racks front and back, winch-ready, 4x4. Gets you down cutlines and pulls a moose out of the bush.', wheel: 0.32 },
   atv_sport: { name: 'Raptor-X 450 Sport ATV', type: 'atv', style: 'sport', engine: 'atv', price: 11500, color: 0xc8302a, mass: 300, power: 52, top: 27, grip: 1.0, steer: 0.78, wb: 1.25, L: 1.9, W: 1.18, cab: false, cargo: 30, fuelCap: 12, burn: 10, clear: 0.45, fourx: false, desc: 'Lightweight, fast and twitchy. Not much of a pack mule, but it\'s a blast on the oil lease roads.', wheel: 0.3 },
   sxs: { name: 'Ranger Crew 1000 Side-by-Side', type: 'sxs', engine: 'sxs', price: 26900, color: 0x5a5a3a, mass: 800, power: 82, top: 28, grip: 1.15, steer: 0.62, wb: 2.4, L: 3.4, W: 1.6, cab: false, cargo: 450, fuelCap: 42, burn: 12, clear: 0.7, fourx: true, desc: 'Roll cage, dump bed, room for gear and a quartered moose. The best hunting rig money can buy.', wheel: 0.36 },
@@ -348,7 +350,40 @@ function buildModel(def, paint) {
   const g = new THREE.Group(); const P = new THREE.MeshStandardMaterial({ color: paint, roughness: 0.38, metalness: 0.45 }); const wheels = []; const lights = []; const steer = [];
   const dark = mat(0x1a1a1a, 0.7), chrome = mat(0xb8b8b8, 0.25, 0.9), plastic = mat(0x2a2a2a, 0.8);
   let seat = new THREE.Vector3(0, 1.3, 0), lightZ = def.L / 2;
-  if (def.type === 'truck') {
+  if (def.style === 'muscle') {
+    // Hellcat: a long, low supercharged four-door muscle sedan. Hood scoop, wide stripes, a full-width red tail light, quad exhaust.
+    const L = def.L, W = def.W, r = def.wheel, wz = def.wb / 2, base = r + 0.08, front = L / 2, wide = !!def.wide, black = mat(0x0c0c0e, 0.55, 0.3), stripe = mat(def.two ?? 0xf0f0f0, 0.4, 0.3);
+    box(g, W - 0.5, 0.2, L - 0.6, dark, 0, base, 0); // floor pan
+    box(g, W, 0.46, L - 0.1, P, 0, base + 0.25, 0); // main slab
+    for (const sx of [-1, 1]) { box(g, 0.05, 0.2, L - 1.2, black, sx * (W / 2 + 0.005), base + 0.02, 0, false); box(g, 0.02, 0.05, 1.4, stripe, sx * (W / 2 + 0.01), base + 0.34, 0.2, false); } // side skirts + side stripe
+    const hoodLen = 1.75; box(g, W - 0.06, 0.1, hoodLen, P, 0, base + 0.55, front - hoodLen / 2 - 0.05).rotation.x = -0.04; // long hood
+    box(g, 0.5, 0.11, 0.85, black, 0, base + 0.64, front - 1.0, false); box(g, 0.44, 0.03, 0.7, mat(0x1a1a1c, 0.4, 0.6), 0, base + 0.7, front - 1.0, false); // hood scoop
+    for (const sx of [-1, 1]) box(g, 0.1, 0.02, 0.6, black, sx * 0.55, base + 0.61, front - 0.95, false);
+    for (const dx of [-0.12, 0.12]) box(g, 0.2, 0.006, L - 0.3, stripe, dx * 1.1 + (dx < 0 ? -0.02 : 0.02), base + 0.601, 0, false); // twin racing stripes: hood, roof, trunk
+    // nose: black lower intake, split grille, slim LED headlights
+    box(g, W - 0.15, 0.18, 0.1, black, 0, base + 0.17, front + 0.01, false); box(g, W * 0.6, 0.13, 0.06, mat(0x050506, 0.9), 0, base + 0.32, front + 0.04, false); box(g, W - 0.1, 0.07, 0.34, black, 0, base - 0.02, front - 0.06, false);
+    for (const sx of [-1, 1]) { const hl = box(g, 0.46, 0.065, 0.05, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 }), sx * (W / 2 - 0.35), base + 0.43, front + 0.02, false); lights.push(hl); box(g, 0.54, 0.1, 0.04, black, sx * (W / 2 - 0.35), base + 0.43, front + 0.0, false); box(g, 0.34, 0.035, 0.05, mat(0xff7a10, 0.3), sx * (W / 2 - 0.62), base + 0.36, front + 0.025, false); }
+    // greenhouse: fastback roof, pillars, tinted glass
+    const cz0 = 0.95, cz1 = -1.5, ry = base + 1.12, roofW = W - 0.34; box(g, roofW, 0.07, cz0 - cz1 - 0.6, P, 0, ry, (cz0 + cz1) / 2 - 0.05);
+    for (const sx of [-1, 1]) { box(g, 0.07, 0.56, 0.09, P, sx * (roofW / 2), base + 0.82, cz0 - 0.25).rotation.x = -0.5; box(g, 0.07, 0.56, 0.32, P, sx * (roofW / 2), base + 0.82, cz1 + 0.15).rotation.x = 0.45; box(g, 0.07, 0.55, 0.1, P, sx * (roofW / 2), base + 0.82, (cz0 + cz1) / 2 - 0.05); const gl = new THREE.Mesh(new THREE.PlaneGeometry(cz0 - cz1 - 0.9, 0.42), glassM); gl.position.set(sx * (W / 2 - 0.1), base + 0.82, (cz0 + cz1) / 2 - 0.05); gl.rotation.y = sx * Math.PI / 2; g.add(gl); }
+    const ws = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.4, 0.82), glassM); ws.position.set(0, base + 0.8, cz0 - 0.12); ws.rotation.x = -0.9; g.add(ws);
+    const rw = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.55, 0.7), glassM); rw.position.set(0, base + 0.78, cz1 + 0.05); rw.rotation.x = 0.95; g.add(rw);
+    box(g, W - 0.1, 0.1, 1.25, P, 0, base + 0.55, -L / 2 + 0.7).rotation.x = 0.03; // trunk deck
+    box(g, W - 0.35, 0.05, 0.4, black, 0, base + 0.72, -L / 2 + 0.1); for (const sx of [-1, 1]) box(g, 0.04, 0.12, 0.3, black, sx * (W / 2 - 0.4), base + 0.66, -L / 2 + 0.12); // ducktail spoiler
+    // the signature full-width tail light, bumper valance and quad exhaust
+    const tail = new THREE.MeshStandardMaterial({ color: 0x5a0000, emissive: 0xff1010, emissiveIntensity: 0.9 }); box(g, W - 0.2, 0.06, 0.05, tail, 0, base + 0.5, -L / 2 - 0.01, false);
+    box(g, W - 0.1, 0.2, 0.12, black, 0, base + 0.13, -L / 2 + 0.02, false); for (const sx of [-1, 1]) for (const dx of [0.2, 0.44]) cyl(g, 0.055, 0.055, 0.16, mat(0xc8c8cc, 0.2, 0.95), sx * dx * 1.2, base + 0.05, -L / 2 - 0.02, 12).rotation.x = Math.PI / 2;
+    // mirrors
+    for (const sx of [-1, 1]) { box(g, 0.05, 0.05, 0.22, P, sx * (W / 2 + 0.06), base + 0.78, cz0 - 0.2); box(g, 0.2, 0.12, 0.06, P, sx * (W / 2 + 0.16), base + 0.84, cz0 - 0.2); }
+    // interior: dash, wheel, seats
+    box(g, W - 0.35, 0.2, 0.4, mat(0x1c1b1b, 0.7), 0, base + 0.68, cz0 - 0.38); const sw = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.025, 6, 18), mat(0x111111, 0.6)); sw.position.set(-0.42, base + 0.84, cz0 - 0.68); sw.rotation.x = 1.15; g.add(sw);
+    for (const sx of [-0.45, 0.45]) { box(g, 0.55, 0.13, 0.55, mat(0x2a1a14, 0.9), sx, base + 0.42, 0.05); box(g, 0.55, 0.6, 0.12, mat(0x2a1a14, 0.9), sx, base + 0.75, -0.2).rotation.x = -0.15; box(g, 0.14, 0.2, 0.1, mat(0x2a1a14, 0.9), sx, base + 1.08, -0.2); }
+    box(g, W - 0.3, 0.13, 0.5, mat(0x2a1a14, 0.9), 0, base + 0.42, -0.85); box(g, W - 0.3, 0.55, 0.12, mat(0x2a1a14, 0.9), 0, base + 0.72, -1.15);
+    seat.set(-0.45, base + 0.95, 0.15);
+    // wheels: wide black five-spoke rims, and flares on the widebody
+    const tw = wide ? 0.38 : 0.3; for (const sz of [1, -1]) for (const sx of [-1, 1]) { wheels.push(wheel(g, r, tw, sx * (W / 2 - 0.12), r, sz * wz, 'black')); if (wide) box(g, 0.14, 0.1, 1.1, P, sx * (W / 2 + 0.06), r * 2 - 0.06, sz * wz, false).rotation.x = sz > 0 ? 0.04 : -0.04; }
+    lightZ = front;
+  } else if (def.type === 'truck') {
     const L = def.L, W = def.W, r = def.wheel, lift = def.lift ? 0.18 : 0; const base = r + (def.style === 'bigrig' || def.style === 'ram3' ? 0.17 : 0.25) + lift;
     box(g, W - 0.2, 0.25, L - 0.6, dark, 0, base, 0);
     const big = def.style === 'bigrig' || def.style === 'ram3', ram = def.style === 'ram3';
@@ -868,7 +903,7 @@ export class Vehicles {
   // --------------------------------------------- dealership UI
   dealerOpen() { const h = this.game.time.hour; return h >= 8 && h < 19; }
   specs(def) {
-    const kv = [['Type', { truck: 'Pickup truck', atv: 'ATV', sxs: 'Side-by-side', bike: 'Motorcycle', sled: 'Snowmobile', horse: 'Horse', boat: { paddle: 'Paddle craft', outboard: 'Outboard boat', inboard: 'Offshore boat' }[def.boat] }[def.type]], ['Top speed', `${Math.round(def.top * 3.6)} km/h`], ['Cargo', `${def.cargo} kg`]];
+    const kv = [['Type', def.label || { truck: 'Pickup truck', atv: 'ATV', sxs: 'Side-by-side', bike: 'Motorcycle', sled: 'Snowmobile', horse: 'Horse', boat: { paddle: 'Paddle craft', outboard: 'Outboard boat', inboard: 'Offshore boat' }[def.boat] }[def.type]], ['Top speed', `${Math.round(def.top * 3.6)} km/h`], ['Cargo', `${def.cargo} kg`]];
     if (def.fuelCap) kv.push(['Fuel tank', `${def.fuelCap} L · ~${def.burn} L/100 km`]); if (def.fourx) kv.push(['Drive', '4x4']); if (def.cab) kv.push(['Cab', 'Enclosed, heated']); if (def.type === 'horse') kv.push(['Upkeep', 'Saddle, hay/oats, grooming']);
     return kv.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
   }

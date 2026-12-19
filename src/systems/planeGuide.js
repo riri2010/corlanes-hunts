@@ -85,6 +85,10 @@ export class PlaneGuide {
   update(dt, aboard) {
     const g = this.game, p = this.plane; const near = aboard || !g.player.vehicle && g.player.pos.distanceTo(p.pos) < 60 || !g.player.vehicle && g.player.pos.distanceTo(g.airfield.spot) < 60;
     if (g.playing && !g.modal && near && g.input.hit('KeyI')) { this.open = !this.open; this.el.classList.toggle('hidden', !this.open); document.body.classList.toggle('pgOn', this.open); g.audio?.click(); this.html = ''; if (this.open && !p.sys.running && !aboard) this.seen.clear(); }
+    if (p.sys.easy) { // easy flight: no checklist, just how to get airborne
+      if (!this.open || !near) { this.el.classList.add('hidden'); p.m.ring.visible = false; if (this.open && !near) { this.open = false; document.body.classList.remove('pgOn'); } return; }
+      p.m.ring.visible = false; const h = '<h3>C-GRLY: easy flight</h3><p>The engine is already running. Nothing to set up.</p><ol><li>Hold <b>R</b> for full power. It gets going fast.</li><li>At about 50 knots, ease <b>S</b> to lift the nose.</li><li>Climb out, then <b>F</b> to ease the power back.</li><li>The wings level themselves if you let go of <b>A</b>/<b>D</b>.</li><li>To land: idle with <b>F</b>, keep the nose level, touch down on the runway and tap <b>Space</b> to brake. Then <b>E</b> to hop out.</li></ol>';
+      if (h !== this.html) { this.html = h; this.el.innerHTML = h; } return; }
     const st = near ? this.track(aboard) : null; const ring = p.m.ring; if (!this.open || !near) { ring.visible = false; if (this.open && !near) { this.open = false; document.body.classList.remove('pgOn'); this.el.classList.add('hidden'); } return; }
     // the pointer
     const id = st?.at?.(p); const node = id === 'KEY' ? g.airfield.keyHit : p.m.ctl[id] || p.m.walk[id]; const inCab = !!p.m.ctl[id]; ring.visible = !!node && !(inCab && (!aboard || g.camView)) && !(aboard && !inCab);

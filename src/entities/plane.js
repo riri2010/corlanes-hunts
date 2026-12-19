@@ -10,6 +10,7 @@ import { PlaneGuide } from '../systems/planeGuide.js';
 const KT = 1.94384, FT = 3.28084, G = 9.81, MASS = 1000, S = 16.2, CHORD = 1.49, SPAN = 11, IXX = 1285, IYY = 1825, IZZ = 2667;
 const WHEELS = [{ x: 1.27, y: -1.22, z: -0.35, k: 52000, c: 5200 }, { x: -1.27, y: -1.22, z: -0.35, k: 52000, c: 5200 }, { x: 0, y: -1.22, z: 1.3, k: 30000, c: 3200, nose: true }];
 const HARD = [[0, 0, 2.2], [5.5, 1.1, 0], [-5.5, 1.1, 0], [0, 0.15, -5], [0, 1.6, -4.8], [0, 1.1, 0], [0, -0.48, 0.4]]; // parts that must never touch the ground
+const EASY_ROLL = -0.45; // self-levelling wings (sign checked in flight)
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 export class Plane {
@@ -31,7 +32,7 @@ export class Plane {
     const s = this.sys; if (!this.game.camView) return '<div class="big">C-GRLY</div><div class="muted">read the gauges</div>';
     return `<div class="big">${Math.round(this.asi)} <small>kt</small></div><div>${Math.round(this.pos.y * FT / 10) * 10} ft · ${Math.round(s.rpm / 10) * 10} rpm</div><div class="muted">${this.vs > 0.3 ? '▲' : this.vs < -0.3 ? '▼' : '·'} ${Math.round(Math.abs(this.vs) * FT * 60 / 50) * 50} fpm · flaps ${Math.round(s.flap)}°</div>`;
   }
-  hint() { return '<kbd>Click</kbd>/<kbd>Wheel</kbd> controls · <kbd>Shift</kbd> lean in · <kbd>W</kbd><kbd>S</kbd> nose down/up · <kbd>A</kbd><kbd>D</kbd> roll · <kbd>Z</kbd><kbd>C</kbd> pedals · <kbd>R</kbd><kbd>F</kbd> throttle · <kbd>T</kbd><kbd>G</kbd> trim · <kbd>Space</kbd> brakes · <kbd>V</kbd> view · <kbd>E</kbd> get out'; }
+  hint() { return '<kbd>R</kbd> more power · <kbd>F</kbd> less · <kbd>S</kbd> nose up · <kbd>W</kbd> nose down · <kbd>A</kbd><kbd>D</kbd> bank · <kbd>Z</kbd><kbd>C</kbd> rudder / steer · <kbd>Space</kbd> brakes · <kbd>V</kbd> view · <kbd>E</kbd> get out'; }
 
   // ------------------------------------------------------------------ outside: the walk-around
   walkabout() {
@@ -64,10 +65,11 @@ export class Plane {
   unpark() { for (const c of this.cols) this.game.physics.remove(c); this.cols = []; }
 
   // ------------------------------------------------------------------ getting in and out
-  board() { const g = this.game, p = g.player; if (p.vehicle) return; this.unpark(); p.vehicle = this; p.stand = null; this.look.yaw = 0; this.look.pitch = -0.2; this.enterT = performance.now(); g.audio?.door(false); if (g.fishing?.out) g.fishing.putAway(); this.refresh(); }
+  board() { const g = this.game, p = g.player; if (p.vehicle) return; this.unpark(); this.sys.aboard = true; this.sys.easyStart(); p.vehicle = this; p.stand = null; this.look.yaw = 0; this.look.pitch = -0.2; this.enterT = performance.now(); g.audio?.door(false); if (g.fishing?.out) g.fishing.putAway(); this.refresh(); }
   leave(force) {
     const g = this.game, p = g.player, s = this.sys;
-    if (!force) { if (this.airborne) { g.ui.note('That first step is a long one.', 'bad'); return; } if (this.vel.length() > 1) { g.ui.note('Still rolling.', 'bad'); return; } if (s.running) { g.ui.note('The propeller is still turning. Not a chance.', 'bad'); return; } }
+    if (!force) { if (this.airborne) { g.ui.note('That first step is a long one.', 'bad'); return; } if (this.vel.length() > 1) { g.ui.note('Still rolling.', 'bad'); return; } if (s.running) { s.stop('left'); s.park = true; } }
+    s.aboard = false;
     const air = this.airborne; s.belt = false; if (s.key === 4) s.key = 3; p.vehicle = null; this.horn(false); g.camera.fov = 70; g.camera.updateProjectionMatrix();
     const sx = this.pos.x + Math.cos(this.yaw) * 1.7 + Math.sin(this.yaw) * 0.3, sz = this.pos.z - Math.sin(this.yaw) * 1.7 + Math.cos(this.yaw) * 0.3; p.teleport(sx, sz, this.yaw + Math.PI + this.look.yaw); p.pitch = 0; g.vehicles.head.intensity = 0; this.setHover(null);
     if (air || s.running && force) { s.stop('left'); this.goHome(); } else { this.place(this.pos.x, this.pos.z, this.yaw); this.park(); g.audio?.door(true); }
@@ -138,7 +140,7 @@ export class Plane {
   // called every frame for the parked or flying airplane (Vehicles.update passes control here when you are aboard)
   update(dt, aboard) {
     const g = this.game, s = this.sys, d = this.pos.distanceTo(g.camera.position); this.model.visible = aboard || d < 900; this.m.cabin.visible = d < 45; if (g.paused || dt <= 0) return;
-    if (aboard && !g.modal) this.inputs(dt);
+    s.aboard = aboard; if (aboard && !g.modal) this.inputs(dt);
     if (aboard || s.running || s.rpm > 0 || s.bat) { const W = g.weather, damp01 = clamp((W.cur?.rain || 0) * 0.6 + (W.cur?.cloud ?? 0.3) * 0.5 + (W.cur?.fog || 0), 0, 1); if (!g.modal) { s.step(dt, { temp: W.tempAt(this.pos.y), damp: damp01, speed: Math.max(0, this.ias), alt: this.pos.y }); if (aboard) this.fly(dt); } }
     this.sync(dt); this.sounds(dt); if (aboard) { if (this.sys) g.camView = g.camMode || 0; this.camera(dt); this.follow(); this.point(); }
     this.guide.update(dt, aboard);
@@ -147,7 +149,7 @@ export class Plane {
     const inp = this.game.input, s = this.sys; const ax = (a, b) => (inp.down(a) ? 1 : 0) - (inp.down(b) ? 1 : 0);
     const e = ax('KeyS', 'KeyW'), a = ax('KeyD', 'KeyA'), r = ax('KeyC', 'KeyZ'); const free = s.lock ? 0 : 1; const stiff = clamp(38 / Math.max(this.ias, 30), 0.35, 1); // air loads stiffen the yoke
     this.ctl.e = damp(this.ctl.e, e * free * stiff, e ? 2.6 : 5, dt); this.ctl.a = damp(this.ctl.a, a * free * stiff, a ? 4 : 7, dt); this.ctl.r = damp(this.ctl.r, r, 5, dt);
-    const t = ax('KeyR', 'KeyF'); if (t) s.thr = clamp(s.thr + t * dt * 0.45, 0, 1); const tr = ax('KeyG', 'KeyT'); if (tr) s.trim = clamp(s.trim + tr * dt * 0.22, -1, 1);
+    const t = ax('KeyR', 'KeyF'); if (t) s.thr = clamp(s.thr + t * dt * 1.6, 0, 1); const tr = ax('KeyG', 'KeyT'); if (tr) s.trim = clamp(s.trim + tr * dt * 0.22, -1, 1);
     this.brake = inp.down('Space') ? 1 : 0;
     if (inp.hit('KeyE') && performance.now() - (this.enterT || 0) > 400) { this.leave(); return; }
     if (this.hover && !this.game.camView) { if (inp.click(0)) this.click(this.hover, 1); if (inp.click(2)) this.click(this.hover, -1); if (inp.mouse.wheel) this.wheel(this.hover, inp.mouse.wheel); }
@@ -177,17 +179,18 @@ export class Plane {
     const s = this.sys, q = this.q, v = this.vel, w = this.w; const qi = q.clone().invert(), va = this._a.copy(v).sub(this.windNow).applyQuaternion(qi); const u = va.z, up = va.y, right = -va.x, Vt = Math.max(va.length(), 0.01); this.ias = Math.max(0, u);
     const alpha = u > 1 ? Math.atan2(-up, u) : 0, beta = u > 1 ? Math.atan2(right, u) : 0; this.alpha = alpha; const rho = 1.225 * (1 - 0.00009 * this.pos.y), qb = 0.5 * rho * Vt * Vt, fl = s.flap / 10; const F = V(), M = { p: 0, q: 0, r: 0 };
     // thrust
-    const zero = 98 * s.rpm / 2500, T = s.rpm > 60 ? 2900 * (s.rpm / 2400) ** 2 * clamp(1 - u / Math.max(zero, 1), -0.25, 1) : -qb * 0.35 * (u > 3 ? 1 : 0); F.z += T; const wash = Math.max(0, T) / 2.8 * 0.35;
+    const zero = 88 * s.rpm / 2500, T = s.rpm > 60 ? 7500 * (s.rpm / 2400) ** 2 * clamp(1 - u / Math.max(zero, 1), -0.25, 1) : -qb * 0.35 * (u > 3 ? 1 : 0); F.z += T; const wash = Math.max(0, T) / 2.8 * 0.35;
     if (Vt > 1.5) {
       const as = 0.27 - fl * 0.012, cl0 = 0.32 + fl * 0.2; let CL = cl0 + 4.7 * alpha; const top = cl0 + 4.7 * as; if (alpha > as) CL = Math.max(0.75, top - (alpha - as) * 5.5); else if (alpha < -0.22) CL = Math.min(-0.3, cl0 - 4.7 * 0.22);
-      const stall = clamp((alpha - as) * 8, 0, 1); const ge = clamp(0.45 + this.agl / 11, 0.45, 1); const CD = 0.031 + 0.054 * CL * CL * ge + fl * 0.016 + beta * beta * 0.4 + stall * 0.18 + (alpha < -0.22 ? 0.1 : 0);
+      const stall = clamp((alpha - as) * 8, 0, 1) * 0.3; const ge = clamp(0.45 + this.agl / 11, 0.45, 1); const CD = 0.031 + 0.054 * CL * CL * ge + fl * 0.016 + beta * beta * 0.4 + stall * 0.18 + (alpha < -0.22 ? 0.1 : 0);
       const L = CL * qb * S, D = CD * qb * S, ca = Math.cos(alpha), sa = Math.sin(alpha); F.y += L * ca + D * sa; F.z += L * sa - D * ca; F.x += 0.5 * beta * qb * S; // side force pushes back against a slip
       this.stallWarn = alpha > as - 0.07 && u > 14 && !this.onGround; this.stalled = stall > 0.3;
       const vd = Math.max(Vt, 12), P = w.z, Q = -w.x, Rr = -w.y, qS = qb * S, qT = (qb + wash) * S; const el = this.ctl.e * 0.36 + s.trim * 0.13, ai = this.ctl.a * 0.34, ru = this.ctl.r * 0.28 + (this.onGround ? 0 : this.ctl.a * 0.1);
-      M.q = qS * CHORD * (0.028 - 0.9 * alpha - fl * 0.012 - stall * 0.25) + qT * CHORD * 1.25 * el - qT * CHORD * 12.4 * Q * CHORD / (2 * vd);
+      M.q = qS * CHORD * (0.028 - 1.15 * alpha - fl * 0.012 - stall * 0.25) + qT * CHORD * 1.25 * el - qT * CHORD * 12.4 * Q * CHORD / (2 * vd);
       M.p = qS * SPAN * (0.17 * ai * (1 - stall * 0.6) - 0.08 * beta - 0.47 * P * SPAN / (2 * vd) + 0.1 * Rr * SPAN / (2 * vd)) + (stall > 0.1 ? Math.sin(performance.now() * 0.0021) * stall * qS * 0.35 : 0);
-      M.r = qS * SPAN * (0.062 * beta - 0.1 * Rr * SPAN / (2 * vd)) + qT * SPAN * 0.062 * ru - Math.max(0, T) * 0.07;
-    } else { this.stallWarn = false; M.r -= T * 0.07; }
+      if (this.sys.easy && !this.onGround) { const lv = this.roll * (1 - Math.min(1, Math.abs(this.ctl.a) * 3)); M.p += EASY_ROLL * qS * SPAN * lv; if (this.agl < 4) M.q -= 6 * qS * CHORD * Math.max(0, this.nose - 0.2); } // no tail strikes on take-off
+      M.r = qS * SPAN * (0.062 * beta - 0.1 * Rr * SPAN / (2 * vd)) + qT * SPAN * 0.062 * ru - Math.max(0, T) * 0.015;
+    } else { this.stallWarn = false; M.r -= T * 0.015; }
     // wheels
     let touching = 0; const Fw = F.applyQuaternion(q); Fw.y -= MASS * G; const tq = V(); const fwd = V(0, 0, 1).applyQuaternion(q); fwd.y = 0; fwd.normalize();
     const strip = this.game.terrain.onStrip(this.pos.x, this.pos.z, 0), roll = strip ? 0.022 : 0.07, wet = this.game.terrain.groundSnow > 0.3 ? 0.4 : 1; const wW = V(w.x, w.y, w.z).applyQuaternion(q);
@@ -208,7 +211,7 @@ export class Plane {
     return true;
   }
   obstacles() { // anything that isn't a wheel touching something
-    const g = this.game, sp = this.vel.length(); if (this.agl < 8) for (const p of HARD) { const r = this._b.set(...p).applyQuaternion(this.q).add(this.pos), gy = this.ground(r.x, r.z); if (r.y < gy) { if (sp > 4) { this.crash('ground', sp); return; } this.pos.y += Math.min(0.1, gy - r.y); if (this.vel.y < 0) this.vel.y = 0; } }
+    const g = this.game, sp = this.vel.length(); if (this.agl < 8) for (const p of HARD) { const r = this._b.set(...p).applyQuaternion(this.q).add(this.pos), gy = this.ground(r.x, r.z); if (r.y < gy) { if (sp > 4 && !(this.sys.easy && this.agl < 2.5 && this.nose < 0.6)) { this.crash('ground', sp); return; } this.pos.y += Math.min(0.1, gy - r.y); if (this.vel.y < 0) this.vel.y = 0; } }
     if (g.terrain.rawDepth(this.pos.x, this.pos.z) > 0.6 && this.agl < 0.3 && !g.terrain.bridgeAt(this.pos.x, this.pos.z)) { this.crash('water', sp); return; }
     if (this.agl > 24 || sp < 0.3) return; const buf = [];
     for (const x of [0, 3, -3, 5.4, -5.4]) {

@@ -23,6 +23,16 @@ export class PlaneSystems {
     Object.assign(this, coldAndDark(), state || {}); this.cb = { ...coldAndDark().cb, ...(state?.cb || {}) };
     Object.assign(this, { running: false, rpm: 0, prime: 0, flooded: false, line: 0, catchT: 0, starterHeat: 0, starterHot: false, cranking: false, oilP: 0, oilT: null, cht: 0, ice: 0, runT: 0, starveT: 0, coughT: 0, idleT: 0, amps: 0, volts: 0, power: 0, rough: 0, needCatch: 1.6 });
   }
+  // EASY FLIGHT: no walk-around, no start-up procedure, no engine troubles. Climb in and the engine is already running;
+  // everything that could stop it (water in the fuel, ice, a popped breaker, a flat battery) is quietly kept fine.
+  get easy() { return true; }
+  easeUp() {
+    Object.assign(this, { chocks: false, tieL: false, tieR: false, tieT: false, pitotCover: false, plugs: false, sumpL: 0, sumpR: 0, sumpN: 0, oilSeen: true, hasKey: true, keyIn: true, key: 3, lock: false, belt: true, sel: 2, mix: 1, carbHeat: false, primer: 'locked', bat: true, alt: true, avionics: true, charge: 1, ice: 0, flooded: false, starterHot: false, starterHeat: 0, line: 1, health: Math.max(this.health, 70) });
+    for (const k in this.cb) this.cb[k] = true; this.fuelL = Math.max(this.fuelL, 12); this.fuelR = Math.max(this.fuelR, 12);
+    if (this.oilT < 75) this.oilT = 75; if (this.cht > 190) this.cht = 190;
+    if (!this.running) { this.fire(); this.rpm = Math.max(this.rpm, 750); this.oilP = 60; this.oilT = 75; }
+  }
+  easyStart() { this.easeUp(); Object.assign(this, { park: false, thr: 0.12, trim: 0, flapSel: 1, flap: 10 }); }
   get water() { return this.sumpL + this.sumpR + this.sumpN; }
   get powered() { return this.bat && this.cb.bat && this.charge > 0.02 || this.altOnline; }
   get altOnline() { return this.alt && this.cb.alt && this.bat && this.running && this.rpm > 850; }
@@ -39,6 +49,7 @@ export class PlaneSystems {
 
   step(dt, env) { // env {temp, damp 0..1, speed m/s, alt m}
     if (this.oilT === null) { this.oilT = env.temp; this.cht = env.temp; }
+    if (this.easy && this.aboard) this.easeUp();
     const spark = this.keyIn && this.key > 0;
     // --- fuel line from the tanks to the carburettor bowl
     const feed = this.tankOk(); this.line = clamp(this.line + (feed ? dt / 2.5 : this.running ? -dt / 20 * (0.5 + this.rpm / 2000) : 0), 0, 1);
