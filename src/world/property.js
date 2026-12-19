@@ -274,7 +274,8 @@ export class Property {
       const owned = this.upgrades.has(k);
       return `<div class="row ${owned ? '' : ''}" data-k="${k}"><div><b>${esc(u.name)}</b><small>${esc(u.desc)}</small></div><div>${owned ? '<span class="tag on">Built</span>' : `<button data-buy="${k}">${fmtMoney(u.price)}</button>`}</div></div>`;
     }).join('');
-    g.ui.panel(`<div class="pbox"><div class="phead"><h2>${shop ? 'Fireweed Building Supply' : 'Property projects'}</h2><span class="muted">Wes Lindqvist, contractor · Balance ${fmtMoney(g.economy.money)}</span></div><div class="pbody"><p class="muted">${shop ? 'Pick a project and my crew builds it at your property right away. You can look it over when you get home.' : 'Upgrades are finished by the next morning (they appear right away).'}</p><div class="list">${rows}</div></div><div class="pfoot"><button data-close>Close</button></div></div>`, (el) => {
+    g.ui.panel(`<div class="pbox"><div class="phead"><h2>${shop ? 'Fireweed Building Supply' : 'Property projects'}</h2><span class="muted">Wes Lindqvist, contractor · Balance ${fmtMoney(g.economy.money)}</span></div><div class="pbody"><p class="muted">${shop ? 'Pick a project and my crew builds it at your property right away. You can look it over when you get home.' : 'Upgrades are finished by the next morning (they appear right away).'}</p><div class="list">${rows}</div></div><div class="pfoot">${shop ? '<button data-biz class="primary" style="margin-right:auto">🏪 Buy a business</button>' : ''}<button data-close>Close</button></div></div>`, (el) => {
+      const bz = el.querySelector('[data-biz]'); if (bz) bz.onclick = () => g.business.openBrokerage(() => this.openBoard(from));
       el.querySelectorAll('[data-buy]').forEach((btn) => btn.onclick = () => {
         const k = btn.dataset.buy; const u = UPGRADES[k];
         if (!g.economy.spend(u.price, u.name)) return;

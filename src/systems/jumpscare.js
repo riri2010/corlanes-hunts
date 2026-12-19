@@ -13,6 +13,9 @@ export class Jumpscare {
     el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:60;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 25%,rgba(160,0,0,.75) 70%,rgba(30,0,0,.95) 100%);mix-blend-mode:normal';
     document.body.appendChild(el); this.canvas = document.getElementById('c');
   }
+  // screen-only scare for monsters that are already on top of you (the sea monster's bite)
+  fx(len = 1.0) { this.fxT = len; this.fxLen = len; this.g.audio?.animal('roar', null, 1.8); this.g.audio?.tone?.({ f0: 700, f1: 2200, dur: 0.7, type: 'sawtooth', gain: 0.25, filter: ['bandpass', 1600, 1.5] }); this.g.audio?.tone?.({ f0: 60, f1: 40, dur: 0.6, type: 'square', gain: 0.3, filter: ['lowpass', 300] }); }
+  patchFx(id, method) { const m = this.g[id]; if (!m || m['_fx' + method]) return; m['_fx' + method] = true; const orig = m[method].bind(m); m[method] = (...a) => { this.fx(1.0); return orig(...a); }; }
   patch(id) { const m = this.g[id]; if (!m || !m.caught || m._scarePatched) return; m._scarePatched = true; const orig = m.caught.bind(m); m.caught = () => { if (this.busy) return; this.play(id, m, orig); }; }
   play(id, ent, done) {
     const g = this.g, cam = g.camera; this.busy = true; this.t = 0; this.id = id; this.done = done; this.ent = ent; this.shown = ent.model?.visible;
@@ -28,7 +31,7 @@ export class Jumpscare {
   }
   near() { return this.id === 'cocainebear' ? 0.5 : Math.max(1.4, (this.H || 2) * 0.62); }
   update(dt) {
-    if (!this.busy) return; this.t += Math.min(dt, 0.1) || 0.016; const t = this.t, g = this.g;
+    if (!this.busy) { if (this.fxT > 0) { this.fxT -= Math.min(dt, 0.1); const k = Math.max(0, this.fxT / this.fxLen), j = 18 * k; this.el.style.opacity = String(Math.min(1, 0.25 + k * 0.9)); if (this.canvas) this.canvas.style.transform = `translate(${(Math.random() - 0.5) * j}px,${(Math.random() - 0.5) * j}px) scale(${1 + k * 0.12})`; if (this.fxT <= 0) { this.el.style.opacity = '0'; if (this.canvas) this.canvas.style.transform = ''; } } return; } this.t += Math.min(dt, 0.1) || 0.016; const t = this.t, g = this.g;
     const stare = 0.55, lunge = 0.35, total = stare + lunge + 0.3; let dist, shake, flash, zoom = 1;
     if (t < stare) { const k = t / stare; dist = 5.5 - 2.2 * k; shake = 0.015 + k * 0.02; flash = 0.15 + k * 0.2; zoom = 1 + k * 0.02; }
     else if (t < stare + lunge) { if (!this.lunged) { this.lunged = true; g.audio?.animal(KIND[this.id] || 'roar', null, 2); g.audio?.tone?.({ f0: 700, f1: 2200, dur: 0.7, type: 'sawtooth', gain: 0.28, filter: ['bandpass', 1600, 1.5] }); g.audio?.tone?.({ f0: 60, f1: 40, dur: 0.6, type: 'square', gain: 0.3, filter: ['lowpass', 300] }); } const k = (t - stare) / lunge, e = k * k * k; dist = 3.6 - (3.6 - this.near()) * e; shake = 0.05 + 0.1 * e; flash = 0.5 + 0.5 * Math.sin(t * 60) * 0.3 + e * 0.3; zoom = 1.04 + e * 0.14; }

@@ -66,6 +66,18 @@ export class Business {
       q('[data-sell]', () => { const refund = Math.round(C.price * 0.55 + (o.spent || 0) * 0.4) + Math.floor(o.cash || 0); g.economy.earn(refund, 'Sold franchise'); delete S.own[key]; this.lamp(key); g.audio?.cash(); g.ui.note(`Sold ${C.name} in ${s.town} for ${fmtMoney(refund)}.`, 'info'); this.open(key); });
     });
   }
+  // the business desk at Fireweed Building Supply: buy any franchise in any town from here
+  openBrokerage(back) {
+    const g = this.game, S = this.S; const rows = OUTLETS.filter((x) => this.site(x.key)).map((x) => {
+      const C = CHAINS[x.chain], o = this.own(x.key), bn = (this.count(x.chain) + (o ? 0 : 1)) >= 3 ? 30 : (this.count(x.chain) + (o ? 0 : 1)) === 2 ? 15 : 0;
+      return `<div class="row"><div><b>${C.icon} ${esc(C.name)}</b><small>${esc(x.town)} · about ${fmtMoney(Math.round(C.income * (1 + bn / 100)))}/day</small></div>${o ? `<span class="tag on">Owned · lvl ${o.lvl}</span>` : `<button data-bz="${x.key}" ${g.economy.money >= C.price ? '' : 'class="muted"'}>Buy ${fmtMoney(C.price)}</button>`}</div>`;
+    }).join('');
+    g.ui.panel(`<div class="pbox" style="width:min(640px,95vw)"><div class="phead"><h2>🏪 Business desk</h2><span class="muted">Wes · ${esc(g.economy.label())} · Balance ${fmtMoney(g.economy.money)}</span></div><div class="pbody"><p class="muted" style="margin:0 0 8px">Buy a franchise in any town from right here. Own two of one chain for +15% income, three for +30%. ${esc(this.summary())}.</p><div style="margin-bottom:8px"><button data-all>Collect from every outlet</button></div><div class="list">${rows || '<p class="muted">No outlets for sale yet.</p>'}</div></div><div class="pfoot"><button data-back>Back</button><button data-close>Close</button></div></div>`, (el) => {
+      el.querySelectorAll('[data-bz]').forEach((b) => b.onclick = () => { const key = b.dataset.bz, s = this.site(key), C = CHAINS[s.chain]; if (!g.economy.spend(C.price, 'Franchise: ' + C.name)) return; S.own[key] = { lvl: 1, cash: 0, total: 0, spent: 0, since: g.time.total }; S.last = g.time.total; this.lamp(key); g.audio?.cash(); g.ui.note(`You now own ${C.name} in ${s.town}!`, 'good'); this.openBrokerage(back); });
+      el.querySelector('[data-all]').onclick = () => { let t = 0; for (const k in S.own) { const so = S.own[k], c = Math.floor(so.cash || 0); so.cash -= c; so.total = (so.total || 0) + c; t += c; } if (t < 1) { g.ui.note('Nothing to collect yet.', 'info'); return; } S.earned += t; g.economy.earn(t, 'Franchise takings'); g.audio?.cash(); g.ui.note(`Collected ${fmtMoney(t)} from all your outlets.`, 'good'); this.openBrokerage(back); };
+      el.querySelector('[data-back]').onclick = () => back?.();
+    });
+  }
   // a short line for the pause menu / notes
   summary() { const n = Object.keys(this.S.own).length; return n ? `${n} outlet${n > 1 ? 's' : ''} · ${fmtMoney(this.total())}/day` : 'No franchises yet'; }
 }
