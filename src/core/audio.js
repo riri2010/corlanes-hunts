@@ -197,7 +197,7 @@ export class AudioEngine {
     o1.connect(g1); o2.connect(g2); nz.connect(gn); g1.connect(shaper); g2.connect(shaper); gn.connect(lp); shaper.connect(lp);
     const out = ctx.createGain(); out.gain.value = 0; lp.connect(out); out.connect(this.sfx);
     o1.start(); o2.start(); nz.start();
-    const prof = { truck: [28, 0.5, 0.18], diesel: [22, 0.4, 0.22], oldDiesel: [19, 0.45, 0.26], atv: [45, 1.1, 0.13], bike: [55, 1.3, 0.12], sled: [50, 1.2, 0.13], sxs: [38, 0.9, 0.15], outboard: [66, 1.5, 0.16], inboard: [34, 0.75, 0.2], plane: [30, 0.8, 0.24] }[kind] || [30, 0.6, 0.16];
+    const prof = { truck: [28, 0.5, 0.18], diesel: [22, 0.4, 0.22], oldDiesel: [19, 0.45, 0.26], atv: [45, 1.1, 0.13], bike: [55, 1.3, 0.12], sled: [50, 1.2, 0.13], sxs: [38, 0.9, 0.15], outboard: [66, 1.5, 0.16], inboard: [34, 0.75, 0.2], plane: [30, 0.8, 0.24], hellcat: [24, 1.7, 0.6] }[kind] || [30, 0.6, 0.16];
     // old mechanical-injection inline-six: amplitude-modulated "clatter" + turbo spool whistle
     let clat = null, turbo = null, tg = null, cg = null;
     if (kind === 'oldDiesel') {
@@ -207,20 +207,27 @@ export class AudioEngine {
       tick.connect(hp); hp.connect(cg); cg.connect(out); tick.start(); clat.start(); clat._tick = tick;
       turbo = ctx.createOscillator(); turbo.type = 'sine'; tg = ctx.createGain(); tg.gain.value = 0; turbo.connect(tg); tg.connect(out); turbo.start();
     }
+    // supercharged V8 (Hellcat): loud, deep, with an overdriven blower whine on top
+    let whine = null, wg = null, rumble = null;
+    if (kind === 'hellcat') {
+      whine = ctx.createOscillator(); whine.type = 'sawtooth'; wg = ctx.createGain(); wg.gain.value = 0; const wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 3200; wf.Q.value = 2; whine.connect(wf); wf.connect(wg); wg.connect(out); whine.start();
+      rumble = ctx.createOscillator(); rumble.type = 'square'; const rg = ctx.createGain(); rg.gain.value = 0.35; rumble.connect(rg); rg.connect(shaper); rumble.start();
+    }
     return { o1, o2, lp, out, prof, kind, set: (rpm, throttle, on) => {
       const t = ctx.currentTime; const f = prof[0] * (0.6 + rpm * 2.2);
       o1.frequency.setTargetAtTime(f, t, 0.05); o2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
       lp.frequency.setTargetAtTime(300 + throttle * 1400 * prof[1] + rpm * 700, t, 0.05);
       out.gain.setTargetAtTime(on ? prof[2] * (0.6 + throttle * 0.6) : 0, t, 0.08);
+      if (whine) { whine.frequency.setTargetAtTime(1500 + rpm * 3800 + throttle * 1200, t, 0.12); wg.gain.setTargetAtTime(on ? 0.03 + rpm * throttle * 0.28 : 0, t, 0.15); rumble.frequency.setTargetAtTime(f * 0.25, t, 0.05); }
       if (clat) {
         clat.frequency.setTargetAtTime(f * 3, t, 0.05); // six cylinders firing per two revs
         cg.gain.setTargetAtTime(0.9 - rpm * 0.4, t, 0.1);
         turbo.frequency.setTargetAtTime(1400 + rpm * 2600 + throttle * 900, t, 0.25); // spool lags behind the pedal
         tg.gain.setTargetAtTime(0.008 + rpm * throttle * 0.05, t, 0.3);
       }
-    }, stop: () => { const t = ctx.currentTime; out.gain.setTargetAtTime(0, t, 0.1); setTimeout(() => { try { o1.stop(); o2.stop(); nz.stop(); if (clat) { clat.stop(); clat._tick.stop(); turbo.stop(); } } catch (e) {} }, 600); } };
+    }, stop: () => { const t = ctx.currentTime; out.gain.setTargetAtTime(0, t, 0.1); setTimeout(() => { try { o1.stop(); o2.stop(); nz.stop(); if (clat) { clat.stop(); clat._tick.stop(); turbo.stop(); } if (whine) { whine.stop(); rumble.stop(); } } catch (e) {} }, 600); } };
   }
-  startEngine(kind) { if (!this.ok()) return; const d = 0.9; for (let i = 0; i < 6; i++) this.burst({ t: i * 0.11, dur: 0.1, f: 400, q: 1, gain: 0.25, buf: this.brown }); this.tone({ f0: 60, f1: 120, dur: d, type: 'sawtooth', gain: 0.08, filter: ['lowpass', 500] }); }
+  startEngine(kind) { if (!this.ok()) return; if (kind === 'hellcat') { for (let i = 0; i < 10; i++) this.burst({ t: i * 0.09, dur: 0.12, f: 260, q: 1, gain: 0.55, buf: this.brown }); this.tone({ f0: 50, f1: 190, dur: 1.4, type: 'sawtooth', gain: 0.3, filter: ['lowpass', 900] }); this.tone({ f0: 90, f1: 380, dur: 1.2, type: 'square', gain: 0.1, filter: ['lowpass', 1400] }); return; } const d = 0.9; for (let i = 0; i < 6; i++) this.burst({ t: i * 0.11, dur: 0.1, f: 400, q: 1, gain: 0.25, buf: this.brown }); this.tone({ f0: 60, f1: 120, dur: d, type: 'sawtooth', gain: 0.08, filter: ['lowpass', 500] }); }
 
   // ---------- per-frame ambience
   update(dt) {
