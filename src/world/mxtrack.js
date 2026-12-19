@@ -31,6 +31,7 @@ export function buildMxTrack(game, parent) {
 
   // ---- earthworks: a profile h(u) laid along a straight heading. Mesh is smooth, physics is a run of thin steps.
   // (lx, lz) local start, yaw = heading (vehicle convention: forward = (sin yaw, cos yaw)), len, width, fn(u) -> height
+  game.mx = { x: P.x, z: P.z, start: new THREE.Vector3(P.x - 55, Y, P.z + 20), startYaw: Math.PI };
   const STEP = 0.4;
   function earth(lx, lz, yaw, len, width, fn, mat = dirtL) {
     const g = new THREE.Group(); g.position.set(lx, Y, lz); g.rotation.y = yaw; root.add(g);
@@ -62,6 +63,29 @@ export function buildMxTrack(game, parent) {
   const tz = 38;
   earth(27, tz, -SIDE, 18, 7.2, (u) => (u < 4 ? u / 4 * 1.2 : u < 10 ? 1.2 : Math.max(0, (18 - u) / 8 * 1.2)));
   earth(-4, tz, -SIDE, 22, 7.2, (u) => (u < 7 ? u / 7 * 1.6 : u < 14 ? 1.6 : Math.max(0, (22 - u) / 8 * 1.6)));
+
+  // left straight (heading -z): a kicker before the start gate side, and a roller pair on the bottom-left exit
+  earth(-55, -1, Math.PI, 16, 7.2, (u) => (u < 9 ? u / 9 * 1.5 : Math.max(0, (16 - u) / 4 * 1.5)), dirtD);
+  earth(36, bz, SIDE, 9, 7.2, (u) => 0.7 * Math.max(0, Math.sin(u / 9 * Math.PI)), dirtD);
+  // right straight exit (heading +z): a small kicker after the whoops
+  earth(58, 12, 0, 12, 6.8, (u) => (u < 6 ? u / 6 * 1.3 : Math.max(0, (12 - u) / 3 * 1.3)), dirtD);
+  // BIG AIR: a wide mega-jump in the infield for cars (heading +x): 3 m launch ramp, 16 m gap, long landing slope
+  earth(-34, 0, SIDE, 14, 10, (u) => u / 14 * 3.0 + (u > 13 ? 0 : 0), new THREE.MeshStandardMaterial({ color: 0xb8854f }));
+  earth(-9, 0, SIDE, 18, 10, (u) => (u < 5 ? u / 5 * 2.4 : Math.max(0, 2.4 * (1 - (u - 5) / 13))), new THREE.MeshStandardMaterial({ color: 0xb8854f }));
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#c8302a'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#fff'; x.font = '800 80px Impact, sans-serif'; x.textAlign = 'center'; x.fillText('BIG AIR', 256, 98);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; for (const [sx, sz] of [[-35, -7], [-35, 7]]) add(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 6), plain(0x333333), sx, Y + 1.6, sz, { cast: false });
+    add(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), -35, Y + 3.1, -7, { cast: false, ry: Math.PI / 2 }); }
+
+  // ---- car park: a big gravel lot south of the track with painted bays
+  { const gx = 25, gz = 66, w = 70, d = 22;
+    add(new THREE.BoxGeometry(w, 0.1, d), new THREE.MeshStandardMaterial({ color: 0x8c8478, roughness: 1 }), gx, Y + 0.03, gz, { cast: false });
+    for (let r = 0; r < 2; r++) for (let i = 0; i <= 12; i++) add(new THREE.BoxGeometry(0.12, 0.02, 5.2), white, gx - 33 + i * 5.5, Y + 0.09, gz + (r ? 4.4 : -4.4), { cast: false });
+    add(new THREE.BoxGeometry(w - 2, 0.02, 0.12), white, gx, Y + 0.09, gz - 7, { cast: false });
+    for (const lx of [-5, 25, 55]) { add(new THREE.CylinderGeometry(0.1, 0.12, 6, 8), plain(0x444444, 0.5, 0.5), lx, Y + 3, gz + 10, { cast: false }); add(new THREE.BoxGeometry(1.2, 0.15, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff2c0 }), lx, Y + 6.05, gz + 10, { cast: false }); }
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#15181b'; x.fillRect(0, 0, 512, 160); x.fillStyle = '#ff8a2a'; x.font = '800 78px Impact, sans-serif'; x.textAlign = 'center'; x.fillText('CAR PARK', 256, 92); x.fillStyle = '#fff'; x.font = '700 34px sans-serif'; x.fillText('PITS · TRAILERS · TRUCKS', 256, 140);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; add(new THREE.PlaneGeometry(4.4, 1.4), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), gx, Y + 4.5, gz + 10, { cast: false });
+    add(new THREE.CylinderGeometry(0.08, 0.08, 4.2, 6), plain(0x444444, 0.5, 0.5), gx, Y + 2.1, gz + 10, { cast: false }); }
+  game.mx.parking = new THREE.Vector3(P.x + 25, Y, P.z + 66);
 
   // ---- berms: banked dirt walls on the outside of the corners (visual)
   for (let i = 0; i < N; i += 3) {
@@ -96,5 +120,4 @@ export function buildMxTrack(game, parent) {
   // a few tyre stacks by the pit corner
   for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) add(new THREE.CylinderGeometry(0.42, 0.42, 0.28, 12), black, -30 + i * 0.9, Y + 0.14 + j * 0.28, 50, { cast: false });
 
-  game.mx = { x: P.x, z: P.z, start: new THREE.Vector3(P.x - 55, Y, P.z + 20), startYaw: Math.PI };
 }

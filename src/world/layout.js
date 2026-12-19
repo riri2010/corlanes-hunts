@@ -58,7 +58,7 @@ export const PADS = [
   { name: 'Prairie Windmill', x: 1262, z: -42, r: 30, blend: 34 },
   { name: 'Whistle Stop', x: 1290, z: 130, r: 62, blend: 50 },
   { name: "Bunker's Rest", x: -1221, z: 150, r: 62, blend: 50 },
-  { name: 'Dirt Ridge MX Track', x: 505, z: 365, r: 82, blend: 45 },
+  { name: 'Dirt Ridge MX Track', x: 505, z: 365, r: 100, blend: 45 },
   // late pads are levelled after the lake and ocean are carved: fixed height h
   { name: 'Driftwood Bay town', x: 1120, z: 1024, r: 56, blend: 40, late: true, h: 3.4 },
   { name: 'Loon Lake Marina', x: -508, z: 78, r: 26, blend: 32, late: true, h: 5.5 },
