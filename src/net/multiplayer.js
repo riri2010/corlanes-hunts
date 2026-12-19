@@ -55,7 +55,7 @@ class Remote {
     }
     for (const [key, o] of this.parked) if (!seen.has(key)) { this.mp.game.scene.remove(o.g); this.parked.delete(key); }
   }
-  seatKind() { const k = this.vkey ? this.vkey.split(':')[0] : null; const d = k && VEHICLES[k]; return d && (d.cab || d.type === 'sxs' || d.type === 'atv') ? d : null; }
+  seatKind() { const k = this.vkey ? this.vkey.split(':')[0] : null; const d = k && VEHICLES[k]; return d && (d.cab || d.type === 'sxs' || d.type === 'atv' || (d.type === 'truck' && d.seats >= 2)) ? d : null; }
   update(dt, cam) {
     if (this.parked) for (const o of this.parked.values()) o.g.visible = o.g.position.distanceTo(cam.position) < 500;
     if (this.rd) { // riding as a passenger in somebody's car: sit in the other seat (hidden inside closed cabs)

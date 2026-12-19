@@ -20,10 +20,16 @@ export const VEHICLES = {
   hellcat: { name: 'Hellcat 707 Supercharged Muscle Sedan', type: 'truck', trim: 'hd', style: 'muscle', engine: 'hellcat', price: 79900, color: 0x16161a, two: 0xe8772e, mass: 2050, power: 800, top: 85, slick: 0.08, grip: 1.0, steer: 0.5, wb: 3.05, L: 5.0, W: 2.6, cab: true, cargo: 260, fuelCap: 72, burn: 24, clear: 0.28, fourx: false, desc: 'A long, fat, supercharged V8 muscle sedan on huge fat tyres, with a supercharged V8 muscle sedan with a hood scoop, racing stripes and a tail light that goes all the way across. 707 horsepower, a 300 km/h top end and the exhaust note of a thunderstorm. Great on pavement, helpless in mud and snow.', wheel: 0.46, seats: 2, label: 'Muscle car' },
   hellcat_wide: { name: 'Hellcat Redeye Widebody', type: 'truck', trim: 'hd', style: 'muscle', wide: true, engine: 'hellcat', price: 99900, color: 0x6a1a8a, two: 0x101010, mass: 2100, power: 1000, top: 100, slick: 0.07, grip: 1.08, steer: 0.5, wb: 3.05, L: 5.0, W: 2.9, cab: true, cargo: 260, fuelCap: 72, burn: 28, clear: 0.28, fourx: false, desc: 'Fender flares, fat tyres and 797 horsepower. Plum purple with black stripes. Slingshot launch and a 350 km/h top end: the fastest thing on four wheels in the whole game. Keep it on the highway.', wheel: 0.5, seats: 2, label: 'Muscle car' },
   elcamino: { name: '1970 El Camino SS 454 Supercharged Car-Truck', type: 'truck', trim: 'hd', style: 'camino', engine: 'camino', price: 38900, color: 0x1f5a8a, two: 0xf0f0f0, mass: 1750, power: 1100, top: 110, slick: 0.06, grip: 1.0, steer: 0.5, wb: 3.0, L: 5.3, W: 2.0, cab: true, cargo: 520, fuelCap: 80, burn: 20, clear: 0.3, fourx: false, desc: 'Half car, half pickup: a long muscle-car nose, white racing stripes, a polished supercharger poking through the hood with a screaming blower whine, a big-block V8 rumble and an open bed out back for the haul. Brutally fast on pavement (400 km/h flat out) and loud; leave it off the mud.', wheel: 0.38, seats: 2, label: 'Car-truck' },
+  firebird: { name: '1968 Pontiac Firebird 400', type: 'truck', trim: 'hd', style: 'firebird', engine: 'pontiac', price: 31900, color: 0xa01c1c, two: 0x141414, mass: 1600, power: 520, top: 72, slick: 0.1, grip: 1.0, steer: 0.55, wb: 2.75, L: 4.8, W: 1.9, cab: true, cargo: 120, fuelCap: 68, burn: 18, clear: 0.28, fourx: false, desc: "The original pony car: a split Pontiac beak nose, twin hood bulges, a fastback roof and the lumpy, uneven burble of a 400 cubic inch V8 on dual exhaust. It idles like thunder in a barrel and pops and crackles when you lift. Pavement only.", wheel: 0.36, seats: 2, label: 'Pony car' },
+  belair: { name: '1957 Bel Air Hardtop V8', type: 'truck', trim: 'hd', style: 'belair', engine: 'truck', price: 27900, color: 0x3ab0a8, two: 0xf4f1e6, mass: 1500, power: 300, top: 50, slick: 0.25, grip: 1.0, steer: 0.5, wb: 2.9, L: 5.1, W: 2.0, cab: true, cargo: 220, fuelCap: 66, burn: 17, clear: 0.28, fourx: false, desc: 'Tail fins, a chrome smile of a bumper, whitewalls and a two-tone turquoise-and-white paint job. A smooth old V8 and a bench seat for the whole family. Cruises like a couch on pavement.', wheel: 0.37, seats: 4, label: 'Classic' },
+  hotrod: { name: '1932 Ford Deuce Hot Rod', type: 'truck', trim: 'hd', style: 'hotrod', engine: 'pontiac', price: 44900, color: 0xe8c020, two: 0xd8401a, mass: 1050, power: 640, top: 84, slick: 0.09, grip: 0.95, steer: 0.55, wb: 2.6, L: 4.1, W: 1.9, cab: false, cargo: 40, fuelCap: 50, burn: 22, clear: 0.28, fourx: false, desc: 'A chopped, channelled 1932 coupe with no fenders, flames down the sides and a huge blown V8 sticking out of the front. Fat tyres in the back, skinny ones in the front, and nothing between you and the noise. Pavement only.', wheel: 0.4, seats: 2, label: 'Hot rod' },
+  bike_iron: { name: 'Harley-Davidson Iron 883', type: 'bike', style: 'cruiser', engine: 'harley', price: 12900, color: 0x1a1a1c, mass: 255, power: 55, top: 38, grip: 0.95, steer: 0.65, wb: 1.6, L: 2.3, W: 0.9, cab: false, cargo: 30, fuelCap: 12, burn: 6, clear: 0.4, fourx: false, desc: 'A blacked-out Sportster with a bobbed rear fender and the lazy potato-potato rumble of an air-cooled V-twin. Light, cheap for a Harley and happy on the highway.', wheel: 0.34 },
+  bike_roadking: { name: 'Harley-Davidson Road King', type: 'bike', style: 'cruiser', bags: true, screen: true, engine: 'harley', price: 24900, color: 0x7a1010, mass: 365, power: 70, top: 42, grip: 0.95, steer: 0.6, wb: 1.7, L: 2.45, W: 0.95, cab: false, cargo: 70, fuelCap: 22, burn: 7, clear: 0.4, fourx: false, desc: 'Chrome everywhere, a big windshield, leather saddlebags and a sound you can hear from the next county. The classic highway cruiser.', wheel: 0.35 },
+  bike_fatboy: { name: 'Harley-Davidson Fat Boy', type: 'bike', style: 'cruiser', fat: true, engine: 'harley', price: 21900, color: 0x8a8d92, mass: 335, power: 72, top: 43, grip: 1.0, steer: 0.6, wb: 1.65, L: 2.4, W: 0.95, cab: false, cargo: 30, fuelCap: 19, burn: 7, clear: 0.4, fourx: false, desc: 'Solid disc wheels, fat fenders, drag bars and a big V-twin with twin chrome pipes. Looks like it is sitting still at 100 km/h.', wheel: 0.36 },
   atv_util: { name: 'Grizzlor 570 Utility ATV', type: 'atv', style: 'util', engine: 'atv', price: 9800, color: 0x3f5a2f, mass: 380, power: 42, top: 22, grip: 1.15, steer: 0.75, wb: 1.3, L: 2.1, W: 1.2, cab: false, cargo: 140, fuelCap: 18, burn: 9, clear: 0.6, fourx: true, desc: 'Racks front and back, winch-ready, 4x4. Gets you down cutlines and pulls a moose out of the bush.', wheel: 0.32 },
   atv_sport: { name: 'Raptor-X 450 Sport ATV', type: 'atv', style: 'sport', engine: 'atv', price: 11500, color: 0xc8302a, mass: 300, power: 52, top: 27, grip: 1.0, steer: 0.78, wb: 1.25, L: 1.9, W: 1.18, cab: false, cargo: 30, fuelCap: 12, burn: 10, clear: 0.45, fourx: false, desc: 'Lightweight, fast and twitchy. Not much of a pack mule, but it\'s a blast on the oil lease roads.', wheel: 0.3 },
   sxs: { name: 'Ranger Crew 1000 Side-by-Side', type: 'sxs', engine: 'sxs', price: 26900, color: 0x5a5a3a, mass: 800, power: 82, top: 28, grip: 1.15, steer: 0.62, wb: 2.4, L: 3.4, W: 1.6, cab: false, cargo: 450, fuelCap: 42, burn: 12, clear: 0.7, fourx: true, desc: 'Roll cage, dump bed, room for gear and a quartered moose. The best hunting rig money can buy.', wheel: 0.36 },
-  rail: { name: 'Dune Slayer 1400 Sand Rail', type: 'sxs', style: 'rail', engine: 'sxs', price: 38900, color: 0xe8772e, mass: 620, power: 120, top: 36, grip: 1.1, steer: 0.7, wb: 2.5, L: 3.2, W: 1.9, cab: false, cargo: 120, fuelCap: 50, burn: 16, clear: 0.55, fourx: false, sand: true, desc: 'Open tube-frame dune buggy with paddle tyres and a rear-mounted screamer. Floats on sand like nothing else. Hopeless in the mud.', wheel: 0.46 },
+  rail: { name: 'Dune Slayer 1400 Turbo Sand Rail', type: 'sxs', style: 'rail', engine: 'rail', price: 49900, color: 0xe8772e, mass: 560, power: 320, top: 56, grip: 1.2, steer: 0.75, wb: 2.5, L: 3.2, W: 1.9, cab: false, cargo: 120, fuelCap: 50, burn: 16, clear: 0.55, fourx: false, sand: true, desc: 'Open tube-frame dune buggy with real paddle tyres, long-travel coilovers, a roof light bar, a rear wing and a turbocharged screamer out back. Flies over sand like nothing else. Hopeless in the mud.', wheel: 0.46 },
   sxs_sport: { name: 'Rhino-R 1000 Turbo Sport Side-by-Side', type: 'sxs', engine: 'sxs', price: 31900, color: 0x2a8ad8, mass: 720, power: 105, top: 34, grip: 1.12, steer: 0.66, wb: 2.4, L: 3.3, W: 1.7, cab: false, cargo: 200, fuelCap: 40, burn: 14, clear: 0.65, fourx: true, sand: true, desc: 'Long-travel suspension and a turbo. Faster than the Ranger, thirstier too. Cargo bed is a suggestion.', wheel: 0.38 },
   atv_sandhog: { name: 'Sand Hog 700 Paddle-Tire ATV', type: 'atv', style: 'util', engine: 'atv', price: 12900, color: 0xd8b24a, mass: 400, power: 54, top: 26, grip: 1.1, steer: 0.75, wb: 1.3, L: 2.1, W: 1.3, cab: false, cargo: 120, fuelCap: 20, burn: 10, clear: 0.6, fourx: true, sand: true, desc: 'Fat paddle tyres built for dunes. Digs in and climbs the soft stuff where other quads bog down.', wheel: 0.34 },
   truck_crawler: { name: 'Boulder Biter Rock Crawler 4x4', type: 'truck', trim: 'iron', style: 'bigrig', engine: 'oldDiesel', price: 44900, color: 0xd8741c, two: 0x1a1a1a, mass: 2700, power: 360, top: 40, grip: 1.25, steer: 0.5, wb: 3.3, L: 5.2, W: 2.1, cab: true, cargo: 500, fuelCap: 100, burn: 20, clear: 1.2, fourx: true, lift: true, desc: 'A lifted, locked-up monster on 40-inch tyres. Climbs anything, fords deep water. Slow on the highway, and it drinks.', bed: 1.8, cabLen: 1.8, wheel: 0.62, seats: 2 },
@@ -181,6 +187,42 @@ function atvModel(g, def, o) {
 // Motorcycles: dirt bike (twin-spar aluminium frame, finned engine, expansion pipe, gold forks, number plates, high fender,
 // spoked wheels with brake discs, chain) and dual-sport (steel cradle frame, round headlight + beak, mirrors, big muffler,
 // engine guard, panniers, rear fender, turn signals). The fork, bars, front fender and front wheel steer together about the steering head.
+// Harley-style cruiser: low, long, V-twin, chrome, teardrop tank, ape-hanger or drag bars, optional saddlebags and windshield
+function cruiserModel(g, def, o) {
+  const { P, lights, steer, wheels } = o; const r = def.wheel, wb = def.wb, zf = wb / 2, zr = -wb / 2; P.metalness = 0.5; P.roughness = 0.28;
+  const chr = mat(0xd4d6da, 0.15, 0.95), blk = mat(0x121214, 0.6, 0.4), leather = mat(0x2a1a12, 0.85), eng = mat(0x2a2a2e, 0.4, 0.7), lens = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 });
+  const matte = def.color < 0x303030, hy = r + 0.72, fat = !!def.fat;
+  // front end: raked fork, fat wheel, chrome tubes, big headlight bucket, skirted fender
+  const head = new THREE.Group(); head.position.set(0, 0, zf - 0.28); g.add(head); head.userData.k = 1; steer.push(head);
+  const fw = wheel(head, r, fat ? 0.16 : 0.12, 0, r, 0.42, fat ? 'steel' : 'spoke'); fw.front = false; wheels.push(fw);
+  for (const sx of [-1, 1]) { tube(head, 0.024, chr, sx * 0.09, r, 0.42, sx * 0.09, hy - 0.05, 0.0, 10); tube(head, 0.03, chr, sx * 0.09, r + 0.34, 0.27, sx * 0.09, hy + 0.0, 0.02, 10); box(head, 0.025, 0.12, 0.08, chr, sx * 0.1, r + 0.04, 0.42); }
+  for (const ph of [-0.3, 0.05, 0.4, 0.8, 1.15]) box(head, 0.2, 0.012, 0.18, fat ? chr : P, 0, r + (r + 0.07) * Math.cos(ph), 0.42 + (r + 0.07) * Math.sin(ph)).rotation.x = ph; // fender
+  box(head, 0.2, 0.05, 0.1, chr, 0, hy + 0.0, 0.0); box(head, 0.2, 0.04, 0.08, chr, 0, r + 0.5, 0.18);
+  tube(head, 0.1, chr, 0, hy - 0.02, 0.14, 0, hy - 0.02, 0.28, 16); lights.push(tube(head, 0.085, lens, 0, hy - 0.02, 0.28, 0, hy - 0.02, 0.3, 16, false)); // chrome bucket + lens
+  for (const sx of [-1, 1]) { tube(head, 0.016, chr, sx * 0.1, hy + 0.02, 0.0, sx * (fat ? 0.2 : 0.17), hy + 0.1, -0.12, 8); // bars: drag bars on the Fat Boy, risers + pullbacks on the rest
+    if (fat) { tube(head, 0.014, chr, sx * 0.2, hy + 0.1, -0.12, sx * 0.4, hy + 0.12, -0.2, 8); } else { tube(head, 0.016, chr, sx * 0.17, hy + 0.1, -0.12, sx * 0.3, hy + 0.34, -0.16, 8); tube(head, 0.014, chr, sx * 0.3, hy + 0.34, -0.16, sx * 0.42, hy + 0.36, -0.32, 8); }
+    box(head, 0.04, 0.04, 0.12, blk, sx * (fat ? 0.42 : 0.42), fat ? hy + 0.12 : hy + 0.36, fat ? -0.22 : -0.34); }
+  if (def.screen) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.42), glassM); sg.position.set(0, hy + 0.36, 0.12); sg.rotation.x = -0.35; head.add(sg); for (const sx of [-1, 1]) tube(head, 0.012, chr, sx * 0.24, hy + 0.1, 0.1, sx * 0.24, hy + 0.5, 0.06, 6); }
+  // frame + belly
+  const hz = zf - 0.28; for (const sx of [-1, 1]) { tube(g, 0.03, blk, sx * 0.08, hy - 0.05, hz, sx * 0.1, r + 0.4, -0.45); tube(g, 0.026, blk, sx * 0.08, hy - 0.15, hz, sx * 0.1, r + 0.12, 0.05); tube(g, 0.026, blk, sx * 0.1, r + 0.12, 0.05, sx * 0.11, r + 0.12, zr + 0.15); tube(g, 0.026, blk, sx * 0.1, r + 0.4, -0.45, sx * 0.1, r + 0.42, zr + 0.15); tube(g, 0.024, blk, sx * 0.11, r + 0.12, zr + 0.2, sx * 0.1, r, zr, 8); }
+  // V-twin: two finned jugs in a V, rocker covers, air cleaner, case
+  box(g, 0.26, 0.28, 0.42, eng, 0, r + 0.24, -0.05);
+  for (const [ang, z0] of [[0.6, 0.22], [-0.6, -0.28]]) { const cx = new THREE.Group(); cx.position.set(0, r + 0.42, z0); cx.rotation.x = ang; g.add(cx); for (let i = 0; i < 6; i++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.1 - i * 0.002, 0.1 - i * 0.002, 0.018, 14), mat(0x3a3a3e, 0.4, 0.7)); f.position.y = 0.06 + i * 0.045; cx.add(f); } const rc = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.12), chr); rc.position.y = 0.37; cx.add(rc); }
+  cyl(g, 0.12, 0.12, 0.07, chr, 0.14, r + 0.52, 0.0, 16).rotation.z = Math.PI / 2; // air cleaner
+  // pipes: two chrome drag pipes down the right side to shotgun-style mufflers
+  for (const dy of [0, 0.07]) { tube(g, 0.03, chr, 0.12, r + 0.4 - dy, 0.34, 0.2, r + 0.14 + dy, 0.28, 10); tube(g, 0.032, chr, 0.2, r + 0.14 + dy, 0.28, 0.2, r + 0.12 + dy, -0.35, 10); tube(g, 0.048, chr, 0.2, r + 0.12 + dy, -0.35, 0.2, r + 0.18 + dy, zr - 0.2 + dy * 0.3, 12); tube(g, 0.05, blk, 0.2, r + 0.18 + dy, zr - 0.2 + dy * 0.3, 0.2, r + 0.19 + dy, zr - 0.25 + dy * 0.3, 12); }
+  // tank (teardrop), seat, rear fender, taillight, floorboards, belt guard
+  const tank = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), P); tank.scale.set(0.95, 0.78, 1.65); tank.position.set(0, r + 0.76, -0.02); tank.castShadow = true; g.add(tank); box(g, 0.06, 0.03, 0.05, chr, 0, r + 0.93, 0.05, false);
+  box(g, 0.3, 0.08, 0.62, leather, 0, r + 0.64, -0.55).rotation.x = 0.03; box(g, 0.22, 0.12, 0.2, leather, 0, r + 0.68, -0.88).rotation.x = 0.1;
+  for (const ph of [0.0, 0.45, 0.9, 1.25]) box(g, fat ? 0.26 : 0.2, 0.012, 0.2, fat ? chr : P, 0, r + (r + 0.07) * Math.cos(ph) * 0.95, zr - (r + 0.06) * Math.sin(ph) * 0.9 + 0.0).rotation.x = -ph; // rear fender hugging the tyre
+  box(g, 0.1, 0.05, 0.03, new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0xff2010, emissiveIntensity: 0.3 }), 0, r + 0.5, zr - 0.3, false);
+  for (const sx of [-1, 1]) { box(g, 0.3, 0.025, 0.14, blk, sx * 0.2, r + 0.1, -0.1); box(g, 0.03, 0.12, 0.16, chr, sx * 0.36, r + 0.1, -0.1, false); tube(g, 0.012, chr, sx * 0.2, r + 0.56, zr - 0.05, sx * 0.1, r + 0.95, -0.9, 6); }
+  tube(g, 0.012, chr, -0.1, r + 0.95, -0.9, 0.1, r + 0.95, -0.9, 6); // sissy bar
+  if (def.bags) for (const sx of [-1, 1]) { box(g, 0.18, 0.28, 0.58, leather, sx * 0.3, r + 0.42, -0.72); for (const k of [-0.15, 0.15]) box(g, 0.012, 0.06, 0.05, chr, sx * 0.395, r + 0.5, -0.72 + k, false); }
+  tube(g, 0.07, chr, 0.095, r, zr, 0.1, r, zr, 16); // belt pulley
+  wheels.push(wheel(g, r, fat ? 0.2 : 0.16, 0, r, zr, fat ? 'steel' : 'spoke'));
+}
+
 function bikeModel(g, def, o) {
   const { P, lights, steer, wheels } = o; const r = def.wheel, wb = def.wb, dual = def.style === 'dual', zf = wb / 2, zr = -wb / 2;
   P.metalness = 0.1; P.roughness = 0.4;
@@ -384,6 +426,80 @@ export function buildModel(def, paint) {
     // wheels: wide black five-spoke rims, and flares on the widebody
     const tw = wide ? 0.8 : 0.62; for (const sz of [1, -1]) for (const sx of [-1, 1]) { wheels.push(wheel(g, r, tw, sx * (W / 2 - tw / 2 + 0.06), r, sz * wz, 'black')); box(g, tw * 0.5, 0.14, 1.3, P, sx * (W / 2 - 0.05), r * 2 + 0.02, sz * wz, false); } // big fat flares over fat tyres
     lightZ = front;
+  } else if (def.style === 'firebird') {
+    // 1968 Firebird: split "beak" nose, twin round headlights, twin hood bulges, fastback roof, coke-bottle rear haunches, four rectangular tail lights, dual exhaust
+    const L = def.L, W = def.W, r = def.wheel, wz = def.wb / 2, base = r + 0.1, front = L / 2, rear = -L / 2, black = mat(0x0c0c0e, 0.55, 0.3), stripe = mat(def.two ?? 0x141414, 0.45, 0.3);
+    box(g, W - 0.4, 0.2, L - 0.6, dark, 0, base, 0); // floor pan
+    box(g, W, 0.52, L - 0.1, P, 0, base + 0.3, 0); // body slab
+    box(g, W - 0.06, 0.1, 1.5, P, 0, base + 0.6, front - 0.8).rotation.x = -0.03; // hood
+    for (const sx of [-1, 1]) { box(g, 0.34, 0.07, 1.05, P, sx * 0.36, base + 0.67, front - 0.95).rotation.x = -0.03; box(g, 0.2, 0.012, 0.8, black, sx * 0.36, base + 0.71, front - 1.0, false); } // twin hood bulges with dark vents
+    box(g, W - 0.1, 0.1, 0.85, P, 0, base + 0.6, rear + 0.55).rotation.x = 0.04; box(g, W - 0.4, 0.04, 0.25, P, 0, base + 0.7, rear + 0.14); // short deck + ducktail lip
+    for (const sx of [-1, 1]) { box(g, 0.1, 0.4, 1.5, P, sx * (W / 2 - 0.02), base + 0.5, -1.4, false); box(g, 0.02, 0.05, L - 1.2, stripe, sx * (W / 2 + 0.01), base + 0.18, 0, false); } // haunches + rocker stripes
+    // nose: dark grille halves each side of a body-colour beak, chrome bumper, round headlights at the corners
+    for (const sx of [-1, 1]) { box(g, W * 0.3, 0.2, 0.06, mat(0x0a0a0a, 0.8), sx * W * 0.26, base + 0.36, front + 0.01, false); box(g, W * 0.3, 0.025, 0.07, chrome, sx * W * 0.26, base + 0.47, front + 0.02, false); box(g, W * 0.3, 0.025, 0.07, chrome, sx * W * 0.26, base + 0.25, front + 0.02, false);
+      const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 })); hl.rotation.x = Math.PI / 2; hl.position.set(sx * (W / 2 - 0.25), base + 0.42, front + 0.02); g.add(hl); lights.push(hl); cyl(g, 0.18, 0.18, 0.03, chrome, sx * (W / 2 - 0.25), base + 0.42, front, 14).rotation.x = Math.PI / 2; }
+    box(g, 0.34, 0.34, 0.2, P, 0, base + 0.38, front + 0.04); box(g, 0.1, 0.22, 0.04, chrome, 0, base + 0.38, front + 0.15, false); // the beak
+    box(g, W + 0.04, 0.11, 0.14, chrome, 0, base + 0.1, front + 0.03, false); box(g, W + 0.04, 0.11, 0.14, chrome, 0, base + 0.1, rear - 0.03, false);
+    const tail = new THREE.MeshStandardMaterial({ color: 0x5a0000, emissive: 0xff1010, emissiveIntensity: 0.7 }); for (const sx of [-1, 1]) for (const dx of [0.45, 0.82]) box(g, 0.3, 0.12, 0.05, tail, sx * dx, base + 0.5, rear - 0.01, false);
+    for (const sx of [-1, 1]) cyl(g, 0.05, 0.05, 0.2, mat(0xc8c8cc, 0.2, 0.95), sx * 0.55, base - 0.03, rear - 0.05, 12).rotation.x = Math.PI / 2; // dual exhaust tips
+    // greenhouse
+    const ry = base + 1.12, cz0 = 0.5, cz1 = -0.75; box(g, W - 0.34, 0.07, cz0 - cz1, P, 0, ry, (cz0 + cz1) / 2);
+    const ws = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.4, 0.74), glassM); ws.position.set(0, base + 0.86, 0.72); ws.rotation.x = -0.74; g.add(ws);
+    const rw = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.5, 1.05), glassM); rw.position.set(0, base + 0.88, -1.2); rw.rotation.x = 1.06; g.add(rw);
+    for (const sx of [-1, 1]) { box(g, 0.07, 0.78, 0.08, P, sx * (W / 2 - 0.18), base + 0.86, 0.72).rotation.x = -0.74; box(g, 0.09, 1.0, 0.1, P, sx * (W / 2 - 0.2), base + 0.86, -1.2).rotation.x = 1.06;
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.44), glassM); sg.position.set(sx * (W / 2 - 0.17), base + 0.87, -0.2); sg.rotation.y = Math.PI / 2; g.add(sg);
+      box(g, 0.05, 0.05, 0.22, chrome, sx * (W / 2 + 0.06), base + 0.8, 0.6); box(g, 0.16, 0.1, 0.06, chrome, sx * (W / 2 + 0.15), base + 0.84, 0.6); }
+    // interior: dash, wheel, bucket seats
+    box(g, W - 0.35, 0.12, 0.38, mat(0x1c1b1b, 0.7), 0, base + 0.62, 0.48); const sw = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 6, 18), mat(0x111111, 0.6)); sw.position.set(-0.42, base + 0.76, 0.28); sw.rotation.x = 1.15; g.add(sw);
+    for (const sx of [-0.4, 0.4]) { box(g, 0.5, 0.13, 0.55, mat(0x111111, 0.9), sx, base + 0.45, -0.15); box(g, 0.5, 0.55, 0.12, mat(0x111111, 0.9), sx, base + 0.78, -0.45).rotation.x = -0.15; }
+    seat.set(-0.4, base + 1.05, -0.15);
+    for (const sz of [1, -1]) for (const sx of [-1, 1]) wheels.push(wheel(g, r, 0.36, sx * (W / 2 - 0.18), r, sz * wz, 'steel'));
+    lightZ = front;
+  } else if (def.style === 'belair') {
+    // 1957 Bel Air: tail fins, two-tone paint with a white roof and side sweep, chrome bumpers with bullets, egg-crate grille, whitewalls
+    const L = def.L, W = def.W, r = def.wheel, wz = def.wb / 2, base = r + 0.1, front = L / 2, rear = -L / 2, white = mat(def.two ?? 0xf4f1e6, 0.4, 0.3), red = new THREE.MeshStandardMaterial({ color: 0x5a0000, emissive: 0xff1010, emissiveIntensity: 0.7 });
+    box(g, W - 0.4, 0.2, L - 0.6, dark, 0, base, 0); box(g, W, 0.5, L - 0.1, P, 0, base + 0.3, 0);
+    box(g, W - 0.06, 0.1, 1.55, P, 0, base + 0.58, front - 0.85).rotation.x = -0.03; box(g, W - 0.1, 0.1, 1.2, P, 0, base + 0.58, rear + 0.75);
+    for (const sx of [-1, 1]) { box(g, 0.07, 0.2, 1.1, P, sx * (W / 2 - 0.06), base + 0.78, rear + 0.65).rotation.x = -0.16; box(g, 0.1, 0.09, 0.1, red, sx * (W / 2 - 0.06), base + 0.78, rear + 0.1, false); // tail fins with the lights built in
+      box(g, 0.025, 0.2, 2.5, white, sx * (W / 2 + 0.01), base + 0.34, -0.35, false); box(g, 0.03, 0.025, 3.4, chrome, sx * (W / 2 + 0.02), base + 0.46, -0.1, false); } // two-tone sweep + chrome spear
+    // nose: egg-crate grille, chrome bumper with bullets, round headlights, hood ornament
+    box(g, W - 0.5, 0.22, 0.07, chrome, 0, base + 0.38, front + 0.01, false); box(g, W - 0.58, 0.16, 0.08, mat(0x1a1a1a, 0.8), 0, base + 0.38, front + 0.02, false);
+    for (const sx of [-1, 1]) { const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 })); hl.rotation.x = Math.PI / 2; hl.position.set(sx * (W / 2 - 0.28), base + 0.46, front + 0.02); g.add(hl); lights.push(hl); cyl(g, 0.17, 0.17, 0.03, chrome, sx * (W / 2 - 0.28), base + 0.46, front, 14).rotation.x = Math.PI / 2; cyl(g, 0.07, 0.07, 0.14, chrome, sx * 0.4, base + 0.14, front + 0.1, 10).rotation.x = Math.PI / 2; cyl(g, 0.06, 0.06, 0.13, chrome, sx * (W / 2 - 0.1), base + 0.14, rear - 0.1, 10).rotation.x = Math.PI / 2; }
+    box(g, W + 0.06, 0.14, 0.16, chrome, 0, base + 0.12, front + 0.03, false); box(g, W + 0.06, 0.14, 0.16, chrome, 0, base + 0.12, rear - 0.03, false); box(g, 0.05, 0.1, 0.14, chrome, 0, base + 0.68, front - 0.1, false);
+    // greenhouse: white roof, wraparound windshield, big rear window
+    const ry = base + 1.2, cz0 = 0.55, cz1 = -1.0; box(g, W - 0.3, 0.07, cz0 - cz1, white, 0, ry, (cz0 + cz1) / 2);
+    const ws = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.35, 0.8), glassM); ws.position.set(0, base + 0.9, 0.82); ws.rotation.x = -0.55; g.add(ws);
+    const rw = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.5, 0.65), glassM); rw.position.set(0, base + 0.9, cz1 - 0.12); rw.rotation.x = 0.5; g.add(rw);
+    for (const sx of [-1, 1]) { box(g, 0.07, 0.8, 0.08, white, sx * (W / 2 - 0.15), base + 0.9, 0.82).rotation.x = -0.55; box(g, 0.07, 0.7, 0.1, white, sx * (W / 2 - 0.15), base + 0.9, cz1 - 0.12).rotation.x = 0.5;
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.52), glassM); sg.position.set(sx * (W / 2 - 0.15), base + 0.92, -0.2); sg.rotation.y = Math.PI / 2; g.add(sg); box(g, 0.05, 0.05, 0.2, chrome, sx * (W / 2 + 0.05), base + 0.8, 0.6); box(g, 0.14, 0.1, 0.05, chrome, sx * (W / 2 + 0.13), base + 0.84, 0.6); }
+    box(g, W - 0.35, 0.12, 0.38, mat(0x2a8a84, 0.7), 0, base + 0.62, 0.5); const sw = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.02, 6, 18), mat(0xeeeeee, 0.5)); sw.position.set(-0.42, base + 0.76, 0.3); sw.rotation.x = 1.1; g.add(sw);
+    box(g, W - 0.4, 0.14, 0.6, mat(0xd8d0c0, 0.9), 0, base + 0.45, -0.15); box(g, W - 0.4, 0.6, 0.12, mat(0xd8d0c0, 0.9), 0, base + 0.78, -0.5).rotation.x = -0.12; box(g, W - 0.4, 0.14, 0.6, mat(0xd8d0c0, 0.9), 0, base + 0.45, -1.05); box(g, W - 0.4, 0.5, 0.12, mat(0xd8d0c0, 0.9), 0, base + 0.75, -1.35);
+    seat.set(-0.45, base + 1.1, -0.15);
+    for (const sz of [1, -1]) for (const sx of [-1, 1]) { wheels.push(wheel(g, r, 0.3, sx * (W / 2 - 0.15), r, sz * wz, 'steel')); cyl(g, r * 0.92, r * 0.92, 0.01, mat(0xf2f2ee, 0.5), sx * (W / 2 - 0.0), r, sz * wz, 18).rotation.z = Math.PI / 2; } // whitewall faces
+    lightZ = front;
+  } else if (def.style === 'hotrod') {
+    // 1932 Ford Deuce hot rod: chopped coupe cab, no fenders, a blown V8 sticking out of the front, side pipes, flames, fat rear tyres
+    const L = def.L, W = def.W, wz = def.wb / 2, rr = 0.46, fr = 0.34, base = rr + 0.22, front = L / 2, rear = -L / 2, flame = mat(def.two ?? 0xd8401a, 0.4, 0.3);
+    for (const sx of [-1, 1]) tube(g, 0.045, dark, sx * (W / 2 - 0.45), base - 0.05, rear + 0.2, sx * (W / 2 - 0.45), base - 0.05, front - 0.2, 8); // frame rails
+    box(g, W - 0.7, 0.1, 2.4, dark, 0, base - 0.02, 0); // floor
+    // cab: tall narrow coupe body with a chopped roof
+    const cz0 = 0.45, cz1 = -1.05; box(g, W - 0.3, 0.6, cz0 - cz1, P, 0, base + 0.35, (cz0 + cz1) / 2); box(g, W - 0.5, 0.08, cz0 - cz1 - 0.05, P, 0, base + 0.98, (cz0 + cz1) / 2 - 0.03);
+    for (const sx of [-1, 1]) { box(g, 0.07, 0.4, 0.09, P, sx * (W / 2 - 0.25), base + 0.78, cz0 - 0.02); box(g, 0.07, 0.4, 0.14, P, sx * (W / 2 - 0.25), base + 0.78, cz1 + 0.05); const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.3), glassM); sg.position.set(sx * (W / 2 - 0.15), base + 0.8, -0.3); sg.rotation.y = Math.PI / 2; g.add(sg);
+      for (let i = 0; i < 3; i++) box(g, 0.02, 0.12 - i * 0.025, 0.7 - i * 0.12, flame, sx * (W / 2 - 0.145), base + 0.3 + i * 0.09, 0.0 + i * 0.12, false); } // flames along the sides
+    const ws = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.5, 0.34), glassM); ws.position.set(0, base + 0.8, cz0 + 0.02); ws.rotation.x = -0.1; g.add(ws);
+    box(g, W - 0.5, 0.3, 0.06, P, 0, base + 0.2, rear + 0.12); box(g, W - 0.5, 0.06, 0.55, P, 0, base + 0.46, -1.3).rotation.x = 0.04; // rear deck and tail
+    const red = new THREE.MeshStandardMaterial({ color: 0x5a0000, emissive: 0xff1010, emissiveIntensity: 0.7 }); for (const sx of [-1, 1]) box(g, 0.12, 0.1, 0.05, red, sx * (W / 2 - 0.4), base + 0.4, rear + 0.08, false);
+    // the engine: blown V8, polished blower, headers
+    const eng = mat(0x6a6c70, 0.4, 0.7), blow = mat(0xc4c6ca, 0.2, 0.95), ez = front - 1.05; box(g, 0.7, 0.38, 0.85, eng, 0, base + 0.28, ez); for (const sx of [-1, 1]) { box(g, 0.2, 0.18, 0.8, blow, sx * 0.34, base + 0.54, ez); for (let i = 0; i < 4; i++) tube(g, 0.032, blow, sx * 0.42, base + 0.6, ez - 0.3 + i * 0.2, sx * 0.5, base + 0.2, ez - 0.3 + i * 0.2, 8); }
+    box(g, 0.56, 0.32, 0.7, blow, 0, base + 0.68, ez); cyl(g, 0.17, 0.2, 0.2, mat(0x050506, 0.9), 0, base + 0.92, ez, 14); cyl(g, 0.2, 0.2, 0.02, blow, 0, base + 1.03, ez, 14);
+    for (const sx of [-1, 1]) tube(g, 0.045, mat(0xc8c8cc, 0.2, 0.95), sx * (W / 2 - 0.25), base - 0.02, ez + 0.4, sx * (W / 2 - 0.25), base - 0.02, rear + 0.3, 10); // side pipes
+    // radiator shell: tall chrome with a black grille, headlamps on stalks, front axle and spring
+    box(g, 0.62, 0.78, 0.08, chrome, 0, base + 0.32, front - 0.12); box(g, 0.5, 0.64, 0.09, mat(0x101010, 0.8), 0, base + 0.32, front - 0.11, false);
+    for (const sx of [-1, 1]) { tube(g, 0.02, chrome, sx * 0.4, base - 0.1, front - 0.12, sx * 0.55, base + 0.55, front - 0.2, 6); const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.14, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 })); hl.rotation.x = Math.PI / 2; hl.position.set(sx * 0.55, base + 0.6, front - 0.15); g.add(hl); lights.push(hl); }
+    tube(g, 0.025, mat(0x888888, 0.5, 0.6), -W / 2 + 0.2, fr, wz, W / 2 - 0.2, fr, wz, 8); tube(g, 0.04, dark, -W / 2 + 0.3, fr, -wz, W / 2 - 0.3, fr, -wz, 8);
+    seat.set(-0.35, base + 1.0, -0.2); box(g, W - 0.7, 0.13, 0.5, mat(0x2a1a14, 0.9), 0, base + 0.2, -0.3);
+    for (const sx of [-1, 1]) { wheels.push(wheel(g, fr, 0.14, sx * (W / 2 - 0.1), fr, wz, 'spoke')); wheels.push(wheel(g, rr, 0.5, sx * (W / 2 - 0.15), rr, -wz, 'black')); }
+    lightZ = front;
   } else if (def.style === 'camino') {
     // El Camino: long muscle-car hood, bench-seat cab, open pickup bed, two-tone with racing stripes, chrome bumpers, twin round headlights
     const L = def.L, W = def.W, r = def.wheel, wz = def.wb / 2, base = r + 0.12, front = L / 2, rear = -L / 2, bedZ = -0.95, black = mat(0x0c0c0e, 0.55, 0.3), stripe = mat(def.two ?? 0xf0f0f0, 0.4, 0.3), vinyl = mat(0x2a1a14, 0.9);
@@ -512,7 +628,19 @@ export function buildModel(def, paint) {
     tube(g, 0.006, mat(0x111111), 0.3, base + 0.8, -wz + 0.05, 0.3, base + 2.1, -wz - 0.05, 5); box(g, 0.34, 0.22, 0.008, mat(0xf26a1a, 0.7), 0.3, base + 2.0, -wz - 0.2, false); // safety flag
     for (const sx of [-1, 1]) { const hl = box(g, 0.18, 0.1, 0.04, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 }), sx * 0.2, base + 0.36, wz + 0.58, false); lights.push(hl); }
     for (const sz of [1, -1]) for (const sx of [-1, 1]) { tube(g, 0.016, tm, sx * 0.42, base, sz * wz * 0.8, sx * (W / 2 - 0.2), r, sz * wz); tube(g, 0.016, tm, sx * 0.42, base + 0.3, sz * wz * 0.8, sx * (W / 2 - 0.2), r + 0.25, sz * wz); }
-    for (const sz of [1, -1]) for (const sx of [-1, 1]) wheels.push(wheel(g, r, sz > 0 ? 0.22 : 0.42, sx * (W / 2 - 0.12), r, sz * wz, 'black'));
+    // ---- upgrades: paddle tyres, long-travel coilovers, roof light bar, rear wing, turbo + headers, tube bumper, LED headlights, harnesses
+    const black = mat(0x0c0c0e, 0.6, 0.4), led = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 }), spr = mat(0xe8c020, 0.4, 0.5);
+    for (const sz of [1, -1]) for (const sx of [-1, 1]) { const w = wheel(g, r, sz > 0 ? 0.22 : 0.46, sx * (W / 2 - 0.12), r, sz * wz, 'black'); wheels.push(w);
+      if (sz < 0) for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, pd = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.07), black); pd.position.set(0, Math.cos(a) * (r + 0.015), Math.sin(a) * (r + 0.015)); pd.rotation.x = a; pd.castShadow = true; w.spin.add(pd); } // paddle scoops
+      tube(g, 0.032, spr, sx * 0.34, base + 0.5, sz * wz * 0.85, sx * (W / 2 - 0.3), r + 0.5, sz * wz, 8); cyl(g, 0.05, 0.05, 0.3, spr, sx * (W / 2 - 0.32), r + 0.4, sz * wz, 10).rotation.z = 0.5; } // coilover shocks
+    box(g, 0.95, 0.08, 0.1, black, 0, base + 1.12, 0.58); for (let i = 0; i < 6; i++) lights.push(box(g, 0.1, 0.06, 0.02, led, -0.4 + i * 0.16, base + 1.12, 0.64, false)); // roof light bar
+    for (const sx of [-1, 1]) { lights.push(box(g, 0.12, 0.12, 0.04, led, sx * 0.3, base + 0.34, wz + 0.62, false)); tube(g, 0.022, tm, sx * 0.3, base + 0.1, wz + 0.45, sx * 0.3, base + 0.1, wz + 0.78); } tube(g, 0.026, tm, -0.3, base + 0.1, wz + 0.78, 0.3, base + 0.1, wz + 0.78); // front tube bumper
+    tube(g, 0.02, tm, -0.3, base + 0.1, wz + 0.45, -0.3, base + 0.35, wz + 0.7, 6); tube(g, 0.02, tm, 0.3, base + 0.1, wz + 0.45, 0.3, base + 0.35, wz + 0.7, 6);
+    const hdr = mat(0xc8c8cc, 0.2, 0.95); for (let i = 0; i < 4; i++) tube(g, 0.026, hdr, -0.14 + (i % 2) * 0.28, base + 0.36, -wz - 0.1 - Math.floor(i / 2) * 0.2, i % 2 ? 0.2 : -0.2, base + 0.12, -wz - 0.4, 8); // headers
+    cyl(g, 0.1, 0.1, 0.16, mat(0xc4c6ca, 0.2, 0.95), 0.28, base + 0.42, -wz - 0.2, 14).rotation.z = Math.PI / 2; cyl(g, 0.075, 0.075, 0.08, black, 0.4, base + 0.42, -wz - 0.2, 14).rotation.z = Math.PI / 2; // turbo
+    for (const sx of [-1, 1]) { tube(g, 0.03, tm, sx * 0.3, base + 0.75, -wz - 0.05, sx * 0.3, base + 1.0, -wz - 0.4, 6); box(g, 0.03, 0.2, 0.55, P, sx * 0.55, base + 1.05, -wz - 0.5); } box(g, 1.1, 0.03, 0.5, P, 0, base + 1.06, -wz - 0.5).rotation.x = -0.1; // rear wing + end plates
+    for (const sx of [-0.32, 0.32]) { box(g, 0.05, 0.4, 0.04, mat(0xd02020, 0.6), sx - 0.17, base + 0.62, -0.3, false); box(g, 0.05, 0.4, 0.04, mat(0xd02020, 0.6), sx + 0.17, base + 0.62, -0.3, false); } // harness straps
+    box(g, 0.5, 0.03, 0.3, mat(0xe8772e, 0.5), 0, base + 0.5, wz - 0.1); for (const sx of [-1, 1]) box(g, 0.02, 0.04, 2.2, mat(0xf0f0f0, 0.4), sx * 0.44, base + 0.08, 0, false); // dash + side stripes
     seat.set(-0.32, base + 0.85, -0.05);
   } else if (def.type === 'atv' || def.type === 'sxs') {
     const r = def.wheel, W = def.W, L = def.L, sxs = def.type === 'sxs'; const base = r + 0.15;
@@ -532,7 +660,7 @@ export function buildModel(def, paint) {
     }
     for (const sz of [1, -1]) for (const sx of [-1, 1]) wheels.push(wheel(g, r, sxs ? 0.26 : 0.3, sx * (W / 2 - 0.12), r, sz * def.wb / 2, 'black'));
   } else if (def.type === 'bike') {
-    bikeModel(g, def, { P, lights, steer, wheels }); seat.set(0, def.wheel + 1.35, -0.3);
+    if (def.style === 'cruiser') { cruiserModel(g, def, { P, lights, steer, wheels }); seat.set(0, def.wheel + 1.22, -0.5); } else { bikeModel(g, def, { P, lights, steer, wheels }); seat.set(0, def.wheel + 1.35, -0.3); }
   } else if (def.type === 'sled') {
     box(g, 0.9, 0.35, 1.3, P, 0, 0.55, 0.9); box(g, 0.8, 0.25, 0.5, P, 0, 0.75, 0.4); // hood
     const ws = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.35), glassM); ws.position.set(0, 1.0, 0.45); ws.rotation.x = -0.5; g.add(ws);
