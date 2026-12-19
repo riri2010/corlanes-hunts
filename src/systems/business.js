@@ -22,6 +22,8 @@ export const OUTLETS = [
   { key: 'biz_ws_gas', chain: 'gas', town: 'Whistle Stop' }, { key: 'biz_ws_inn', chain: 'inn', town: 'Whistle Stop' },
   { key: 'biz_br_pizza', chain: 'pizza', town: "Bunker's Rest" }, { key: 'biz_br_hardware', chain: 'hardware', town: "Bunker's Rest" },
   { key: 'biz_ws_wash', chain: 'wash', town: 'Whistle Stop' }, { key: 'biz_ws_bank', chain: 'bank', town: 'Whistle Stop' },
+  { key: 'biz_sl_pizza', chain: 'pizza', town: 'Sandpiper Landing' }, { key: 'biz_sl_wash', chain: 'wash', town: 'Sandpiper Landing' },
+  { key: 'biz_wh_gas', chain: 'gas', town: 'Windhaven' }, { key: 'biz_wh_hardware', chain: 'hardware', town: 'Windhaven' },
 ];
 const MAXLVL = 4;
 

@@ -361,3 +361,6 @@ export function makeNewTownNpcs(g) {
   for (const [name, look, pts, opts] of g.newWalkers) out.push(new Townsperson(g, name, look, pts.map(V), opts || {}));
   return out;
 }
+
+// shared with the Hollow Dunes towns
+export { shop, house, lampPost, counter, till, shelfUnit, table, stool, poke, outlet, rowPal, wallSign };

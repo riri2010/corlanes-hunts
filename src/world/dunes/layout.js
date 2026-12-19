@@ -10,10 +10,15 @@ export const DUNEFIELD = { x: 430, z: 250, rx: 760, rz: 620, rot: 0.38 };   // t
 export const PORTAL = { x: -1085, z: 560, yaw: Math.PI / 2 };
 export const TOWNS = {
   landing: { name: 'Sandpiper Landing', r: 95 },   // resort town on the lake shore (position is worked out from the shoreline)
-  dam: { name: 'Windhaven Dam', x: 760, z: -520, r: 95 }, // hydro dam town on the north-east bluffs
+  dam: { name: 'Windhaven', x: 760, z: -520, r: 95 }, // hydro dam town on the north-east bluffs
 };
 export const ROADS = [
   { name: 'Highway 77 (Hollow Dunes)', type: 'paved', half: 5, pts: 'main' },     // filled in by the terrain once the town sites are known
   { name: 'Dune Run Road', type: 'gravel', half: 3.4, pts: 'dunes' },
   { name: 'Lakeshore Trail', type: 'trail', half: 2.6, pts: 'shore' },
 ];
+
+// Highway 77 tunnel crossing. Corlanes side: the road's west end; dunes side: world coordinates (OX added).
+export const roadZ = (x) => 360 - (x + 1650) * 40 / 450;
+export const A_PORTAL = { mouthX: -1450, endX: -1510 };
+export const B_PORTAL = { mouth: OX - 1090, end: OX - 1150, z: 560 };
