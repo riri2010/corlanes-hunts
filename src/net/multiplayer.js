@@ -28,10 +28,12 @@ class Remote {
     const h = hashStr(id);
     this.human = buildHuman({ skin: [0xe2b394, 0xc89070, 0x8a5a3a, 0xf0c8a8][h % 4], shirt: SHIRTS[h % SHIRTS.length], pants: [0x34445e, 0x3a3a3a, 0x5a4a32][(h >> 3) % 3], boots: 0x2a2218, cap: SHIRTS[(h >> 5) % SHIRTS.length] });
     this.group.add(this.human); this.tag = nameTag(name); this.group.add(this.tag); this.st = { speed: 0 };
-    this.pos = new THREE.Vector3(); this.want = new THREE.Vector3(); this.yaw = 0; this.wantYaw = 0; this.veh = null; this.vkey = null; this.first = true; this.q = new THREE.Quaternion(); this.wantQ = new THREE.Quaternion(); this.speed = 0;
+    this.pos = new THREE.Vector3(); this.want = new THREE.Vector3(); this.yaw = 0; this.wantYaw = 0; this.veh = null; this.vkey = null; this.first = true; this.q = new THREE.Quaternion(); this.wantQ = new THREE.Quaternion(); this.speed = 0; this.vel = new THREE.Vector3(); this.lastT = 0;
   }
   apply(s) {
-    this.rd = s.rd || null; this.want.set(s.x, s.y, s.z); this.wantYaw = s.h; this.speed = s.sp || 0; if (this.first) { this.pos.copy(this.want); this.yaw = s.h; this.first = false; }
+    this.rd = s.rd || null;
+    const now = performance.now(); if (!this.first && this.raw) { const dtm = Math.min(0.4, Math.max(0.04, (now - this.lastT) / 1000)); const nv = new THREE.Vector3(s.x - this.raw.x, s.y - this.raw.y, s.z - this.raw.z).divideScalar(dtm); if (nv.length() > 90) nv.setLength(90); this.vel.multiplyScalar(0.4).addScaledVector(nv, 0.6); } this.lastT = now; (this.raw ||= new THREE.Vector3()).set(s.x, s.y, s.z);
+    this.want.set(s.x, s.y, s.z); this.wantYaw = s.h; this.speed = s.sp || 0; if (this.first) { this.pos.copy(this.want); this.yaw = s.h; this.first = false; }
     if (s.q) this.wantQ.fromArray(s.q);
     if (s.pv) this.setParked(s.pv);
     const key = s.v ? s.v + ':' + (s.vp ?? '') : null; if (key !== this.vkey) { this.vkey = key; this.setVehicle(s.v, s.vp); }
@@ -61,7 +63,7 @@ class Remote {
       this.group.position.copy(dr.pos); this.group.rotation.set(0, 0, 0); const sp = passSeat(dr.seat).applyEuler(new THREE.Euler(0, dr.yaw, 0));
       this.human.visible = true; this.human.position.set(sp.x, sp.y - 0.55, sp.z); this.human.rotation.y = dr.yaw; this.st.sit = true; this.st.speed = 0; animateHuman(this.human, this.st, dt); this.tag.visible = d < 160; this.tag.position.set(sp.x, sp.y + 0.7, sp.z); if (this.veh) { this.group.remove(this.veh.g); this.veh = null; this.vkey = null; } return;
     }
-    const k = Math.min(1, dt * 9); const d = this.pos.distanceTo(cam.position); this.pos.lerp(this.want, k);
+    const k = Math.min(1, dt * 12); const d = this.pos.distanceTo(cam.position); if (performance.now() - this.lastT < 400) this.want.addScaledVector(this.vel, dt); this.pos.lerp(this.want, k); // keeps gliding between 10 Hz updates
     let dy = this.wantYaw - this.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; this.yaw += dy * k;
     this.group.visible = d < 900 && d > 0.01; if (!this.group.visible) return;
     this.tag.visible = d < 160 && !(this.veh && this.veh.plane && d < 6); this.tag.position.set(0, this.veh ? (this.veh.cab ? 2.4 : 2.9) : 2.15, 0);
@@ -127,7 +129,7 @@ export class Multiplayer {
   }
   leave() {
     if (this.synced) { this.synced = false; this.lastW = null; if (this.game.weather.lockedType) this.game.weather.lockedType = null; }
-    this.riding = null; this.hint?.(''); for (const r of this.remotes.values()) r.dispose(); this.remotes.clear(); for (const c of this.conns.values()) try { c.close(); } catch (e) {} this.conns.clear(); try { this.hostConn?.close(); } catch (e) {} this.hostConn = null; try { this.peer?.destroy(); } catch (e) {} this.peer = null; const was = this.role; this.role = null; this.code = ''; this.setStatus('Not connected'); if (was) this.refreshUI();
+    if (this.riding && this.game.player.stand === this.rideStand) { this.game.player.stand = null; this.game.player.stance = 'stand'; } this.riding = null; this.hint?.(''); for (const r of this.remotes.values()) r.dispose(); this.remotes.clear(); for (const c of this.conns.values()) try { c.close(); } catch (e) {} this.conns.clear(); try { this.hostConn?.close(); } catch (e) {} this.hostConn = null; try { this.peer?.destroy(); } catch (e) {} this.peer = null; const was = this.role; this.role = null; this.code = ''; this.setStatus('Not connected'); if (was) this.refreshUI();
   }
   mine() {
     const g = this.game, p = g.player, v = p.vehicle, pl = g.plane; const pos = v ? v.pos : p.pos; const s = { k: 's', id: this.role === 'host' ? 'host' : this.myId, n: this.name, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), h: +(((v ? (v.isPlane ? v.yaw : v.yaw) : p.yaw + Math.PI)).toFixed(3)), sp: +(v ? Math.abs(v.speed || 0) : p.speed || 0).toFixed(2) };
@@ -147,17 +149,24 @@ export class Multiplayer {
     const g = this.game, p = g.player, inp = g.input; if (!g.playing || g.modal) { this.hint(''); return; }
     if (this.riding) {
       const dr = this.driverOf(this.riding), nm = this.remotes.get(this.riding)?.name || 'the driver';
-      if (!dr || p.vehicle) { this.stopRide(dr ? null : `${nm} stopped. You get out.`); return; }
-      const ps = passSeat(dr.seat), off = new THREE.Vector3(ps.x, 0, ps.z).applyEuler(new THREE.Euler(0, dr.yaw, 0)); p.teleport(dr.pos.x + off.x, dr.pos.z + off.z, p.yaw); p.pos.y = Math.max(p.pos.y, dr.pos.y - 0.4); p.vel.set(0, 0, 0); p.speed = 0;
-      this.hint(`Riding with ${esc(nm)} · press <b>E</b> to get out`); if (inp.hit('KeyE')) this.stopRide(); return;
+      if (!dr || p.vehicle || p.stand !== this.rideStand) { this.stopRide(dr && !p.vehicle && p.stand !== this.rideStand ? null : dr ? null : `${nm} stopped. You get out.`, true); return; }
+      this.seatPlayer(dr); this.hint(`Riding with ${esc(nm)} · press <b>E</b> to get out`); if (inp.hit('KeyE')) this.stopRide(); return;
     }
     if (p.vehicle || p.interior) { this.hint(''); return; }
     let best = null, bd = 6; for (const r of this.remotes.values()) { if (r.rd || !r.seatKind()) continue; const dr = this.driverOf(r.id); if (!dr) continue; const d = Math.hypot(dr.pos.x - p.pos.x, dr.pos.z - p.pos.z); if (d < bd && ![...this.remotes.values()].some((o) => o.rd === r.id)) { bd = d; best = r; } }
-    if (best && best.speed < 14) { this.hint(`Press <b>G</b> to ride with ${esc(best.name)}`); if (inp.hit('KeyG')) { this.riding = best.id; g.ui.note(`You hop in with ${best.name}.`, 'good'); g.audio?.door?.(false); } } else this.hint('');
+    if (best && best.speed < 14) { this.hint(`Press <b>G</b> to ride with ${esc(best.name)}`); if (inp.hit('KeyG')) { this.startRide(best); g.ui.note(`You hop in with ${best.name}.`, 'good'); g.audio?.door?.(false); } } else this.hint('');
   }
-  stopRide(msg) {
-    const g = this.game, p = g.player; if (!this.riding) return; const dr = this.driverOf(this.riding); this.riding = null; this.hint('');
-    if (dr) { const side = new THREE.Vector3(-(dr.seat.x < 0 ? -3.2 : 3.2), 0, 0).applyEuler(new THREE.Euler(0, dr.yaw, 0)); p.teleport(dr.pos.x + side.x, dr.pos.z + side.z, p.yaw); g.audio?.door?.(true); }
+  // sit the player in the passenger seat like a hunting-stand seat: no walking, the camera is glued to the seat
+  seatPlayer(dr) {
+    const g = this.game, p = g.player, st = this.rideStand; const sp = passSeat(dr.seat).applyEuler(new THREE.Euler(0, dr.yaw, 0)); const side = new THREE.Vector3(-(dr.seat.x < 0 ? -3.2 : 3.2), 0, 0).applyEuler(new THREE.Euler(0, dr.yaw, 0));
+    st.seat.set(dr.pos.x + sp.x, dr.pos.y + dr.seat.y - 0.6, dr.pos.z + sp.z); st.exit.set(dr.pos.x + side.x, 0, dr.pos.z + side.z); st.eye = 0.6;
+    p.pos.copy(st.seat); p.vel.set(0, 0, 0); p.speed = 0; p.updateCamera(0);
+  }
+  startRide(r) { const p = this.game.player, dr = this.driverOf(r.id); if (!dr) return; this.riding = r.id; this.rideStand = { seat: new THREE.Vector3(), exit: new THREE.Vector3(), eye: 0.6, ride: true }; p.stand = this.rideStand; p.stance = 'crouch'; this.seatPlayer(dr); }
+  stopRide(msg, already) {
+    const g = this.game, p = g.player; if (!this.riding) return; const dr = this.driverOf(this.riding); this.riding = null; this.hint(''); if (p.stand === this.rideStand) p.stand = null; this.rideStand = null; p.stance = 'stand';
+    if (dr && !already) { const side = new THREE.Vector3(-(dr.seat.x < 0 ? -3.2 : 3.2), 0, 0).applyEuler(new THREE.Euler(0, dr.yaw, 0)); p.teleport(dr.pos.x + side.x, dr.pos.z + side.z, p.yaw); g.audio?.door?.(true); }
+    else if (!dr && !p.vehicle) p.teleport(p.pos.x, p.pos.z);
     if (msg) g.ui.note(msg, 'info');
   }
   update(dt) {
