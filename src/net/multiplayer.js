@@ -28,7 +28,7 @@ class Remote {
     this.pos = new THREE.Vector3(); this.want = new THREE.Vector3(); this.yaw = 0; this.wantYaw = 0; this.veh = null; this.vkey = null; this.first = true; this.q = new THREE.Quaternion(); this.wantQ = new THREE.Quaternion(); this.speed = 0;
   }
   apply(s) {
-    this.want.set(s.x, s.y, s.z); this.wantYaw = s.h; this.speed = s.sp || 0; if (this.first) { this.pos.copy(this.want); this.yaw = s.h; this.first = false; }
+    this.rd = s.rd || null; this.want.set(s.x, s.y, s.z); this.wantYaw = s.h; this.speed = s.sp || 0; if (this.first) { this.pos.copy(this.want); this.yaw = s.h; this.first = false; }
     if (s.q) this.wantQ.fromArray(s.q);
     const key = s.v ? s.v + ':' + (s.vp ?? '') : null; if (key !== this.vkey) { this.vkey = key; this.setVehicle(s.v, s.vp); }
   }
@@ -39,7 +39,13 @@ class Remote {
     let m = null; try { if (kind === 'plane') { const P = buildPlaneModel(); m = { g: P.root, wheels: [], seat: new THREE.Vector3(0.28, 0.1, -0.04), plane: true }; P.ring && (P.ring.visible = false); if (P.cabin) P.cabin.visible = true; } else if (VEHICLES[kind]) m = buildModel(VEHICLES[kind], paint ?? VEHICLES[kind].color); } catch (e) { m = null; }
     if (!m) return; m.cab = !!VEHICLES[kind]?.cab || kind === 'plane'; this.veh = m; this.group.add(m.g); this.human.visible = !m.cab;
   }
+  seatKind() { const k = this.vkey ? this.vkey.split(':')[0] : null; const d = k && VEHICLES[k]; return d && (d.cab || d.type === 'sxs') ? d : null; }
   update(dt, cam) {
+    if (this.rd) { // riding as a passenger in somebody's car: sit in the other seat (hidden inside closed cabs)
+      const dr = this.mp.driverOf(this.rd); const d = dr ? dr.pos.distanceTo(cam.position) : 1e9; this.group.visible = !!dr && !dr.cab && d < 600 && d > 0.01; if (!this.group.visible) return;
+      this.group.position.copy(dr.pos); this.group.rotation.set(0, 0, 0); const sp = new THREE.Vector3(-dr.seat.x, dr.seat.y, dr.seat.z).applyEuler(new THREE.Euler(0, dr.yaw, 0));
+      this.human.visible = true; this.human.position.set(sp.x, sp.y - 0.55, sp.z); this.human.rotation.y = dr.yaw; this.st.sit = true; this.st.speed = 0; animateHuman(this.human, this.st, dt); this.tag.visible = d < 160; this.tag.position.set(sp.x, sp.y + 0.7, sp.z); if (this.veh) { this.group.remove(this.veh.g); this.veh = null; this.vkey = null; } return;
+    }
     const k = Math.min(1, dt * 9); const d = this.pos.distanceTo(cam.position); this.pos.lerp(this.want, k);
     let dy = this.wantYaw - this.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; this.yaw += dy * k;
     this.group.visible = d < 900 && d > 0.01; if (!this.group.visible) return;
@@ -106,14 +112,40 @@ export class Multiplayer {
   }
   leave() {
     if (this.synced) { this.synced = false; this.lastW = null; if (this.game.weather.lockedType) this.game.weather.lockedType = null; }
-    for (const r of this.remotes.values()) r.dispose(); this.remotes.clear(); for (const c of this.conns.values()) try { c.close(); } catch (e) {} this.conns.clear(); try { this.hostConn?.close(); } catch (e) {} this.hostConn = null; try { this.peer?.destroy(); } catch (e) {} this.peer = null; const was = this.role; this.role = null; this.code = ''; this.setStatus('Not connected'); if (was) this.refreshUI();
+    this.riding = null; this.hint?.(''); for (const r of this.remotes.values()) r.dispose(); this.remotes.clear(); for (const c of this.conns.values()) try { c.close(); } catch (e) {} this.conns.clear(); try { this.hostConn?.close(); } catch (e) {} this.hostConn = null; try { this.peer?.destroy(); } catch (e) {} this.peer = null; const was = this.role; this.role = null; this.code = ''; this.setStatus('Not connected'); if (was) this.refreshUI();
   }
   mine() {
     const g = this.game, p = g.player, v = p.vehicle, pl = g.plane; const pos = v ? v.pos : p.pos; const s = { k: 's', id: this.role === 'host' ? 'host' : this.myId, n: this.name, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), h: +(((v ? (v.isPlane ? v.yaw : v.yaw) : p.yaw + Math.PI)).toFixed(3)), sp: +(v ? Math.abs(v.speed || 0) : p.speed || 0).toFixed(2) };
+    if (this.riding) s.rd = this.riding;
     if (v) { if (v.isPlane) { s.v = 'plane'; s.q = [v.q.x, v.q.y, v.q.z, v.q.w].map((n) => +n.toFixed(4)); s.y = +(pos.y).toFixed(2); } else { s.v = v.kind; s.vp = v.paint; } } return s;
   }
+  // who is driving (or has driven off in) the car with this player id? {pos, yaw, seat, cab} or null
+  driverOf(id) {
+    const g = this.game, v = g.player.vehicle;
+    if (id === (this.role === 'host' ? 'host' : this.myId)) return v && !v.isPlane && v.seat && !v.isHorse && !v.isBoat ? { pos: v.pos, yaw: v.yaw, seat: v.seat, cab: !!v.def.cab } : null;
+    const r = this.remotes.get(id); if (!r || !r.veh || r.veh.plane || !r.seatKind()) return null; return { pos: r.pos, yaw: r.yaw, seat: r.veh.seat, cab: !!r.veh.cab };
+  }
+  hint(text) { let el = this._hint; if (!el) { el = this._hint = document.createElement('div'); el.style.cssText = 'position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:30;padding:8px 14px;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font:600 18px Barlow,sans-serif;pointer-events:none;display:none'; document.body.appendChild(el); } el.style.display = text ? 'block' : 'none'; if (text) el.innerHTML = text; }
+  // sharing a car: walk up to another player's car and press G to sit in the passenger seat, E to get out
+  rideUpdate(dt) {
+    const g = this.game, p = g.player, inp = g.input; if (!g.playing || g.modal) { this.hint(''); return; }
+    if (this.riding) {
+      const dr = this.driverOf(this.riding), nm = this.remotes.get(this.riding)?.name || 'the driver';
+      if (!dr || p.vehicle) { this.stopRide(dr ? null : `${nm} stopped. You get out.`); return; }
+      const off = new THREE.Vector3(-dr.seat.x, 0, dr.seat.z).applyEuler(new THREE.Euler(0, dr.yaw, 0)); p.teleport(dr.pos.x + off.x, dr.pos.z + off.z, p.yaw); p.pos.y = Math.max(p.pos.y, dr.pos.y - 0.4); p.vel.set(0, 0, 0); p.speed = 0;
+      this.hint(`Riding with ${esc(nm)} · press <b>E</b> to get out`); if (inp.hit('KeyE')) this.stopRide(); return;
+    }
+    if (p.vehicle || p.interior) { this.hint(''); return; }
+    let best = null, bd = 6; for (const r of this.remotes.values()) { if (r.rd || !r.seatKind()) continue; const dr = this.driverOf(r.id); if (!dr) continue; const d = Math.hypot(dr.pos.x - p.pos.x, dr.pos.z - p.pos.z); if (d < bd && ![...this.remotes.values()].some((o) => o.rd === r.id)) { bd = d; best = r; } }
+    if (best && best.speed < 3) { this.hint(`Press <b>G</b> to ride with ${esc(best.name)}`); if (inp.hit('KeyG')) { this.riding = best.id; g.ui.note(`You hop in with ${best.name}.`, 'good'); g.audio?.door?.(false); } } else this.hint('');
+  }
+  stopRide(msg) {
+    const g = this.game, p = g.player; if (!this.riding) return; const dr = this.driverOf(this.riding); this.riding = null; this.hint('');
+    if (dr) { const side = new THREE.Vector3(-(dr.seat.x < 0 ? -3.2 : 3.2), 0, 0).applyEuler(new THREE.Euler(0, dr.yaw, 0)); p.teleport(dr.pos.x + side.x, dr.pos.z + side.z, p.yaw); g.audio?.door?.(true); }
+    if (msg) g.ui.note(msg, 'info');
+  }
   update(dt) {
-    if (!this.active) return; const g = this.game; for (const r of this.remotes.values()) r.update(dt, g.camera);
+    if (!this.active) return; const g = this.game; for (const r of this.remotes.values()) r.update(dt, g.camera); this.rideUpdate(dt);
     if (this.role === 'host') { this.wt = (this.wt || 0) - dt; if (this.wt <= 0 && this.conns.size) { this.wt = 2; this.broadcast(this.world()); } }
     this.t -= dt; if (this.t > 0 || !g.playing) return; this.t = 0.1; const s = this.mine();
     if (this.role === 'host') this.broadcast(s); else if (this.hostConn?.open) try { this.hostConn.send(s); } catch (e) {}
