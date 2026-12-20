@@ -52,6 +52,11 @@ export class CocaineBear {
   get P() { return MONSTERS.cocainebear.p; }
   reset() { this.hide(); this.timer = rand(30, 55); this.chaseCool = 45; }
   hide() { this.state = 'gone'; this.model.visible = false; }
+  ghost(dt, x, y, z, yaw, sp) { // multiplayer: pose this never-updated copy where the other player's bear is
+    const t = performance.now() / 1000, k = sp > 5 ? 2.2 : 1.2; this.model.visible = true; this.pos.set(x, y, z); this.yaw = yaw;
+    this.model.position.set(x + Math.sin(t * 61) * 0.025 * k, y, z + Math.cos(t * 53) * 0.025 * k); this.model.rotation.set(Math.sin(t * 43) * 0.05 * k, yaw + Math.sin(t * 37) * 0.05 * k, Math.sin(t * 57) * 0.06 * k);
+    this.st.speed = sp; animateRig(this.model, this.st, dt);
+  }
   open(x, z) { return this.game.regions?.C?.isOpen(x - CX, z); }
   canAppear() { const g = this.game, p = g.player; return g.playing && !g.modal && g.regions?.inC && !p.interior && !g.tour?.active && !g.vehicles?.testDrive; }
   findSpot() {

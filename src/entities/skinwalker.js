@@ -158,6 +158,11 @@ export class Skinwalker extends Yeti {
     this.model.position.y -= 0.22;
   }
 
+  ghostPose(sp) { // all fours, jerky and long-limbed
+    const h = this.model.userData.h, t = performance.now() / 1000, chase = sp > 5; this.ghostLow = 0.22;
+    h.torso.rotation.x = (chase ? 1.25 : 1.05) + Math.sin(t * 9) * 0.03; h.head.rotation.x = -0.9 + Math.sin(t * 3.1) * 0.2; h.head.rotation.z = Math.sin(t * 1.7) * 0.35;
+    for (const [i, a] of h.arms.entries()) a.sh.rotation.x = -1.0 + (chase ? Math.sin(t * 13 + i * 3.1) * 0.8 : Math.sin(t * 2 + i) * 0.08);
+  }
   startChase(why) {
     const g = this.game; super.startChase(why);
     g.ui.subtitle(why === 'stare' ? 'It lowers itself to the sand and comes at you on all fours, fast, joints clicking like someone cracking knuckles. RUN!' : 'It opens its mouth far wider than a mouth should open and the voice that comes out is YOURS. RUN!', 5); this.chaseSp = 4.3;

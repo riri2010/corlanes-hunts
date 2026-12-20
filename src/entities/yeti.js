@@ -249,6 +249,12 @@ export class Yeti {
     const h = this.model.userData.h; h.torso.rotation.x = 0.25 + (sp > 5 ? 0.3 : 0); for (const a of h.arms) a.sh.rotation.x *= 1.4;
     this.model.position.copy(this.pos); this.model.rotation.y = this.yaw;
   }
+  // multiplayer: pose this (never-updated) copy where the other player's monster is
+  ghost(dt, x, y, z, yaw, stSp) {
+    this.pos.set(x, y, z); this.yaw = yaw; this.model.visible = true; this.st.speed = stSp; this.st.look = 0; animateHuman(this.model, this.st, dt);
+    const h = this.model.userData.h, sp = stSp / 0.75; if (h) { h.torso.rotation.x = 0.25 + (sp > 5 ? 0.3 : 0); for (const a of h.arms) a.sh.rotation.x *= 1.4; this.ghostPose?.(sp); }
+    this.model.position.copy(this.pos); this.model.rotation.y = this.yaw; if (this.ghostLow) this.model.position.y -= this.ghostLow;
+  }
   layTrail() { // a line of fresh prints crossing ahead of you
     const g = this.game, p = g.player, f = p.forward(); const c = { x: p.pos.x + f.x * rand(25, 45), z: p.pos.z + f.z * rand(25, 45) }; if (!this.wild(c.x, c.z)) return false;
     const yaw = p.yaw + Math.PI / 2 + rand(-0.5, 0.5); for (let i = 0; i < 16; i++) { const t = (i - 8) * 1.05; this.addPrint(c.x + Math.sin(yaw) * t, c.z + Math.cos(yaw) * t, yaw, i % 2 ? 1 : -1); } return true;

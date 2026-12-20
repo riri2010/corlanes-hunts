@@ -1,6 +1,6 @@
 // Co-op for Corlanes Hunts: simple peer-to-peer play. One player hosts and gets a 4-letter room code, friends join with it.
 // You see each other walking around, in vehicles and in the plane, with name tags. Everything else (animals, money, weather,
-// monsters) stays your own, so it is a "hang out and explore together" mode. The browsers talk directly over WebRTC (PeerJS).
+// monsters hunting each of you show up on both screens as ghost copies. Money and animals stay your own, so it is a "hang out and explore together" mode. The browsers talk directly over WebRTC (PeerJS).
 // PeerJS is only downloaded, and its free matchmaking server only contacted, when somebody presses Host or Join.
 import * as THREE from 'three';
 import { buildHuman, animateHuman } from '../entities/npc.js';
@@ -11,6 +11,7 @@ import { esc } from '../core/utils.js';
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm';
 const PREFIX = 'corlanes-hunts-room-';
 const SHIRTS = [0xc8302a, 0x2a6ad8, 0x3a9a4a, 0xd8a02a, 0x8a3ab0, 0xe8772e, 0x2aa8a8, 0xd84a8a];
+const MON = ['bigfoot', 'yeti', 'wendigo', 'skinwalker', 'cocainebear', 'rougarou', 'elilbon']; // monsters other players can see (sea monster not shared yet)
 const hashStr = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
 
 function nameTag(text) {
@@ -31,7 +32,7 @@ class Remote {
     this.pos = new THREE.Vector3(); this.want = new THREE.Vector3(); this.yaw = 0; this.wantYaw = 0; this.veh = null; this.vkey = null; this.first = true; this.q = new THREE.Quaternion(); this.wantQ = new THREE.Quaternion(); this.speed = 0; this.vel = new THREE.Vector3(); this.lastT = 0;
   }
   apply(s) {
-    this.rd = s.rd || null;
+    this.rd = s.rd || null; this.mo = s.mo || null; this.moT = performance.now();
     const now = performance.now(); if (!this.first && this.raw) { const dtm = Math.min(0.4, Math.max(0.04, (now - this.lastT) / 1000)); const nv = new THREE.Vector3(s.x - this.raw.x, s.y - this.raw.y, s.z - this.raw.z).divideScalar(dtm); if (nv.length() > 90) nv.setLength(90); this.vel.multiplyScalar(0.4).addScaledVector(nv, 0.6); } this.lastT = now; (this.raw ||= new THREE.Vector3()).set(s.x, s.y, s.z);
     this.want.set(s.x, s.y, s.z); this.wantYaw = s.h; this.speed = s.sp || 0; if (this.first) { this.pos.copy(this.want); this.yaw = s.h; this.first = false; }
     if (s.q) this.wantQ.fromArray(s.q);
@@ -56,7 +57,24 @@ class Remote {
     for (const [key, o] of this.parked) if (!seen.has(key)) { this.mp.game.scene.remove(o.g); this.parked.delete(key); }
   }
   seatKind() { const k = this.vkey ? this.vkey.split(':')[0] : null; const d = k && VEHICLES[k]; return d && (d.cab || d.type === 'sxs' || d.type === 'atv' || (d.type === 'truck' && d.seats >= 2)) ? d : null; }
+  // the monsters hunting this player, shown as ghost copies on everyone else's screen
+  updateGhosts(dt, cam) {
+    const g = this.mp.game; this.gh ||= {}; const seen = new Set(); const live = this.mo && performance.now() - this.moT < 800 ? this.mo : null;
+    if (live) for (const [i, x, y, z, yaw, sp] of live) {
+      const key = MON[i], src = key && g[key]; if (!src) continue; seen.add(key); let o = this.gh[key];
+      if (!o) { try { o = this.gh[key] = { m: new src.constructor(g), pos: new THREE.Vector3(x, y, z), yaw }; } catch (e) { continue; } }
+      o.want = [x, y, z, yaw, sp];
+    }
+    for (const [key, o] of Object.entries(this.gh)) {
+      if (!seen.has(key)) { o.m.model.visible = false; continue; }
+      const [x, y, z, yaw, sp] = o.want, k = Math.min(1, dt * 10); if (o.pos.distanceTo(new THREE.Vector3(x, y, z)) > 25) { o.pos.set(x, y, z); o.yaw = yaw; } else o.pos.lerp(new THREE.Vector3(x, y, z), k);
+      let dy = yaw - o.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; o.yaw += dy * k;
+      if (o.pos.distanceTo(cam.position) > 900) { o.m.model.visible = false; continue; }
+      o.m.ghost(dt, o.pos.x, o.pos.y, o.pos.z, o.yaw, sp);
+    }
+  }
   update(dt, cam) {
+    this.updateGhosts(dt, cam);
     if (this.parked) for (const o of this.parked.values()) o.g.visible = o.g.position.distanceTo(cam.position) < 500;
     if (this.rd) { // riding as a passenger in somebody's car: sit in the other seat (hidden inside closed cabs)
       const dr = this.mp.driverOf(this.rd); const d = dr ? dr.pos.distanceTo(cam.position) : 1e9; this.group.visible = !!dr && !dr.cab && d < 600 && d > 0.01; if (!this.group.visible) return;
@@ -73,7 +91,7 @@ class Remote {
       if (!this.veh.cab) { const sp = this.veh.seat.clone().applyEuler(new THREE.Euler(0, this.yaw, 0)); this.human.position.set(sp.x, sp.y - 0.55, sp.z); this.human.rotation.y = this.yaw; this.st.sit = true; this.st.speed = 0; animateHuman(this.human, this.st, dt); }
     } else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); this.human.position.set(0, 0, 0); this.human.rotation.y = this.yaw; this.st.sit = false; this.st.speed = this.speed; animateHuman(this.human, this.st, dt); }
   }
-  dispose() { for (const o of this.parked?.values() || []) this.mp.game.scene.remove(o.g); this.parked = null; this.mp.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose?.(); if (o.material?.map) o.material.map.dispose?.(); }); }
+  dispose() { for (const o of Object.values(this.gh || {})) this.mp.game.scene.remove(o.m.model); this.gh = null; for (const o of this.parked?.values() || []) this.mp.game.scene.remove(o.g); this.parked = null; this.mp.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose?.(); if (o.material?.map) o.material.map.dispose?.(); }); }
 }
 
 export class Multiplayer {
@@ -134,7 +152,8 @@ export class Multiplayer {
   mine() {
     const g = this.game, p = g.player, v = p.vehicle, pl = g.plane; const pos = v ? v.pos : p.pos; const s = { k: 's', id: this.role === 'host' ? 'host' : this.myId, n: this.name, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), h: +(((v ? (v.isPlane ? v.yaw : v.yaw) : p.yaw + Math.PI)).toFixed(3)), sp: +(v ? Math.abs(v.speed || 0) : p.speed || 0).toFixed(2) };
     if (this.riding) s.rd = this.riding;
-    this.pvT = (this.pvT || 0) - 1; if (this.pvT <= 0 || !this.pvLast) { this.pvT = 5; const list = []; for (const o of g.vehicles?.owned() || []) { if (o === v || o.test || o.display) continue; if (!VEHICLES[o.kind]) continue; list.push({ u: o.uid, k: o.kind, p: o.paint, x: +o.pos.x.toFixed(2), y: +o.pos.y.toFixed(2), z: +o.pos.z.toFixed(2), h: +o.yaw.toFixed(3) }); if (list.length >= 12) break; } this.pvLast = list; s.pv = list; }
+    const mo = []; MON.forEach((k, i) => { const m = g[k]; if (!m || !m.model || !m.model.visible || m.state === 'gone' || m.disg) return; const q = m.model.position; mo.push([i, +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1), +m.model.rotation.y.toFixed(2), +(m.st?.speed || 0).toFixed(1)]); }); if (mo.length) s.mo = mo;
+    this.pvT = (this.pvT || 0) - 1; if (this.pvT <= 0 || !this.pvLast) { this.pvT = 5; const list = []; for (const o of g.vehicles?.owned() || []) { if (o === v || o.test || o.display) continue; if (!VEHICLES[o.kind]) continue; list.push({ u: o.uid, k: o.kind, p: o.paint, x: +o.pos.x.toFixed(2), y: +o.pos.y.toFixed(2), z: +o.pos.z.toFixed(2), h: +o.yaw.toFixed(3) }); if (list.length >= 40) break; } this.pvLast = list; s.pv = list; }
     if (v) { if (v.isPlane) { s.v = 'plane'; s.q = [v.q.x, v.q.y, v.q.z, v.q.w].map((n) => +n.toFixed(4)); s.y = +(pos.y).toFixed(2); } else { s.v = v.kind; s.vp = v.paint; } } return s;
   }
   // who is driving (or has driven off in) the car with this player id? {pos, yaw, seat, cab} or null

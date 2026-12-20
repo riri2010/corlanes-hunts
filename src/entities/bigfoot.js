@@ -242,6 +242,11 @@ export class Bigfoot {
     if (d < 1.7 && !inCar && !p.interior) { this.caught(); return 0; }
     return s;
   }
+  ghost(dt, x, y, z, yaw, stSp) { // multiplayer: pose this never-updated copy where the other player's Bigfoot is
+    this.pos.set(x, y, z); this.yaw = yaw; this.model.visible = true; this.st.speed = stSp; this.st.look = 0; animateHuman(this.model, this.st, dt);
+    const h = this.model.userData.h, sp = stSp / 0.75; h.torso.rotation.x = 0.22 + (sp > 5 ? 0.25 : 0); for (const a of h.arms) a.sh.rotation.x *= 1.4;
+    this.model.position.copy(this.pos); this.model.rotation.y = this.yaw;
+  }
   flee(from) { if (this.state === 'gone') return; this.state = 'run'; this.timer = 14; this.walkDir = Math.atan2(this.pos.x - from.x, this.pos.z - from.z) + rand(-0.4, 0.4); }
 
   update(dt) {
