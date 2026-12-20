@@ -60,18 +60,27 @@ class Remote {
   // the monsters hunting this player, shown as ghost copies on everyone else's screen
   updateGhosts(dt, cam) {
     const g = this.mp.game; this.gh ||= {}; const seen = new Set(); const live = this.mo && performance.now() - this.moT < 800 ? this.mo : null;
-    if (live) for (const [i, x, y, z, yaw, sp] of live) {
+    if (live) for (const [i, x, y, z, yaw, sp, ch] of live) {
       const key = MON[i], src = key && g[key]; if (!src) continue; seen.add(key); let o = this.gh[key];
       if (!o) { try { o = this.gh[key] = { m: new src.constructor(g), pos: new THREE.Vector3(x, y, z), yaw }; } catch (e) { continue; } }
-      o.want = [x, y, z, yaw, sp];
+      o.want = [x, y, z, yaw, sp]; o.chase = !!ch;
     }
     for (const [key, o] of Object.entries(this.gh)) {
       if (!seen.has(key)) { o.m.model.visible = false; continue; }
       const [x, y, z, yaw, sp] = o.want, k = Math.min(1, dt * 10); if (o.pos.distanceTo(new THREE.Vector3(x, y, z)) > 25) { o.pos.set(x, y, z); o.yaw = yaw; } else o.pos.lerp(new THREE.Vector3(x, y, z), k);
       let dy = yaw - o.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; o.yaw += dy * k;
       if (o.pos.distanceTo(cam.position) > 900) { o.m.model.visible = false; continue; }
+      const mine = g[key]; this.joinHunt(key, o, mine);
+      if (mine.state !== 'gone' && mine.model.visible) { o.m.model.visible = false; continue; } // my own copy of this monster is already out: don't draw two
       o.m.ghost(dt, o.pos.x, o.pos.y, o.pos.z, o.yaw, sp);
     }
+  }
+  // a friend's monster that is charging and gets close to me notices me too: my own copy of it appears there and chases me
+  joinHunt(key, o, mine) {
+    const g = this.mp.game, p = g.player, now = performance.now(); if (!o.chase || mine.state !== 'gone' || (this.huntCool?.[key] || 0) > now) return;
+    const me = p.vehicle ? p.vehicle.pos : p.pos; if (!g.playing || g.modal || p.interior || p.stand || me.distanceTo(o.pos) > 110) return;
+    (this.huntCool ||= {})[key] = now + 60000;
+    try { mine.appear(o.pos.clone()); mine.pos.copy(o.pos); mine.yaw = o.yaw; mine.model.visible = true; mine.startChase(key === 'bigfoot' ? false : 'mp'); g.ui.note(`${this.name}'s ${mine.lbl || key} spotted you too! RUN!`, 'bad'); } catch (e) { /* monster could not appear here */ }
   }
   update(dt, cam) {
     this.updateGhosts(dt, cam);
@@ -152,7 +161,7 @@ export class Multiplayer {
   mine() {
     const g = this.game, p = g.player, v = p.vehicle, pl = g.plane; const pos = v ? v.pos : p.pos; const s = { k: 's', id: this.role === 'host' ? 'host' : this.myId, n: this.name, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), h: +(((v ? (v.isPlane ? v.yaw : v.yaw) : p.yaw + Math.PI)).toFixed(3)), sp: +(v ? Math.abs(v.speed || 0) : p.speed || 0).toFixed(2) };
     if (this.riding) s.rd = this.riding;
-    const mo = []; MON.forEach((k, i) => { const m = g[k]; if (!m || !m.model || !m.model.visible || m.state === 'gone' || m.disg) return; const q = m.model.position; mo.push([i, +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1), +m.model.rotation.y.toFixed(2), +(m.st?.speed || 0).toFixed(1)]); }); if (mo.length) s.mo = mo;
+    const mo = []; MON.forEach((k, i) => { const m = g[k]; if (!m || !m.model || !m.model.visible || m.state === 'gone' || m.disg) return; const q = m.model.position; mo.push([i, +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1), +m.model.rotation.y.toFixed(2), +(m.st?.speed || 0).toFixed(1), m.state === 'chase' ? 1 : 0]); }); if (mo.length) s.mo = mo;
     this.pvT = (this.pvT || 0) - 1; if (this.pvT <= 0 || !this.pvLast) { this.pvT = 5; const list = []; for (const o of g.vehicles?.owned() || []) { if (o === v || o.test || o.display) continue; if (!VEHICLES[o.kind]) continue; list.push({ u: o.uid, k: o.kind, p: o.paint, x: +o.pos.x.toFixed(2), y: +o.pos.y.toFixed(2), z: +o.pos.z.toFixed(2), h: +o.yaw.toFixed(3) }); if (list.length >= 40) break; } this.pvLast = list; s.pv = list; }
     if (v) { if (v.isPlane) { s.v = 'plane'; s.q = [v.q.x, v.q.y, v.q.z, v.q.w].map((n) => +n.toFixed(4)); s.y = +(pos.y).toFixed(2); } else { s.v = v.kind; s.vp = v.paint; } } return s;
   }
