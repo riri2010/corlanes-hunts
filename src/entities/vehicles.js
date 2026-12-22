@@ -1115,7 +1115,7 @@ export class Vehicle {
       if (hit) { const dx = c.x - before.x, dz = c.z - before.z; this.pos.x += dx; this.pos.z += dz; const n = Math.hypot(dx, dz) || 1; const vn = Math.abs((Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz) / n); hitSp = Math.max(hitSp, Math.abs(this.speed) * vn); }
     }
     if (hitSp > 0.5) {
-      if (hitSp > 6) { const dmg = (hitSp - 6) * 3.5; this.cond = Math.max(0, this.cond - dmg); g.audio?.crash(clamp(hitSp / 20, 0.2, 1.2), this.pos); if (hitSp > 16 && !d.cab) g.survival?.damage((hitSp - 16) * 5, 'crash'); else if (hitSp > 22) g.survival?.damage((hitSp - 22) * 4, 'crash'); }
+      if (hitSp > 6) { const dmg = (hitSp - 6) * 3.5; this.cond = Math.max(12, this.cond - dmg); g.audio?.crash(clamp(hitSp / 20, 0.2, 1.2), this.pos); if (hitSp > 16 && !d.cab) g.survival?.damage((hitSp - 16) * 5, 'crash'); else if (hitSp > 22) g.survival?.damage((hitSp - 22) * 4, 'crash'); }
       this.speed *= hitSp > 3 ? -0.15 : 0.4; this.dv = null;
     }
     if (!this.game.regions?.clampPos(this.pos, 15)) { const half = T.half - 15; this.pos.x = clamp(this.pos.x, -half, half); this.pos.z = clamp(this.pos.z, -half, half); }
@@ -1123,7 +1123,7 @@ export class Vehicle {
     const gh = g.physics.groundHeight(this.pos.x, this.pos.z, this.pos.y + 1.2);
     const gf = g.physics.lastFloor, rampF = gf && gf.tag === 'ramp' ? gf : null; // jump ramps (world/mxtrack.js)
     const swim = T.waterLevelAt(this.pos.x, this.pos.z); const floor = this.isHorse && swim > -1e8 ? Math.max(gh, swim - 1.1) : gh;
-    if (this.pos.y > floor + 0.05) { this.vy -= 18 * dt; this.pos.y += this.vy * dt; if (this.pos.y < floor) { if (this.vy < -8 && !rampF) { this.cond -= (-this.vy - 8) * 2; g.audio?.crash(0.4, this.pos); } this.pos.y = floor; this.vy = 0; } }
+    if (this.pos.y > floor + 0.05) { this.vy -= 18 * dt; this.pos.y += this.vy * dt; if (this.pos.y < floor) { if (this.vy < -8 && !rampF) { this.cond = Math.max(12, this.cond - (-this.vy - 8) * 2); g.audio?.crash(0.4, this.pos); } this.pos.y = floor; this.vy = 0; } }
     else { const climb = (floor - this.pos.y) / dt; this.pos.y = floor; this.vy = Math.min(climb, 6) * 0.3; if (rampF) { const up = rampF.slope * (fx * rampF.dx + fz * rampF.dz) * this.speed; this.rampPitch = Math.atan(rampF.slope * (fx * rampF.dx + fz * rampF.dz)); if (up > 0.5) this.vy = Math.min(up * 0.9, 9); } }
     // pitch / roll from wheel samples
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
@@ -1177,16 +1177,44 @@ export class Vehicle {
     this.drive(dt, { throttle: 1, brake: 0, steer, sprint: d > 45 && Math.abs(turn) < 0.6, walk: d < 14 || Math.abs(turn) > 1.2, hand: false });
     if (this._callNeigh === undefined || (this._callNeigh -= dt) < 0) { this._callNeigh = rand(6, 12); g.audio?.animal('horse', this.pos, 0.7); }
   }
-  // transformer: unfold into a robot, then the driver gets crushed in the process
+  // transformer: T unfolds the truck into a 7 m robot you can walk around in; T again folds it back into a truck
   tfAnim(dt) {
-    const g = this.game, u = this.model.userData.tf, tf = this.tf; if (!u || !tf) return; const t = (tf.t += dt), cv = document.getElementById('c'); const car = u.car, bot = u.bot;
+    const g = this.game, u = this.model.userData.tf, tf = this.tf; if (!u || !tf) return; const dir = tf.dir || 1, cv = document.getElementById('c'); const car = u.car, bot = u.bot;
+    tf.t = clamp(tf.t + dir * dt, 0, 2.7); const t = tf.t;
     const clank = (n) => { if (Math.floor(t * 4) !== tf.last) { tf.last = Math.floor(t * 4); g.audio?.crash(0.25 + 0.05 * n, this.pos); g.audio?.tone?.({ f0: 140 + Math.random() * 300, f1: 600 + Math.random() * 600, dur: 0.3, type: 'square', gain: 0.07, filter: ['lowpass', 1600] }); } };
-    if (t < 0.9) { car.position.x = Math.sin(t * 60) * 0.05; car.rotation.z = Math.sin(t * 45) * 0.02; clank(0); }
-    else if (t < 2.7) { const k = Math.min(1, (t - 0.9) / 1.8), e = k * k * (3 - 2 * k); car.position.x = 0; car.rotation.z = 0; car.scale.setScalar(Math.max(0.02, 1 - e)); car.position.y = e * 2; bot.visible = true; bot.scale.setScalar(0.05 + 0.95 * e); bot.rotation.x = -(1 - e) * 1.3; clank(1); }
-    else if (!tf.crushed) { tf.crushed = true; car.visible = false; bot.scale.setScalar(1); bot.rotation.x = 0; g.audio?.crash(1.4, this.pos); g.audio?.crash(1.0, this.pos); const h = document.getElementById('hurt'); if (h) { h.style.opacity = 0.9; setTimeout(() => (h.style.opacity = 0), 600); } if (g.player.vehicle === this) { g.ui.note('CRUNCH. The seat folds into the dash, the dash folds into you.', 'bad'); g.survival?.die('crushed'); } }
-    if (cv) cv.style.transform = t < 2.7 ? `translate(${(Math.random() - 0.5) * 8}px,${(Math.random() - 0.5) * 8}px)` : '';
-    if (tf.crushed && t > 7 && g.player.vehicle !== this) { car.visible = true; car.scale.setScalar(1); car.position.set(0, 0, 0); car.rotation.set(0, 0, 0); bot.visible = false; bot.scale.setScalar(0.05); this.tf = null; if (cv) cv.style.transform = ''; } // folds back into a truck once the coast is clear
+    if (t < 0.9) { car.visible = true; bot.visible = false; car.scale.setScalar(1); car.position.y = 0; car.position.x = Math.sin(t * 60) * 0.05; car.rotation.z = Math.sin(t * 45) * 0.02; clank(0); }
+    else { const k = Math.min(1, (t - 0.9) / 1.8), e = k * k * (3 - 2 * k); car.visible = e < 1; car.position.x = 0; car.rotation.z = 0; car.scale.setScalar(Math.max(0.02, 1 - e)); car.position.y = e * 2; bot.visible = true; bot.scale.setScalar(0.05 + 0.95 * e); bot.rotation.x = -(1 - e) * 1.3; bot.position.y = 0; bot.rotation.z = 0; clank(1); }
+    if (cv) cv.style.transform = `translate(${(Math.random() - 0.5) * 6}px,${(Math.random() - 0.5) * 6}px)`;
+    if (dir > 0 && t >= 2.7) { // standing up: you are the robot now
+      this.tf = null; this.robot = true; car.visible = false; bot.visible = true; bot.scale.setScalar(1); bot.rotation.set(0, 0, 0); this.seatCar ||= this.seat.clone(); this.seat.set(0, 6.9, 0.25); this.speed = 0;
+      if (cv) cv.style.transform = ''; g.audio?.crash(1.2, this.pos); g.audio?.crash(0.9, this.pos); g.ui.note('YOU ARE THE TRANSFORMER. W/S walk · A/D turn · Shift run · Space stomp · F roar · T turns back into a truck.', 'good');
+    } else if (dir < 0 && t <= 0) { // folded back down
+      this.tf = null; this.robot = false; car.visible = true; car.scale.setScalar(1); car.position.set(0, 0, 0); car.rotation.set(0, 0, 0); bot.visible = false; bot.scale.setScalar(0.05); if (this.seatCar) this.seat.copy(this.seatCar);
+      if (cv) cv.style.transform = ''; g.audio?.crash(0.8, this.pos); g.ui.note('Back in truck mode.', 'info');
+    }
   }
+  // walking around as the robot: no suspension or gears, just big strides
+  robotMove(dt, ctrl) {
+    const g = this.game, T = g.terrain, bot = this.model.userData.tf.bot;
+    const top = ctrl.sprint ? 17 : 8, want = ctrl.throttle > 0 ? top : ctrl.brake > 0 ? -4.5 : 0;
+    this.speed = damp(this.speed, want, 3.2, dt);
+    this.yaw += ctrl.steer * 1.5 * dt;
+    const prev = this.pos.clone(); this.pos.x += Math.sin(this.yaw) * this.speed * dt; this.pos.z += Math.cos(this.yaw) * this.speed * dt;
+    const c = this.pos.clone(); const before = c.clone(); const hit = g.physics.resolve(c, 1.5, 2.5, { ignore: this.col });
+    if (hit) { this.pos.x += c.x - before.x; this.pos.z += c.z - before.z; this.speed *= 0.6; }
+    if (!g.regions?.clampPos(this.pos, 15)) { const half = T.half - 15; this.pos.x = clamp(this.pos.x, -half, half); this.pos.z = clamp(this.pos.z, -half, half); }
+    this.pos.y = Math.max(g.physics.groundHeight(this.pos.x, this.pos.z, this.pos.y + 1.5), T.heightAt(this.pos.x, this.pos.z)); this.vy = 0; this.pitch = 0; this.roll = 0; this.steerA = 0;
+    // stride: bob, sway and lean, with a thud for each footfall
+    const mv = Math.abs(this.speed); this.walkPh = (this.walkPh || 0) + dt * mv * 0.42; const ph = this.walkPh;
+    const lastStep = Math.floor(ph / Math.PI), moved = mv > 2.5; if (moved && lastStep !== this._lastStep) { g.audio?.crash(clamp(mv / 40, 0.12, 0.4), this.pos); this.stepShake = clamp(mv / 17, 0.2, 1); } this._lastStep = lastStep;
+    this.stepShake = Math.max(0, (this.stepShake || 0) - dt * 4);
+    bot.position.y = Math.abs(Math.sin(ph)) * 0.22 * Math.min(1, mv / 6); bot.rotation.z = Math.sin(ph) * 0.05 * Math.min(1, mv / 6); bot.rotation.x = clamp(this.speed / 17, -0.3, 1) * 0.14;
+    // stomp: Space
+    if (this.stompCd > 0) this.stompCd -= dt; if (ctrl.hand && !(this.stompCd > 0)) { this.stompCd = 0.9; this.stepShake = 1.6; g.audio?.crash(1.3, this.pos); const h = document.getElementById('hurt'); if (h) { h.style.opacity = 0.25; setTimeout(() => (h.style.opacity = 0), 160); } }
+    this.odo += prev.distanceTo(this.pos); this.rpm = damp(this.rpm, 0.2 + 0.4 * mv / 17, 4, dt); if (!this.engine && g.audio?.ready && this.def.engine) this.engine = g.audio.makeEngine(this.def.engine); this.engine?.set(this.rpm, ctrl.throttle, this.on);
+    this.syncModel(dt);
+  }
+  resetTf() { const u = this.model.userData.tf; if (!u) return; this.tf = null; this.robot = false; u.car.visible = true; u.car.scale.setScalar(1); u.car.position.set(0, 0, 0); u.car.rotation.set(0, 0, 0); u.bot.visible = false; u.bot.scale.setScalar(0.05); if (this.seatCar) this.seat.copy(this.seatCar); const cv = document.getElementById('c'); if (cv) cv.style.transform = ''; }
   idle(dt) { // parked: horses graze & wander a little
     if (this.isHorse && this.called && dt > 0) { this.comeToCall(dt); return; }
     if (this.isBoat) { // moored: bob on the water
@@ -1292,7 +1320,7 @@ export class Vehicles {
     g.ui.showRadio();
   }
   exit(force) {
-    const g = this.game, p = g.player, v = p.vehicle; if (!v) return; if (v.isPlane) { v.leave(force); return; }
+    const g = this.game, p = g.player, v = p.vehicle; if (!v) return; if (v.robot || v.tf) v.resetTf(); if (v.isPlane) { v.leave(force); return; }
     if (!force && Math.abs(v.speed) > 3 && !v.isHorse) { g.ui.note('Slow down first.', 'bad'); return; }
     if (v.isBoat) { this.exitBoat(v); return; }
     v.speed = 0; v.on = false; v.engine?.set(0, 0, false);
@@ -1357,14 +1385,14 @@ export class Vehicles {
     if (g.modal) { v.drive(dt, { throttle: 0, brake: 0.3, steer: 0, hand: true }); this.camera(dt, v); return; }
     const ctrl = { throttle: inp.down('KeyW') ? 1 : 0, brake: inp.down('KeyS') ? 1 : 0, steer: (inp.down('KeyA') ? 1 : 0) - (inp.down('KeyD') ? 1 : 0), hand: inp.down('Space'), sprint: inp.down('ShiftLeft'), walk: inp.down('ControlLeft') };
     // gearbox: T switches automatic / manual; in manual, Shift shifts up and Q shifts down
-    if (v.def.style === 'transformer' && inp.hit('KeyT') && !v.tf) { if (Math.abs(v.speed) > 8) g.ui.note('Slow down before you transform!', 'bad'); else { v.tf = { t: 0 }; g.ui.note('TRANSFORMING... (what could go wrong?)', 'info'); } }
+    if (v.def.style === 'transformer' && inp.hit('KeyT') && !v.tf) { if (Math.abs(v.speed) > 8 && !v.robot) g.ui.note('Slow down before you transform!', 'bad'); else if (v.robot) { v.tf = { t: 2.7, dir: -1 }; g.ui.note('Folding back into a truck...', 'info'); } else { v.tf = { t: 0, dir: 1 }; g.ui.note('TRANSFORMING...', 'info'); } }
     if (v.tf) { ctrl.throttle = 0; ctrl.brake = 0; ctrl.steer = 0; ctrl.hand = true; }
     if (v.canManual && v.def.style !== 'transformer' && inp.hit('KeyT')) { g.settings.manual = !g.settings.manual; g.saveSettings(); if (g.settings.manual) v.mGear = v.fitGear(); g.audio?.click(); g.ui.note(g.settings.manual ? `Manual transmission · now in ${v.mGear === 0 ? 'neutral' : v.mGear < 0 ? 'reverse' : 'gear ' + v.mGear}. Shift = gear up, Q = gear down.` : 'Automatic transmission.', 'info'); }
     if (v.manual) { if (inp.hit('ShiftLeft') || inp.hit('ShiftRight')) v.shift(1); if (inp.hit('KeyQ')) v.shift(-1); }
     if (v.speed < -0.2 && ctrl.brake && !v.manual) { ctrl.throttle = 0; }
     if (v.speed <= 0.3 && ctrl.brake && !ctrl.throttle && !v.isHorse && !v.isBoat && !v.manual) { ctrl.brake = 0; ctrl.throttle = 0; if (v.on && v.fuel > 0) v.speed = damp(v.speed, -6, 0.8, dt); }
-    v.drive(dt, ctrl);
-    if (inp.hit('KeyE') && performance.now() - (this.enterT || 0) > 400) { if (v.tf) g.ui.note('The doors are welded shut. It is too late.', 'bad'); else { this.exit(); return; } }
+    if (v.robot && !v.tf) v.robotMove(dt, ctrl); else v.drive(dt, ctrl);
+    if (inp.hit('KeyE') && performance.now() - (this.enterT || 0) > 400) { if (v.tf) g.ui.note('Mid-transformation. Hold on.', 'bad'); else if (v.robot) g.ui.note('You ARE the robot. Press T to turn back into a truck before you get out.', 'info'); else { this.exit(); return; } }
     if (inp.hit('KeyH') && !v.isHorse) { v.lights = !v.lights; g.audio?.click(); }
     if (v.def.drift) {
       if (inp.hit('KeyX')) { v.driftMode = !v.driftMode; if (!v.driftMode) v.dv = null; g.audio?.click(); g.ui.note(v.driftMode ? 'Drift mode ON: let it slide. Throttle in a turn or Space (handbrake) breaks the rear loose.' : 'Drift mode off: grip driving.', 'info'); }
@@ -1389,16 +1417,17 @@ export class Vehicles {
     const mode = g.camMode || 0; g.camView = mode;
     if (mode) {
       const back = mode === 2 ? v.def.L * 0.9 + 3.5 : v.def.L * 1.3 + 3.2; const yaw = v.yaw + this.look.yaw + (mode === 2 ? 0 : Math.PI);
-      const tgt = v.pos.clone().add(new THREE.Vector3(0, 1.4, 0));
-      const pos = tgt.clone().add(new THREE.Vector3(Math.sin(yaw) * back, 1.4 + back * 0.25 - this.look.pitch * 3, Math.cos(yaw) * back));
+      const hb = v.robot ? 4.2 : 1.4, bk = v.robot ? back + 6 : back; const tgt = v.pos.clone().add(new THREE.Vector3(0, hb, 0));
+      const pos = tgt.clone().add(new THREE.Vector3(Math.sin(yaw) * bk, 1.4 + bk * 0.25 - this.look.pitch * 3, Math.cos(yaw) * bk));
       const gh = g.terrain.heightAt(pos.x, pos.z) + 0.6; if (pos.y < gh) pos.y = gh;
       cam.position.lerp(pos, 1 - Math.exp(-dt * 10)); cam.lookAt(tgt);
-      rig.visible = open; if (open) { rig.position.copy(v.seat).applyEuler(v.model.rotation).add(v.pos); rig.position.y -= v.isHorse ? 1.45 : 1.25; rig.rotation.set(v.model.rotation.x, v.yaw, -v.roll * 0.5, 'YXZ'); const st = rig.userData.st ||= {}; st.sit = true; st.speed = 0; st.anim = 'pump'; animateHuman(rig, st, dt); }
+      rig.visible = open && !v.robot; if (open && !v.robot) { rig.position.copy(v.seat).applyEuler(v.model.rotation).add(v.pos); rig.position.y -= v.isHorse ? 1.45 : 1.25; rig.rotation.set(v.model.rotation.x, v.yaw, -v.roll * 0.5, 'YXZ'); const st = rig.userData.st ||= {}; st.sit = true; st.speed = 0; st.anim = 'pump'; animateHuman(rig, st, dt); }
     } else {
       rig.visible = false;
       const seat = v.seat.clone().applyEuler(new THREE.Euler(v.pitch, v.yaw, -v.roll, 'YXZ')).add(v.pos);
       cam.position.copy(seat);
       cam.rotation.set(0, 0, 0); cam.rotation.order = 'YXZ'; cam.rotation.y = v.yaw + Math.PI + this.look.yaw; cam.rotation.x = this.look.pitch - v.pitch * 0.9; cam.rotation.z = v.roll * 0.6;
+      if (v.robot) { cam.position.y += Math.abs(Math.sin(v.walkPh || 0)) * 0.1 * Math.min(1, Math.abs(v.speed) / 6) + (v.stepShake || 0) * (Math.random() - 0.5) * 0.25; }
     }
     // keep the player's look direction in sync for when they get out
     g.player.yaw = v.yaw + Math.PI + this.look.yaw;

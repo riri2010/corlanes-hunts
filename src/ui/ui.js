@@ -311,8 +311,6 @@ export class UI {
         <span>Music volume</span><input type="range" id="setMus" min="0" max="1" step="0.05" value="${s.musicVol}">
         <span>Effects volume</span><input type="range" id="setSfx" min="0" max="1" step="0.05" value="${s.sfxVol}">
         <span>Draw distance</span><input type="range" id="setDist" min="500" max="1600" step="50" value="${s.drawDist}">
-        <span>Graphics quality</span><select id="setQuality">${[['auto', 'Auto (keeps it smooth)'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['potato', 'Very Low (old laptops)']].map(([k, l]) => `<option value="${k}" ${(s.quality || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-        <span class="muted" style="grid-column:1/-1;font-size:13px;margin-top:-6px">Now: ${g.QUALITY?.[g.qTier]?.label || ''}${(s.quality || 'auto') === 'auto' ? ` at ${Math.round((g.resScale || 1) * 100)}% resolution` : ''}</span>
         <span>Hunting difficulty</span><select id="setDiff"><option value="easy" ${(s.difficulty || 'easy') === 'easy' ? 'selected' : ''}>Easy: animals are calmer and go down fast</option><option value="normal" ${s.difficulty === 'normal' ? 'selected' : ''}>Normal</option><option value="realistic" ${s.difficulty === 'realistic' ? 'selected' : ''}>Realistic: sharp senses, real ballistics</option></select>
         <span>Transmission</span><select id="setTrans"><option value="auto" ${s.manual ? '' : 'selected'}>Automatic</option><option value="manual" ${s.manual ? 'selected' : ''}>Manual (Shift up, Q down)</option></select>
         <span>Realistic sky lighting</span><label><input type="checkbox" id="setIbl" ${s.ibl !== false ? 'checked' : ''}> enabled</label>
@@ -334,7 +332,6 @@ export class UI {
       el.querySelector('#setDiff').onchange = (e) => { s.difficulty = e.target.value; g.saveSettings(); g.ui.note('Hunting difficulty: ' + e.target.selectedOptions[0].textContent.split(':')[0], 'info'); };
       el.querySelector('#setTrans').onchange = (e) => { s.manual = e.target.value === 'manual'; g.saveSettings(); const v = g.player.vehicle; if (v && s.manual) v.mGear = v.fitGear(); };
       bindR('#setIbl', 'ibl'); bindR('#setHv', 'hunterVision'); bindR('#setMm', 'minimap'); bindR('#setBf', 'bigfootChase');
-      el.querySelector('#setQuality').onchange = (e) => { s.quality = e.target.value; g.saveSettings(); g.applyQuality(s.quality === 'auto' ? 'high' : s.quality, true); this.openPause(); };
       el.querySelector('[data-controls]').onclick = () => this.openControls();
       el.querySelector('[data-title]').onclick = () => { this.close(); g.toTitle(); };
     });

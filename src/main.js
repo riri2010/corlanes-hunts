@@ -106,7 +106,7 @@ function detectLowSpec() {
 async function boot() {
   const canvas = $('c');
   const spec = game.spec = detectLowSpec(); game.lowSpec = spec.low; console.info('hardware', spec);
-  const forced = game.settings.quality; const cheap = forced === 'low' || forced === 'potato' || (spec.low && (!forced || forced === 'auto'));
+  game.settings.quality = 'low'; const cheap = true; // graphics are locked to Low (changing them made the screen flicker black)
   setTexQuality(cheap);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !cheap, powerPreference: 'high-performance', stencil: false });
   renderer.setPixelRatio(Math.min(devicePixelRatio, cheap ? 1 : 1.5)); renderer.setSize(innerWidth, innerHeight);
@@ -175,7 +175,7 @@ async function boot() {
   }
   // other leftover props (racks, mounts, posters) well inside the store walls
   for (const b of [...world.children]) { if (game.interiorGroups.includes(b) || !b.isGroup) continue; for (const o of [...b.children]) if (!dyn.has(o) && !o.userData.ia) tryAttach(o, o.isGroup ? 0.3 : -0.8); }
-  game.applyQuality((game.settings.quality || 'auto') === 'auto' ? (game.lowSpec ? 'low' : 'high') : game.settings.quality, true);
+  game.applyQuality('low', true);
   setupDistanceCulling(game);
   newGame(true);
   // warm up: compile shaders once
@@ -465,7 +465,7 @@ function setPixelRatio(pr) {
 function autoQuality(g) {
   const now = performance.now(); const last = g._aqLast || now; g._aqLast = now; const ft = now - last;
   if (!g.playing || g.modal || document.hidden || ft > 250 || ft <= 0) { g._aqT = 0; g._aqF = 0; return; }
-  if ((g.settings.quality || 'auto') !== 'auto') return;
+  return; // locked to Low: no automatic quality switching
   g._aqT = (g._aqT || 0) + ft; g._aqF = (g._aqF || 0) + 1;
   if (g._aqT < 2000) return;
   const fps = g._aqF * 1000 / g._aqT; g._aqT = 0; g._aqF = 0;

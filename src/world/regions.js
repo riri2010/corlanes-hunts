@@ -99,8 +99,9 @@ export class Regions {
       else if (here === 'B') { x = A_PORTAL.mouthX + 30; z = roadZ(x); east = true; }
       else { x = AE_PORTAL.mouthX - 30; z = roadZE(x); east = false; }
       const veh = g.player.vehicle;
-      if (veh) { veh.pos.set(x, g.terrain.heightAt(x, z) + 0.3, z); veh.yaw = east ? Math.PI / 2 : -Math.PI / 2; veh.syncModel?.(0); g.player.pos.copy(veh.pos); } else g.player.teleport(x, z, east ? -Math.PI / 2 : Math.PI / 2);
-      g.player.updateCamera?.(0); this.setAt(dest); this.update(0.016); await sleep(500); ui.fade(0);
+      this.setAt(dest); // switch regions FIRST so the ground height below is the new region's (Edmonton is flat at 0, the old way dropped cars ~28 m and wrecked them)
+      if (veh) { veh.pos.set(x, g.terrain.heightAt(x, z) + 0.15, z); veh.vy = 0; veh.dv = null; veh.yaw = east ? Math.PI / 2 : -Math.PI / 2; veh.syncModel?.(0); g.player.pos.copy(veh.pos); } else g.player.teleport(x, z, east ? -Math.PI / 2 : Math.PI / 2);
+      g.player.updateCamera?.(0); this.update(0.016); await sleep(500); ui.fade(0);
     } finally { this.busy = false; this.cool = 3; }
   }
 
