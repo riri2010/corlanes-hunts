@@ -33,7 +33,8 @@ function mergeGeos(geos, mats) {
   geo.computeBoundingSphere(); return geo;
 }
 
-export function batchStatic(root, exclude) {
+export function batchStatic(root, exclude) { const it = batchSteps(root, exclude); let r; do r = it.next(); while (!r.done); return r.value; }
+export function* batchSteps(root, exclude) {
   root.updateMatrixWorld(true);
   const skip = new Set();
   for (const o of exclude) if (o) o.traverse((c) => skip.add(c));
@@ -51,7 +52,7 @@ export function batchStatic(root, exclude) {
   });
   let made = 0, removed = 0;
   for (const b of buckets.values()) {
-    if (b.items.length < 2) continue;
+    if (b.items.length < 2) continue; yield;
     let total = 0; const parts = [];
     for (const o of b.items) { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); parts.push(g); total += g.attributes.position.count; }
     const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2); let off = 0;

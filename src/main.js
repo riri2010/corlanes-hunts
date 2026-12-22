@@ -73,11 +73,11 @@ import { SaveSystem } from './systems/save.js';
 import { esc } from './core/utils.js';
 import { fastScene } from './core/rig.js';
 import { GroundShade } from './world/groundShade.js';
+import { Warmup, lamps, nextFrame } from './core/warmup.js';
 import { setTexQuality, worldTexReady } from './core/textures.js';
 
 const $ = (id) => document.getElementById(id);
-const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-const setLoad = async (t, p) => { $('loadText').textContent = t; $('loadBar').style.width = (p * 100) + '%'; await frame(); };
+const setLoad = async (t, p) => { $('loadText').textContent = t; $('loadBar').style.width = (p * 100) + '%'; await nextFrame(); };
 const SETTINGS_KEY = 'corlanes-hunts-settings';
 
 const game = window.game = {
@@ -107,6 +107,8 @@ function detectLowSpec() {
   return { low, reasons, gpu };
 }
 
+const MONSTERS = ['bigfoot', 'yeti', 'wendigo', 'rougarou', 'elilbon', 'skinwalker', 'cocainebear', 'seamonster'];
+
 async function boot() {
   const canvas = $('c');
   const spec = game.spec = detectLowSpec(); game.lowSpec = spec.low; console.info('hardware', spec);
@@ -117,7 +119,7 @@ async function boot() {
   renderer.shadowMap.enabled = false; // trees, animals and vehicles bring their own soft ground shadows
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(); fastScene(scene); const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 6000);
-  scene.add(camera);
+  scene.add(camera); game.lights = lamps(scene, camera); renderer.debug.checkShaderErrors = /[?&]debug/.test(location.search); // (asking the driver about errors makes it stop and wait)
   Object.assign(game, { renderer, scene, camera, input: new Input(canvas), clock: new THREE.Clock() });
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); game.post?.resize(); });
 
@@ -131,9 +133,11 @@ async function boot() {
   game.grass = new GrassField(game); scene.add(game.grass.mesh);
   game.swamps = new SwampLife(game);
   game.time = new GameTime(); game.weather = new Weather(game); game.weather.setType('partly', true);
-  game.post = new Post(game);
+  game.post = new Post(game); game.warm = new Warmup(game);
+  game.weather.update(0.01, camera.position); game.post.updateEnv(0, true); game.warm.begin(scene); // the sky must light things before their shaders are made, or they're all made twice
 
   await setLoad('Opening up Corlanes…', 0.5);
+  await Promise.race([document.fonts?.load('800 40px "Barlow Condensed"').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); // the signs are painted once, so their lettering has to be here first
   game.ui = new UI(game); game.interact = new Interact(game);
   game.audio = new AudioEngine(game); game.radio = new RockRadio(game.audio);
   game.inventory = new Inventory(game); game.storage = new Storage(game); game.economy = new Economy(game); game.licenses = new Licenses(game);
@@ -143,15 +147,18 @@ async function boot() {
   game.lightAnchors = [];
   const world = new THREE.Group(); scene.add(world); game.world = world;
   buildCorlanes(game, world);
+  game.warm.begin(world);
   await setLoad('Washing trucks at Northern Ridge Powersports…', 0.6);
   buildDealership(game, world); buildFuelStation(game, world); buildBuildingSupply(game, world); buildMotel(game, world); buildTownFiller(game, world); buildTownStores(game, world); buildBridges(game, world); buildNewTowns(game, world);
+  game.warm.begin(world);
   await setLoad('Building your cabin on Loon Lake…', 0.68);
   game.property = new Property(game); game.property.build(world);
   buildSites(game, world); buildFrostbite(game, world); buildPlains(game, world); buildAirfield(game, world); buildMxTrack(game, world);
   game.camp.building = false;
   game.dealer = null;
 
-  await setLoad('Hank is waking up…', 0.76);
+  game.warm.begin(world);
+  await setLoad('Hank is waking up…', 0.74);
   game.talk = new Talk(game); game.jobs = new Jobs(game);
   game.greg = new Greg(game); game.haycrew = new HayCrew(game); game.hank = new Hank(game, game.greg); game.cash = new Cash(game, game.greg); game.dale = new Dale(game); game.dogs = new Dogs(game); game.bigfoot = new Bigfoot(game); game.yeti = new Yeti(game); game.wendigo = new Wendigo(game); game.skinwalker = new Skinwalker(game); game.cocainebear = new CocaineBear(game); game.mp = new Multiplayer(game); game.seamonster = new SeaMonster(game); game.rougarou = new Rougarou(game); game.elilbon = new ElIlbon(game); game.weatherfauna = new WeatherFauna(game); game.yachting = new Yachting(game); game.taxes = new Taxes(game); game.photos = new Photos(game); game.jumpscare = new Jumpscare(game); for (const id of ['bigfoot', 'yeti', 'wendigo', 'skinwalker', 'rougarou', 'elilbon', 'cocainebear']) game.jumpscare.patch(id);
   game.townsfolk = makeTownsfolk(game);
@@ -160,7 +167,8 @@ async function boot() {
   photoHead(game.tourGuide.model, 'riley_head', 542 / 665, 0.5);
   game.townsfolk.push(game.tourGuide, ...makeStoreNpcs(game), ...makeNewTownNpcs(game));
   game.vehicles = new Vehicles(game); game.vehicles.init(); game.dealer = game.vehicles; game.plane = new Plane(game);
-  await setLoad('Releasing the wildlife…', 0.86);
+  game.warm.begin(scene);
+  await setLoad('Releasing the wildlife…', 0.8);
   game.animals = new Animals(game); game.hunting = new Hunting(game); game.butcher = new Butcher(game); game.save = new SaveSystem(game);
   game.regions = new Regions(game);
   if (game.motelBed) game.interact.addProximity({ pos: game.motelBed, range: 2.5, prompt: () => 'Motel room bed: sleep [E]', action: () => game.survival.openSleep('motel') });
@@ -182,16 +190,21 @@ async function boot() {
   game.weather.sun.castShadow = false;
   setupDistanceCulling(game); game.groundShade = new GroundShade(game); game.cryptids = new Cryptids(game);
   newGame(true);
-  // warm up: compile shaders once
-  game.player.updateCamera(0); game.weather.update(0.01, camera.position); renderer.compile(scene, camera);
-
-  await setLoad('Painting the leaves…', 0.96); await worldTexReady();
+  game.player.updateCamera(0); game.weather.update(0.01, camera.position); game.post.updateEnv(0, true);
+  await setLoad('Something is moving in the trees…', 0.84); // everything from here on is about never stopping to build something mid-game: see core/warmup.js
+  const W = game.warm, bar = (a, b) => (k) => { $('loadBar').style.width = (a + (b - a) * k) * 100 + '%'; }, wild = game.animals.samples(), variants = game.animals.variants();
+  W.begin(scene); for (const m of wild) W.begin(m); W.begin(game.post.sample());
+  worldTexReady().then(() => warmCreatures(game, MONSTERS)); // the monsters' bodies (8 MB). On a slow line they carry on arriving while you're on the title screen
+  await W.finish(bar(0.84, 0.92), (ms) => game.terrain.paintMap(ms) || !variants.next().done); await worldTexReady();
+  await setLoad('Painting the leaves…', 0.92); while (game.terrain.paintMap(30)) await nextFrame();
+  const sent = W.upload([scene, ...wild], { near: new THREE.Vector3(110, 30, 250), step: (k) => { if (!game.up) bar(0.92, 0.98)(k); }, budget: () => (game.playing ? 3 : game.up ? 8 : 30) }); // town first. A slower computer finishes the rest while you're on the title screen
+  await Promise.race([sent, new Promise((r) => setTimeout(r, 2500))]); game.up = true;
+  requestAnimationFrame(loop); await nextFrame(); await nextFrame();
+  const spare = () => { if (!variants.next().done) setTimeout(spare, 60); }; setTimeout(spare, 300);
   await setLoad('Ready', 1);
   $('loading').classList.add('hidden');
   showTitle();
   bindKeys();
-  requestAnimationFrame(loop);
-  setTimeout(() => warmCreatures(game, ['bigfoot', 'yeti', 'wendigo', 'rougarou', 'elilbon', 'skinwalker', 'cocainebear', 'seamonster']), 1200); // the monsters' bodies download while you are on the title screen
 }
 
 // ---------------------------------------------------------------- townsfolk
@@ -214,11 +227,7 @@ function makeTownsfolk(g) {
 }
 
 // ---------------------------------------------------------------- lights
-function setupLights(g) {
-  g.lightPool = [];
-  for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffffff, 0, 20, 1.6); l.castShadow = false; g.scene.add(l); g.lightPool.push(l); }
-  g._lightT = 0;
-}
+function setupLights(g) { g.lightPool = g.lights.pool; g._lightT = 0; }
 function updateLights(g, dt) {
   g._lightT -= dt; const W = g.weather, cam = g.camera.position, night = W.night, dark = 1 - W.daylight;
   if (g._lightT <= 0) {

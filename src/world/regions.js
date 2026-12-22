@@ -10,7 +10,8 @@ import { OX, SPLIT, PORTAL, LAKE, DUNES, roadZ, A_PORTAL, B_PORTAL } from './dun
 import { CX, SPLITC, roadZE, AE_PORTAL, C_PORTAL } from './edmonton/layout.js';
 import { CityTerrain, City } from './edmonton/city.js';
 import { buildTunnel } from './dunes/tunnel.js';
-import { batchStatic } from './batch.js';
+import { batchStatic, batchSteps } from './batch.js';
+import { nextFrame } from '../core/warmup.js';
 import { setupDunesWorld } from './dunes/world.js';
 export { OX, SPLIT, CX, SPLITC };
 
@@ -44,22 +45,25 @@ export class Regions {
     this.state = 'loading';
     this.promise = (async () => {
       const g = this.g, t0 = performance.now();
-      const B = new DunesTerrain(); B.generate(); onStep('ground', 0.25); await tick();
+      const B = new DunesTerrain(); await this.paced(B.generateSteps()); onStep('ground', 0.25);
       B.groundSnow = this.A.groundSnow;
-      const grp = new THREE.Group(); grp.name = 'dunes'; grp.position.set(OX, 0, 0);
-      const mesh = B.buildMesh(); grp.add(mesh); onStep('mesh', 0.5); await tick();
-      const roads = B.buildRoads(); grp.add(roads); const water = B.buildWater(); grp.add(water); const back = B.buildBackdrop(); grp.add(back); onStep('water', 0.6); await tick();
+      const grp = new THREE.Group(); grp.name = 'dunes'; grp.position.set(OX, 0, 0); grp.visible = this.at === 'B'; // hidden until you're there
+      const mesh = await this.paced(B.meshSteps()); grp.add(mesh); onStep('mesh', 0.5); await this.beat();
+      const roads = B.buildRoads(); grp.add(roads); await this.beat(); const water = B.buildWater(); grp.add(water); await this.beat(); const back = B.buildBackdrop(); grp.add(back); onStep('water', 0.6); await this.beat();
       g.scene.add(grp); this.B = B; this.group = grp; this.parts = { mesh, roads, water, back };
-      this.world = new THREE.Group(); this.world.name = 'dunesWorld'; g.scene.add(this.world); this.colliders = [];
+      this.world = new THREE.Group(); this.world.name = 'dunesWorld'; this.world.visible = this.at === 'B'; g.scene.add(this.world); this.colliders = [];
       const P = g.physics, oB = P.addBox, oC = P.addCircle; // remember every collider the builders make, so unload can drop them
-      P.addBox = (...a) => { const c = oB.apply(P, a); this.colliders.push(c); return c; }; P.addCircle = (...a) => { const c = oC.apply(P, a); this.colliders.push(c); return c; };
-      try { for (const fn of this.builders || []) { await fn(this, onStep); await tick(); } } finally { P.addBox = oB; P.addCircle = oC; }
+      this.watch = (on) => { P.addBox = on ? (...a) => { const c = oB.apply(P, a); this.colliders.push(c); return c; } : oB; P.addCircle = on ? (...a) => { const c = oC.apply(P, a); this.colliders.push(c); return c; } : oC; };
+      try { for (const fn of this.builders || []) { this.watch(true); await fn(this, onStep); await this.beat(); } } finally { this.watch(false); this.watch = null; }
       const keep = [...g.interact.list, ...(g.doors || []).map((d) => d.pivot), ...(g.slidingDoors || []).flatMap((d) => d.panels.map((q) => q.g))];
-      const bs = batchStatic(this.world, keep); console.info('dunes batching', bs); await tick();
-      this.state = 'ready'; console.info('dunes ready in', Math.round(performance.now() - t0), 'ms');
+      const bs = await this.paced(batchSteps(this.world, keep)); console.info('dunes batching', bs); await this.beat();
+      this.state = 'ready'; console.info('dunes ready in', Math.round(performance.now() - t0), 'ms'); this.ready([this.group, this.world]);
     })();
     return this.promise;
   }
+  // work happens in small bites: a few milliseconds a frame while you're driving, bigger ones once the screen is dark
+  async beat() { if (performance.now() - (this.beatT || 0) < (this.busy || this.hurry ? 40 : 4)) return; const w = this.watch; w?.(false); await nextFrame(); w?.(true); this.beatT = performance.now(); }
+  async paced(steps) { let r; while (!(r = steps.next()).done) await this.beat(); return r.value; }
   unload() {
     if (this.state === 'unloaded') return; const g = this.g;
     this.teardown?.forEach((fn) => fn(this));
@@ -71,7 +75,7 @@ export class Regions {
   // ------------------------------------------------------------ Edmonton: instant (nothing but the tunnel until blocks stream in)
   loadC() {
     if (this.C) return; const g = this.g;
-    this.C = new CityTerrain(); this.city = new City(g);
+    this.C = new CityTerrain(); this.city = new City(g); this.city.root.visible = this.at === 'C';
     const tun = buildTunnel(g, this.city.root, { name: 'Highway 77 Tunnel', sign: 'HWY 77 · CORLANES', sub: 'WEST PORTAL · 14 KM', mouth: { x: C_PORTAL.mouth, z: C_PORTAL.z }, end: { x: C_PORTAL.end, z: C_PORTAL.z }, hAt: () => 0 });
     this.city.update(0.016, new THREE.Vector3(CX + 40, 0, 0), 0); // first ring of blocks right now
   }
@@ -80,18 +84,25 @@ export class Regions {
   setAt(at) {
     if (at === this.at) return; const prev = this.at; this.at = at; const g = this.g;
     for (const r of this.aRoots) r.visible = at === 'A';
-    if (this.group && this.world) this.group.visible = this.world.visible = at === 'B';
+    for (const r of [this.group, this.world]) if (r) r.visible = at === 'B';
     if (this.city) this.city.root.visible = at === 'C';
     if (at !== 'C') { g.regionCap = 0; if (prev === 'C') this.onLeaveC?.(); }
     if (at === 'C') this.onEnterC?.();
     if (at === 'B') this.onEnter?.(); else if (prev === 'B') this.onLeave?.();
   }
+  // while the screen is dark: shaders, models and the map picture, so nothing has to be made in the first seconds on the other side
+  ready(roots) {
+    const W = this.g.warm, slow = () => this.busy;
+    return (roots[0].userData.warm ||= (async () => {
+      try { for (const r of roots) { r.updateMatrixWorld(true); W.begin(r); await this.beat(); } await W.finish(); await W.upload(roots, { budget: () => slow() ? 60 : 4 }); if (this.B) while (this.B.paintMap(slow() ? 60 : 3)) await nextFrame(); } catch (e) { console.warn(e); }
+    })());
+  }
   async cross(dest) {
     if (this.busy) return; this.busy = true; const g = this.g, ui = g.ui;
     try {
       ui.fade(1); await sleep(650);
-      if (dest === 'B') { ui.subtitle('Highway 77 · Hollow Dunes Tunnel', 4); await this.load(); }
-      else if (dest === 'C') { ui.subtitle('Highway 77 · Edmonton', 4); this.loadC(); }
+      if (dest === 'B') { ui.subtitle('Highway 77 · Hollow Dunes Tunnel', 4); await this.load(); await this.ready([this.group, this.world]); }
+      else if (dest === 'C') { ui.subtitle('Highway 77 · Edmonton', 4); this.loadC(); await this.ready([this.city.root]); }
       else ui.subtitle('Highway 77 · back to Corlanes', 4);
       const here = this.at; let x, z, east; // vehicles: yaw PI/2 faces +x; player: yaw -PI/2 faces +x
       if (dest === 'B') { x = B_PORTAL.mouth - 30; z = B_PORTAL.z; east = true; }
@@ -111,7 +122,7 @@ export class Regions {
     if (!this.portalA) { this.portalA = true; this.buildPortalA(); }
     this.cool = Math.max(0, (this.cool || 0) - dt);
     const at = this.regionOf(pp.x);
-    if (at === 'B' && this.state === 'unloaded') this.load(); // saved game / teleport landed us here: build it
+    if (at === 'B' && this.state !== 'ready') { this.hurry = true; if (this.state === 'unloaded') this.load().finally(() => { this.hurry = false; }); } // saved game / teleport landed us here: build it
     if (at === 'C' && !this.C) this.loadC();
     if (at === 'A' && this.state === 'unloaded' && pp.x < A_PORTAL.mouthX + 500 && pp.z > 150 && pp.z < 520) this.load(); // prefetch ~500 m before the west portal
     if ((at === 'B' && this.B) || at !== 'B') this.setAt(at);

@@ -1,12 +1,7 @@
-// Post-processing for a more photographic look: HDR render → soft bloom → ACES tone map →
-// colour grade (gentle contrast, saturation, warm/cool split toning, vignette, fine film grain).
-// Also builds the sky-based environment map that lights every PBR material (image-based lighting).
+// Hunter vision (the grey world with golden animals while you crouch), and the sky-based environment map that lights every
+// shiny material. The game itself is drawn straight to the screen. Hunter vision copies that finished picture and recolours it,
+// so crouching never needs a second version of every shader (that used to freeze the game for a second or two).
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 export const ANIMAL_LAYER = 2;
 // tag a model so hunter vision highlights it
@@ -19,7 +14,7 @@ const GradeShader = {
   fragmentShader: `uniform sampler2D tDiffuse, tMask; uniform float uTime, uVig, uSat, uContrast, uGrain, uSense; uniform vec3 uShadowTint, uHighTint; uniform vec2 uRes, uMaskTexel; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
-      vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb;
+      vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb, was = col;
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(l), col, uSat);
       col = mix(col * uShadowTint, col * uHighTint, smoothstep(0.15, 0.75, l));
@@ -47,20 +42,15 @@ const GradeShader = {
         col = mix(col, hv, uSense);
       }
       col += (h(floor(vUv * uRes) + fract(uTime * 7.31) * 113.0) - 0.5) * uGrain;
-      gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
+      gl_FragColor = vec4(clamp(mix(was, col, min(1.0, uSense * 1.5)), 0.0, 1.0), 1.0);
     }`,
 };
 
 export class Post {
   constructor(game) {
-    this.game = game; const { renderer, scene, camera } = game; this.enabled = false; // only hunter vision needs it
-    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: game.lowSpec ? 0 : 4 }); // no MSAA buffer on weak GPUs (saves memory)
-    this.composer = new EffectComposer(renderer, rt);
-    this.render = new RenderPass(scene, camera); this.composer.addPass(this.render);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.32, 0.55, 0.92); this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
-    this.grade = new ShaderPass(GradeShader); this.composer.addPass(this.grade);
+    this.game = game; const { renderer } = game;
+    this.grade = new THREE.ShaderMaterial({ ...GradeShader, depthTest: false, depthWrite: false }); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.grade); this.quad.frustumCulled = false; this.quadScene = new THREE.Scene(); this.quadScene.add(this.quad);
+    this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.shot = null;
     // hunter vision: animals are also on layer ANIMAL_LAYER; they're drawn white-on-black into a small mask
     this.maskRT = new THREE.WebGLRenderTarget(4, 4); this.maskMat = new THREE.ShaderMaterial({ // red = animal, green = how far away it is (far ones get a bigger glow)
       vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvarying float vD; void main(){\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 mv = modelViewMatrix * vec4(transformed, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
@@ -68,12 +58,19 @@ export class Post {
     this.grade.uniforms.tMask.value = this.maskRT.texture; this.sense = 0;
     this.resize();
     // image-based lighting from the sky
-    this.pmrem = new THREE.PMREMGenerator(renderer); this.envScene = new THREE.Scene(); this.envRT = null; this.envT = 0; this.envKey = '';
+    this.pmrem = new THREE.PMREMGenerator(renderer);
+    const alloc = this.pmrem._allocateTargets; let rt = null; this.pmrem._allocateTargets = function () { return (rt ||= alloc.call(this)); }; // always the same picture: a new one each time made three.js re-check every material in view
+    this.envScene = new THREE.Scene(); this.envRT = null; this.envT = 0; this.envKey = '';
+  }
+  // two dummies that make hunter vision's own shaders ready
+  sample() {
+    const g = new THREE.Group(), box = new THREE.BoxGeometry(0.01, 0.01, 0.01), n = box.attributes.position.count, r = this.game.renderer; box.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(n * 4), 4)); box.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+    const s = new THREE.SkinnedMesh(box, this.maskMat), b = new THREE.Bone(); s.add(b); s.bind(new THREE.Skeleton([b])); g.add(s, new THREE.Mesh(box, this.maskMat));
+    r.setRenderTarget(this.maskRT); this.game.warm.begin(g); r.setRenderTarget(null); return this.quadScene;
   }
   resize() {
-    const r = this.game.renderer; const s = r.getSize(new THREE.Vector2());
-    this.composer.setPixelRatio(r.getPixelRatio()); this.composer.setSize(s.x, s.y);
-    this.grade.uniforms.uRes.value.set(s.x * r.getPixelRatio(), s.y * r.getPixelRatio());
+    const r = this.game.renderer; const s = r.getSize(new THREE.Vector2()), px = r.getDrawingBufferSize(new THREE.Vector2()); this.shot?.dispose(); this.shot = null;
+    this.grade.uniforms.uRes.value.set(px.x, px.y);
     const mw = Math.max(4, Math.round(s.x * r.getPixelRatio() / 2)), mh = Math.max(4, Math.round(s.y * r.getPixelRatio() / 2));
     this.maskRT.setSize(mw, mh); this.grade.uniforms.uMaskTexel.value.set(1 / mw, 1 / mh);
   }
@@ -82,7 +79,7 @@ export class Post {
     const bg = scene.background, ov = scene.overrideMaterial, mask = cam.layers.mask, su = r.shadowMap.needsUpdate, au = r.shadowMap.autoUpdate;
     const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
     scene.background = null; scene.overrideMaterial = this.maskMat; cam.layers.set(ANIMAL_LAYER); r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false;
-    r.setRenderTarget(this.maskRT); r.setClearColor(0x000000, 1); r.clear(); r.render(scene, cam); r.setRenderTarget(null);
+    scene.matrixWorldAutoUpdate = false; r.setRenderTarget(this.maskRT); r.setClearColor(0x000000, 1); r.clear(); r.render(scene, cam); r.setRenderTarget(null); scene.matrixWorldAutoUpdate = true;
     scene.background = bg; scene.overrideMaterial = ov; cam.layers.mask = mask; r.shadowMap.autoUpdate = au; r.shadowMap.needsUpdate = su; r.setClearColor(cc, ca);
   }
   // Re-bake the environment from the live sky every few seconds (cheap: sky dome only).
@@ -95,18 +92,18 @@ export class Post {
     this.envScene.add(sky); sky.position.set(0, 0, 0);
     const prevFog = this.envScene.fog; const rt = this.pmrem.fromScene(this.envScene, 0, 1, 6000);
     parent.add(sky); sky.position.copy(pos); this.envScene.fog = prevFog;
-    if (this.envRT) this.envRT.dispose(); this.envRT = rt; g.scene.environment = rt.texture;
+    this.envRT = rt; g.scene.environment = rt.texture;
   }
   frame(dt) {
-    const g = this.game; this.grade.uniforms.uTime.value += dt;
-    const W = g.weather; // stronger vignette & cooler grade at night, a touch warmer in golden hour
-    this.grade.uniforms.uVig.value = 0.28 + W.night * 0.25;
-    this.bloom.strength = 0.26 + W.night * 0.25 + (g.player?.interior ? 0.05 : 0);
+    const g = this.game, U = this.grade.uniforms, r = g.renderer; U.uTime.value += dt; U.uVig.value = 0.28 + g.weather.night * 0.25;
     // hunter vision fades in while crouched or prone on foot
     const p = g.player; const want = g.playing && !g.modal && p && !p.vehicle && (p.stance === 'crouch' || p.stance === 'prone') && g.settings.hunterVision !== false ? 1 : 0;
     this.sense += (want - this.sense) * Math.min(1, dt * 5); if (this.sense < 0.002) this.sense = 0;
-    this.grade.uniforms.uSense.value = this.sense;
-    if (this.sense > 0) this.renderMask();
-    if (this.enabled || this.sense > 0) this.composer.render(dt); else g.renderer.render(g.scene, g.camera);
+    U.uSense.value = this.sense; r.render(g.scene, g.camera); if (this.sense > 0) this.vision();
+  }
+  vision() {
+    const r = this.game.renderer, px = r.getDrawingBufferSize(new THREE.Vector2());
+    if (!this.shot) { this.shot = new THREE.FramebufferTexture(px.x, px.y); this.shot.minFilter = this.shot.magFilter = THREE.LinearFilter; this.grade.uniforms.tDiffuse.value = this.shot; }
+    r.copyFramebufferToTexture(this.shot); this.renderMask(); r.render(this.quadScene, this.quadCam);
   }
 }

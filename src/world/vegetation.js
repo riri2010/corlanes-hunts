@@ -155,9 +155,11 @@ export class GrassField {
   }
   update(pos) {
     const T = this.game.terrain; this.mesh.visible = !(T.groundSnow > 0.5 || T.zoneF > 0.5) && Math.abs(pos.x) < T.half && Math.abs(pos.z) < T.half; if (!this.mesh.visible) return;
-    const sp = this.sp, n = this.n, ci = Math.floor(pos.x / sp), cj = Math.floor(pos.z / sp); if (Math.abs(ci - this.at[0]) < 2 && Math.abs(cj - this.at[1]) < 2) return; this.at = [ci, cj];
-    const h = n / 2, K = this.key; let done = 0;
-    for (let i = ci - h; i < ci + h; i++) for (let j = cj - h; j < cj + h; j++) { const k = ((i % n + n) % n) * n + ((j % n + n) % n); if (K[k * 2] === i && K[k * 2 + 1] === j) continue; K[k * 2] = i; K[k * 2 + 1] = j; this.cell(k, i, j); done++; }
+    const sp = this.sp, n = this.n, ci = Math.floor(pos.x / sp), cj = Math.floor(pos.z / sp); if (Math.abs(ci - this.at[0]) < 2 && Math.abs(cj - this.at[1]) < 2) return; // at most a few milliseconds a frame: a long jump or a fast truck fills in over the next few frames instead of stopping the game
+    const t0 = performance.now();
+    const h = n / 2, K = this.key; let done = 0, late = false;
+    for (let q = 0; q < n && !late; q++) { const i = ci + (q & 1 ? -(q + 1) / 2 : q / 2); if (done && performance.now() - t0 > 2.5) { late = true; break; } for (let j = cj - h; j < cj + h; j++) { const k = ((i % n + n) % n) * n + ((j % n + n) % n); if (K[k * 2] === i && K[k * 2 + 1] === j) continue; K[k * 2] = i; K[k * 2 + 1] = j; this.cell(k, i, j); done++; } }
+    if (!late) this.at = [ci, cj];
     if (done) { this.a.needsUpdate = true; this.b.needsUpdate = true; }
   }
 }

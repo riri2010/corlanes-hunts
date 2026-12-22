@@ -325,15 +325,16 @@ export class Terrain {
   // The ground is split into tiles (TILE x TILE cells each) so the GPU only draws the tiles in view.
   // Each tile has three detail levels: every vertex up close, every 2nd mid-range, every 5th far away.
   // A short skirt hangs off each tile edge to hide hairline gaps where two detail levels meet.
-  buildMesh() {
+  buildMesh() { const it = this.meshSteps(); let r; do r = it.next(); while (!r.done); return r.value; }
+  *meshSteps() { // the same, a row or a tile at a time (the Dunes are built while you drive toward them)
     const n = this.n, half = this.half, cell = this.cell;
     const col = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3);
     const tmp = new THREE.Vector3();
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) { yield; for (let i = 0; i < n; i++) {
       const k = j * n + i, x = -half + i * cell, z = -half + j * cell, y = this.h[k];
       this.normalAt(x, z, tmp); nor[k * 3] = tmp.x; nor[k * 3 + 1] = tmp.y; nor[k * 3 + 2] = tmp.z;
       const c = this.colorAt(x, z, y, tmp.y); col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
-    }
+    } }
     const mat = addGround(addSeason(new THREE.MeshLambertMaterial({ vertexColors: true }), { snowTex: 'mix(vec3(0.74, 0.83, 1.0), vec3(1.06, 1.05, 1.03), smoothstep(0.25, 0.95, texture2D(uDirt, vGw.xz * 0.023).g * 0.9 + texture2D(uDirt, vGw.zx * 0.19).g * 0.45))' }), 'land', worldTex('turf'), worldTex('dirt'));
     const TILE = 50, STEPS = [1, 2, 5], SKIRT = 18;
     const group = new THREE.Group(); group.name = 'terrain'; this.tiles = [];
@@ -369,7 +370,7 @@ export class Terrain {
       return g;
     };
     const tilesPer = this.seg / TILE;
-    for (let tj = 0; tj < tilesPer; tj++) for (let ti = 0; ti < tilesPer; ti++) {
+    for (let tj = 0; tj < tilesPer; tj++) for (let ti = 0; ti < tilesPer; ti++) { yield;
       const lods = STEPS.map((s, li) => { const m = new THREE.Mesh(tileGeo(ti, tj, s), mat); m.receiveShadow = li === 0; m.visible = false; m.name = 'terrainTile'; group.add(m); return m; });
       const cx = -half + (ti + 0.5) * TILE * cell, cz = -half + (tj + 0.5) * TILE * cell;
       this.tiles.push({ cx, cz, r: TILE * cell * 0.71, lods, cur: -1 });
@@ -513,12 +514,13 @@ export class Terrain {
   }
 
   // Top-down map image (hillshade + features)
-  mapCanvas(px = 800) {
-    if (this._map) return this._map;
-    const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
-    const img = g.createImageData(px, px); const tmp = new THREE.Vector3();
-    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
-      const wx = -this.half + (x + 0.5) / px * this.size, wz = -this.half + (y + 0.5) / px * this.size;
+  // The map picture. It takes a moment to work out, so it is done a few rows at a time: paintMap(ms) returns true while there is more to do
+  mapCanvas(px = 800) { if (!this._map) { const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); g.fillStyle = '#7d8a5c'; g.fillRect(0, 0, px, px); this._map = c; this._mapJob = this.mapRows(c, g, px); } return this._map; }
+  paintMap(ms) { this.mapCanvas(); const t = performance.now(); while (this._mapJob) { if (this._mapJob.next().done) this._mapJob = null; else if (performance.now() - t > ms) break; } return !!this._mapJob; }
+  *mapRows(c, g, px) {
+    const n = px >> 1, small = document.createElement('canvas'), sg = small.getContext('2d'), img = sg.createImageData(n, n), tmp = new THREE.Vector3(); small.width = small.height = n; // worked out at half size and smoothed up; the roads go on top at full size
+    for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) {
+      const wx = -this.half + (x + 0.5) / n * this.size, wz = -this.half + (y + 0.5) / n * this.size;
       const hh = this.heightAt(wx, wz); this.normalAt(wx, wz, tmp);
       let col;
       const wd = this.waterDepth(wx, wz);
@@ -531,15 +533,15 @@ export class Terrain {
         col = col.map((v) => v * shadeF);
         if (Math.floor(hh) % 25 === 0) col = col.map((v) => v * 0.85); // contours
       }
-      const k = (y * px + x) * 4; img.data[k] = col[0]; img.data[k + 1] = col[1]; img.data[k + 2] = col[2]; img.data[k + 3] = 255;
+      const k = (y * n + x) * 4; img.data[k] = col[0]; img.data[k + 1] = col[1]; img.data[k + 2] = col[2]; img.data[k + 3] = 255;
     }
-    g.putImageData(img, 0, 0);
+    yield; }
+    sg.putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, px, px);
     const toP = (v) => (v + this.half) / this.size * px;
     for (const R of this.roads) {
       g.strokeStyle = R.def.type === 'paved' ? '#2b2b2b' : R.def.type === 'trail' ? '#7a5a3a' : '#b58a55'; g.lineWidth = R.def.type === 'paved' ? 3 : 2; g.setLineDash(R.def.type === 'trail' ? [4, 3] : []);
       g.beginPath(); R.samples.forEach((s, i) => (i ? g.lineTo(toP(s.x), toP(s.z)) : g.moveTo(toP(s.x), toP(s.z)))); g.stroke();
     }
     g.setLineDash([]);
-    this._map = c; return c;
   }
 }

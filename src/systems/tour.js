@@ -59,11 +59,11 @@ export class BigfootTour {
     this.game = game; this.active = false; this.i = -1; this.timers = []; this.done = 0; this.floor = null;
     this.jeep = buildJeep(); game.scene.add(this.jeep);
     this.driver = photoHead(buildHuman(RILEY_LOOK), 'riley_head', 542 / 665, 0.5); this.driver.visible = false; game.scene.add(this.driver); this.dst = { sit: true };
-    this.spot = new THREE.SpotLight(0xfff2cc, 0, 130, 0.55, 0.6, 1.1); this.spot.position.set(0, 2.5, 1.0); this.jeep.add(this.spot); this.spot.target.position.set(0, 1.4, 45); this.jeep.add(this.spot.target); // headlights that actually light the way
+    this.spot = game.lights.jeep; this.spot.position.set(0, 2.5, 1.0); this.spot.target.position.set(0, 1.4, 45); // headlights that actually light the way
     // Riley's pictures: in the camp chair beside the parked Jeep, and behind the big camera while a tour is out
     this.chair = cutout('riley_chair', 443 / 787, 1.42); game.scene.add(this.chair);
     this.film = cutout('riley_camera', 774 / 874, 0.95); this.film.visible = false; game.scene.add(this.film);
-    this.flash = new THREE.PointLight(0xffffff, 0, 60, 1.2); game.scene.add(this.flash); this.flashT = 0; this.flashN = 0;
+    this.flash = game.lights.flash; this.flashT = 0; this.flashN = 0;
     this.heading = 0; this.parkJeep();
     game.interact.add(this.chair, { prompt: () => (this.active ? null : "Riley: ask about Riley's Tours [E]"), action: () => this.openMenu(), range: 4, size: 2 });
     game.interact.add(this.film, { prompt: () => (this.active ? 'Talk to Riley [E]' : null), action: () => this.driverMenu(), range: 4, size: 2 });
@@ -79,7 +79,7 @@ export class BigfootTour {
     this.col.enabled = true; this.driver.visible = false; this.film.visible = false;
     const c = this.local(0.15, 3.3); this.chair.position.set(c.x, g.physics.groundHeight(c.x, c.z, w.y + 1), c.z); this.chair.rotation.y = this.heading; this.chair.visible = true;
   }
-  placeJeep(x, z, ry, lift = 0) { this.jeep.position.set(x, this.groundY(x, z) + lift, z); this.jeep.rotation.y = ry; this.heading = ry; }
+  placeJeep(x, z, ry, lift = 0) { this.jeep.position.set(x, this.groundY(x, z) + lift, z); this.jeep.rotation.y = ry; this.heading = ry; const s = Math.sin(ry), c = Math.cos(ry), p = this.jeep.position; this.spot.position.set(p.x + s, p.y + 2.5, p.z + c); this.spot.target.position.set(p.x + s * 45, p.y + 1.4, p.z + c * 45); }
   local(lx, lz) { const p = this.jeep.position, c = Math.cos(this.heading), s = Math.sin(this.heading); return { x: p.x + lx * c + lz * s, z: p.z - lx * s + lz * c }; }
   seatDriver() { const d = this.local(-0.45, 0.25), y = this.jeep.position.y + 1.12; this.driver.position.set(d.x, y, d.z); this.driver.rotation.y = this.heading; this.driver.visible = !this.film.material.visible; // Riley is up on the seat filming (the picture stands in for the driver)
     const f = this.local(-0.42, 0.55); this.film.position.set(f.x, this.jeep.position.y + 1.62, f.z); this.film.visible = true; this.chair.visible = false; }

@@ -69,6 +69,8 @@ class SignField {
   nearest(p, r = 3) { let best = null, bd = r; for (const it of this.items) { const d = Math.hypot(it.pos.x - p.x, it.pos.z - p.z); if (d < bd) { bd = d; best = it; } } return best; }
 }
 
+const coat = (k) => ({ ...SPECIES[k].q, seed: 1 + Object.keys(SPECIES).indexOf(k) % 4 }); // every animal of a kind shares one model (sizes differ), so meeting one costs nothing
+
 // ------------------------------------------------------------------ big game animal
 let AID = 1;
 class Animal {
@@ -77,8 +79,8 @@ class Animal {
     this.male = opts.male ?? Math.random() < 0.45; this.young = !this.male && Math.random() < 0.15;
     const kgr = rand(0, 1); this.kg = Math.round(lerp(S.kg[0], S.kg[1], this.male ? 0.35 + kgr * 0.65 : kgr * 0.6) * (this.young ? 0.55 : 1));
     const sc = Math.pow(this.kg / ((S.kg[0] + S.kg[1]) / 2), 1 / 3);
-    const q = { ...S.q, seed: randi(1, 6) };
-    if (this.male && S.antlers && this.game.time.month >= 5 && this.game.time.month <= 12) { q.antlers = S.antlers; this.points = S.antlers === 'moose' ? randi(8, 16) : S.antlers === 'elk' ? randi(10, 14) / 2 * 2 : randi(6, 12) / 2 * 2; q.antlerScale = Math.round((0.75 + kgr * 0.5) * 8) / 8; this.antlerScale = q.antlerScale; /* stepped so cached models get reused */ this.score = Math.round((S.antlers === 'moose' ? 140 : S.antlers === 'elk' ? 250 : 110) * q.antlerScale + this.points * 3); }
+    const q = coat(species);
+    if (this.male && S.antlers && this.game.time.month >= 5 && this.game.time.month <= 12) { q.antlers = S.antlers; this.points = S.antlers === 'moose' ? randi(8, 16) : S.antlers === 'elk' ? randi(10, 14) / 2 * 2 : randi(6, 12) / 2 * 2; q.antlerScale = Math.round((0.75 + kgr * 0.5) * 4) / 4; this.antlerScale = q.antlerScale; /* stepped so cached models get reused */ this.score = Math.round((S.antlers === 'moose' ? 140 : S.antlers === 'elk' ? 250 : 110) * q.antlerScale + this.points * 3); }
     if (this.game.time.month >= 10 && (species === 'whitetail' || species === 'muledeer')) { q.color = 0x6a5e50; }
     this.model = buildQuadrupedCached(q); this.model.scale.setScalar(sc); this.scale = sc; markAnimal(this.model); this.game.scene.add(this.model);
     this.pos = pos.clone(); this.pos.y = this.game.terrain.heightAt(pos.x, pos.z); this.yaw = rand(0, 6.28); this.speed = 0; this.st = {};
@@ -395,6 +397,9 @@ export class Animals {
     }
     return 0;
   }
+  // one of each kind for the loading screen to get ready, and then every size of antlers (a new model costs 10 ms or so, which you'd feel mid-hunt)
+  samples() { return Object.keys(SPECIES).map((k) => { const m = buildQuadrupedCached(coat(k)); markAnimal(m); return m; }).concat(Object.values(this.signs.mats).map((m) => new THREE.Mesh(this.signs.geo, m))); }
+  *variants() { for (const [k, S] of Object.entries(SPECIES)) if (S.antlers) for (const antlerScale of [1, 0.75, 1.25]) { buildQuadrupedCached({ ...coat(k), antlers: S.antlers, antlerScale }); yield; } }
   habitatPoint(a, r) { let best = null, bs = -1; for (let i = 0; i < 6; i++) { const p = a.randomPoint(r); const s = this.habitatScore(a.species, p.x, p.z) + Math.random(); if (s > bs) { bs = s; best = p; } } return best; }
   spawnAround() {
     const g = this.game, p = g.player.vehicle ? g.player.vehicle.pos : g.player.pos; const big = this.list.filter((a) => !a.dead).length;

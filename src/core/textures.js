@@ -3,21 +3,16 @@ import * as THREE from 'three';
 import { mulberry32 } from './utils.js';
 
 const cache = new Map();
-// Low-spec machines (little RAM / integrated graphics): big textures are drawn at full size, then shrunk
-// before they go to the GPU (a 1024x256 sign becomes 512x128 = a quarter of the memory), and anisotropic
+// Low-spec machines (little RAM / integrated graphics): big textures are drawn at half size
+// (a 1024x256 sign becomes 512x128 = a quarter of the memory), and anisotropic
 // filtering is turned down. Set once at boot by main.js before anything is built.
 export const texQ = { scale: 1, aniso: 8 };
 export function setTexQuality(lowSpec) { texQ.scale = lowSpec ? 0.5 : 1; texQ.aniso = lowSpec ? 2 : 8; }
-function shrink(c) {
-  if (texQ.scale >= 1 || c.width * c.height < 256 * 256) return c;
-  const s = document.createElement('canvas'); s.width = Math.max(64, Math.round(c.width * texQ.scale)); s.height = Math.max(32, Math.round(c.height * texQ.scale));
-  const g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, s.width, s.height); c.width = c.height = 0; return s;
-}
 function make(key, w, h, draw, { repeat = true, srgb = true } = {}) {
   if (cache.has(key)) return cache.get(key);
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); draw(g, w, h);
-  const t = new THREE.CanvasTexture(shrink(c));
+  const c = document.createElement('canvas'), small = texQ.scale < 1 && w * h >= 256 * 256; c.width = small ? Math.max(64, Math.round(w * texQ.scale)) : w; c.height = small ? Math.max(32, Math.round(h * texQ.scale)) : h;
+  const g = c.getContext('2d'); if (small) g.scale(c.width / w, c.height / h); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = texQ.aniso;

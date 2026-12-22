@@ -12,7 +12,7 @@ export class Camp {
   constructor(game) {
     this.game = game; this.group = new THREE.Group(); game.scene.add(this.group);
     this.fires = []; this.placed = []; this.drops = []; this.cams = []; this.photos = []; this.decoys = [];
-    this.fireLight = new THREE.PointLight(0xff8a3a, 0, 14, 1.6); this.fireLight.castShadow = false; game.scene.add(this.fireLight);
+    this.fireLight = game.lights.fire;
     this._t = 0; this._camT = 0;
   }
   // ---------------------------------------------------------- fires

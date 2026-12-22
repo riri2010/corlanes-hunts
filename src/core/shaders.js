@@ -2,6 +2,20 @@
 import * as THREE from 'three';
 import { worldTex } from './textures.js';
 
+// Lamps. The stock shader works out every lamp for every pixel, lit or not (14 of them, even at noon), and is slow to build because the loop is
+// written out in full. This one skips lamps that are off or out of reach. (No shadow maps in this game, so that part is gone too.)
+{
+  const C = THREE.ShaderChunk, s = C.lights_fragment_begin, a = s.indexOf('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )'), b = s.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
+  const loop = (N, list, info) => `#if ( ${N} > 0 ) && defined( RE_Direct )
+ for ( int i = 0; i < ${N}; i ++ ) {
+  if ( ${list}[ i ].color == vec3( 0.0 ) ) continue; vec3 toLamp = ${list}[ i ].position - geometryPosition; if ( dot( toLamp, toLamp ) > ${list}[ i ].distance * ${list}[ i ].distance ) continue;
+  ${info}( ${list}[ i ], geometryPosition, directLight ); if ( directLight.visible ) RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+ }
+#endif
+`;
+  if (a > 0 && b > a) C.lights_fragment_begin = s.slice(0, a) + loop('NUM_POINT_LIGHTS', 'pointLights', 'getPointLightInfo') + loop('NUM_SPOT_LIGHTS', 'spotLights', 'getSpotLightInfo') + s.slice(b);
+}
+
 export const seasonUniforms = {
   uSnow: { value: 0 },      // 0..1 ground snow cover
   uAutumn: { value: 0 },    // 0..1 autumn colour shift for greens
@@ -11,8 +25,9 @@ export const seasonUniforms = {
 };
 
 export function addSeason(material, { autumn = true, snow = true, snowMin = 0.55, snowMax = 0.85, snowAmt = 1, snowTex = '1.0' } = {}) { // snowTex: shader code that shades the snow
+  const snowK = { value: new THREE.Vector3(snowMin, snowMax, snowAmt) };
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uSnow = seasonUniforms.uSnow;
+    shader.uniforms.uSnowK = snowK; shader.uniforms.uSnow = seasonUniforms.uSnow;
     shader.uniforms.uAutumn = seasonUniforms.uAutumn;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWN;')
@@ -23,13 +38,13 @@ export function addSeason(material, { autumn = true, snow = true, snowMin = 0.55
       vec3 autumnC = vec3(diffuseColor.g * 1.3, diffuseColor.g * 0.95, diffuseColor.g * 0.3);
       diffuseColor.rgb = mix(diffuseColor.rgb, autumnC, uAutumn * greenM * 0.75);`;
     if (snow) frag += `
-      float snM = uSnow * ${snowAmt.toFixed(2)} * smoothstep(${snowMin.toFixed(2)}, ${snowMax.toFixed(2)}, vWN.y);
+      float snM = uSnow * uSnowK.z * smoothstep(uSnowK.x, uSnowK.y, vWN.y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.94) * ${snowTex}, snM);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nuniform float uSnow;\nuniform float uAutumn;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nuniform float uSnow;\nuniform float uAutumn;\nuniform vec3 uSnowK;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + frag);
   };
-  material.customProgramCacheKey = () => 'season' + autumn + snow + snowMin + snowMax + snowAmt + snowTex;
+  material.customProgramCacheKey = () => 'season' + autumn + snow + snowTex;
   return material;
 }
 

@@ -1280,7 +1280,7 @@ class Traffic {
 export class Vehicles {
   constructor(game) {
     this.game = game; this.list = []; this.cam3 = false; this.look = { yaw: 0, pitch: 0 }; this.testDrive = null;
-    this.head = new THREE.SpotLight(0xfff4dd, 0, 90, 0.55, 0.45, 1.2); this.head.castShadow = false; game.scene.add(this.head); game.scene.add(this.head.target);
+    this.head = game.lights.truck;
     this.riderModel = buildHuman({ skin: 0xe0b090, shirt: 0x6b6a4a, pants: 0x4a4a3a, cap: 0xff6a00 }); this.riderModel.visible = false; game.scene.add(this.riderModel);
   }
   init() {

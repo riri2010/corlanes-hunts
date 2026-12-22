@@ -7,9 +7,123 @@
 <meta name="description" content="Corlanes Hunts is a first-person open-world hunting simulator set in rural northern British Columbia. Walk into Corlanes Sporting Goods to shop with Greg and his yellow dog Hank, buy a truck, quad or horse at the dealership, drive logging roads, hunt deer, moose, elk, bears and birds, then field-dress and butcher your harvest. Realistic 3D hunting game with weather, seasons, survival needs and a hard-rock truck radio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<!-- preload: made by tools/preload.mjs, run it after adding or removing a file in src/ -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin>
+<link rel="modulepreload" href="src/gate.js">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/core/input.js">
+<link rel="modulepreload" href="src/core/physics.js">
+<link rel="modulepreload" href="src/core/utils.js">
+<link rel="modulepreload" href="src/core/interact.js">
+<link rel="modulepreload" href="src/core/rig.js">
+<link rel="modulepreload" href="src/core/audio.js">
+<link rel="modulepreload" href="src/core/music.js">
+<link rel="modulepreload" href="src/world/terrain.js">
+<link rel="modulepreload" href="src/world/layout.js">
+<link rel="modulepreload" href="src/core/textures.js">
+<link rel="modulepreload" href="src/core/shaders.js">
+<link rel="modulepreload" href="src/world/vegetation.js">
+<link rel="modulepreload" href="src/world/treeModels.js">
+<link rel="modulepreload" href="src/world/time.js">
+<link rel="modulepreload" href="src/world/weather.js">
+<link rel="modulepreload" href="src/world/corlanes.js">
+<link rel="modulepreload" href="src/world/buildings.js">
+<link rel="modulepreload" href="src/data/itemModels.js">
+<link rel="modulepreload" href="src/data/items.js">
+<link rel="modulepreload" href="src/world/batch.js">
+<link rel="modulepreload" href="src/world/trophywall.js">
+<link rel="modulepreload" href="src/data/monsters.js">
+<link rel="modulepreload" href="src/world/town.js">
+<link rel="modulepreload" href="src/world/property.js">
+<link rel="modulepreload" href="src/entities/cat.js">
+<link rel="modulepreload" href="src/entities/quadruped.js">
+<link rel="modulepreload" href="src/core/post.js">
+<link rel="modulepreload" href="src/world/farm.js">
+<link rel="modulepreload" href="src/world/shed.js">
+<link rel="modulepreload" href="src/world/ranch.js">
+<link rel="modulepreload" href="src/entities/npc.js">
+<link rel="modulepreload" href="src/world/fields.js">
+<link rel="modulepreload" href="src/world/sites.js">
+<link rel="modulepreload" href="src/world/mxtrack.js">
+<link rel="modulepreload" href="src/entities/player.js">
+<link rel="modulepreload" href="src/entities/haycrew.js">
+<link rel="modulepreload" href="src/world/regions.js">
+<link rel="modulepreload" href="src/world/dunes/terrain.js">
+<link rel="modulepreload" href="src/world/dunes/layout.js">
+<link rel="modulepreload" href="src/world/edmonton/layout.js">
+<link rel="modulepreload" href="src/world/edmonton/city.js">
+<link rel="modulepreload" href="src/world/dunes/tunnel.js">
+<link rel="modulepreload" href="src/core/warmup.js">
+<link rel="modulepreload" href="src/world/dunes/world.js">
+<link rel="modulepreload" href="src/world/towns.js">
+<link rel="modulepreload" href="src/systems/business.js">
+<link rel="modulepreload" href="src/entities/vehicles.js">
+<link rel="modulepreload" href="src/systems/inventory.js">
+<link rel="modulepreload" href="src/entities/boats.js">
+<link rel="modulepreload" href="src/world/wakes.js">
+<link rel="modulepreload" href="src/systems/tour.js">
+<link rel="modulepreload" href="src/entities/cutouts.js">
+<link rel="modulepreload" href="src/entities/playerBody.js">
+<link rel="modulepreload" href="src/entities/dogs.js">
+<link rel="modulepreload" href="src/entities/bigfoot.js">
+<link rel="modulepreload" href="src/entities/monsterBody.js">
+<link rel="modulepreload" href="src/entities/creature.js">
+<link rel="modulepreload" href="src/data/creatures.js">
+<link rel="modulepreload" href="src/entities/yeti.js">
+<link rel="modulepreload" href="src/entities/wendigo.js">
+<link rel="modulepreload" href="src/entities/skinwalker.js">
+<link rel="modulepreload" href="src/entities/animals.js">
+<link rel="modulepreload" href="src/entities/cocainebear.js">
+<link rel="modulepreload" href="src/net/multiplayer.js">
+<link rel="modulepreload" href="src/entities/planeModel.js">
+<link rel="modulepreload" href="src/entities/planeSystems.js">
+<link rel="modulepreload" href="src/systems/jumpscare.js">
+<link rel="modulepreload" href="src/systems/cryptids.js">
+<link rel="modulepreload" href="src/systems/casino.js">
+<link rel="modulepreload" href="src/systems/townshops.js">
+<link rel="modulepreload" href="src/world/stores.js">
+<link rel="modulepreload" href="src/world/airfield.js">
+<link rel="modulepreload" href="src/entities/plane.js">
+<link rel="modulepreload" href="src/systems/planeGuide.js">
+<link rel="modulepreload" href="src/world/bridges.js">
+<link rel="modulepreload" href="src/systems/spearfishing.js">
+<link rel="modulepreload" href="src/systems/fishing.js">
+<link rel="modulepreload" href="src/entities/seamonster.js">
+<link rel="modulepreload" href="src/entities/rougarou.js">
+<link rel="modulepreload" href="src/entities/elilbon.js">
+<link rel="modulepreload" href="src/entities/weatherfauna.js">
+<link rel="modulepreload" href="src/systems/yachting.js">
+<link rel="modulepreload" href="src/systems/taxes.js">
+<link rel="modulepreload" href="src/systems/photos.js">
+<link rel="modulepreload" href="src/systems/marina.js">
+<link rel="modulepreload" href="src/systems/newtowns.js">
+<link rel="modulepreload" href="src/world/frostbite.js">
+<link rel="modulepreload" href="src/world/plains.js">
+<link rel="modulepreload" href="src/world/swamp.js">
+<link rel="modulepreload" href="src/ui/ui.js">
+<link rel="modulepreload" href="src/systems/shop.js">
+<link rel="modulepreload" href="src/systems/gunsmith.js">
+<link rel="modulepreload" href="src/systems/talk.js">
+<link rel="modulepreload" href="src/systems/survival.js">
+<link rel="modulepreload" href="src/systems/camp.js">
+<link rel="modulepreload" href="src/systems/jobs.js">
+<link rel="modulepreload" href="src/systems/hunting.js">
+<link rel="modulepreload" href="src/systems/butcher.js">
+<link rel="modulepreload" href="src/systems/save.js">
+<link rel="modulepreload" href="src/world/groundShade.js">
+<link rel="preload" as="image" href="assets/textures/bark.webp" crossorigin>
+<link rel="preload" as="image" href="assets/textures/dirt.webp" crossorigin>
+<link rel="preload" as="image" href="assets/textures/foliage.webp" crossorigin>
+<link rel="preload" as="image" href="assets/textures/trees_far.webp" crossorigin>
+<link rel="preload" as="image" href="assets/textures/turf.webp" crossorigin>
+<!-- /preload -->
 </head>
 <body>
 <canvas id="c"></canvas>

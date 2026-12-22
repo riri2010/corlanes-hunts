@@ -61,19 +61,20 @@ export class DunesTerrain extends Terrain {
     return h;
   }
 
-  generate() {
+  generate() { for (const _ of this.generateSteps()); }
+  *generateSteps() { // a few rows at a time, so it can be worked out while you drive toward the tunnel
     const n = this.n, h = this.h, half = this.half, cell = this.cell;
-    const forEach = (fn) => { for (let j = 0; j < n; j++) { const z = -half + j * cell; for (let i = 0; i < n; i++) fn(j * n + i, -half + i * cell, z); } };
-    forEach((k, x, z) => { h[k] = this.baseHeight(x, z); });
+    const forEach = function* (fn) { for (let j = 0; j < n; j++) { if (j % 4 === 0) yield; const z = -half + j * cell; for (let i = 0; i < n; i++) fn(j * n + i, -half + i * cell, z); } };
+    yield* forEach((k, x, z) => { h[k] = this.baseHeight(x, z); });
     // soften the bluffs a little so they read as ridgelines at 10 m spacing
-    for (let pass = 0; pass < 2; pass++) { const src = h.slice(); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i; const w = smoothstep(60, 140, src[k]); if (w <= 0) continue; const avg = (src[k - 1] + src[k + 1] + src[k - n] + src[k + n] + src[k - n - 1] + src[k - n + 1] + src[k + n - 1] + src[k + n + 1] + src[k] * 2) / 10; h[k] = lerp(src[k], avg, w * 0.8); } }
+    for (let pass = 0; pass < 2; pass++) { yield; const src = h.slice(); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i; const w = smoothstep(60, 140, src[k]); if (w <= 0) continue; const avg = (src[k - 1] + src[k + 1] + src[k - n] + src[k + n] + src[k - n - 1] + src[k - n + 1] + src[k + n - 1] + src[k + n + 1] + src[k] * 2) / 10; h[k] = lerp(src[k], avg, w * 0.8); } }
     // --- town pads (levelled), before the lake and roads
     const pads = [this.landing, this.dam].map((t) => ({ ...t, blend: 55 })); this.pads = pads;
     for (const p of pads) p.h = (p === pads[0] ? LAKE.level + 3.4 : this.gridSample(p.x, p.z) - 0.4);
     this.townH = pads[0].h; this.damH = pads[1].h;
-    forEach((k, x, z) => { for (const p of pads) { const d = Math.hypot(x - p.x, z - p.z); if (d > p.r + p.blend) continue; h[k] = lerp(p.h, h[k], smoothstep(p.r, p.r + p.blend, d)); } });
+    yield* forEach((k, x, z) => { for (const p of pads) { const d = Math.hypot(x - p.x, z - p.z); if (d > p.r + p.blend) continue; h[k] = lerp(p.h, h[k], smoothstep(p.r, p.r + p.blend, d)); } });
     // --- the lake: a wide shallow bowl, long pale beaches
-    forEach((k, x, z) => {
+    yield* forEach((k, x, z) => {
       const d = this.lakeD(x, z); if (d > 150) return;
       if (d < 0) { const t = clamp(-d / (LAKE.r * 0.9), 0, 1); h[k] = LAKE.level - 0.6 - 15 * Math.pow(t, 0.8) * (0.8 + 0.2 * this.noise[6](x / 50, z / 50)); }
       else { const t = smoothstep(0, 150, d); const beach = LAKE.level + 0.35 + d * 0.026; h[k] = lerp(beach, Math.max(h[k], LAKE.level + 1.2), t); }
@@ -85,7 +86,7 @@ export class DunesTerrain extends Terrain {
       let mn = 1e9; for (let a = 0; a < 12; a++) mn = Math.min(mn, this.gridSample(x + Math.cos(a / 12 * 6.283) * 36, z + Math.sin(a / 12 * 6.283) * 36));
       this.ponds.push({ x, z, r: 30 + (i % 3) * 8, level: mn - 0.4 });
     }
-    for (const P of this.ponds) forEach((k, x, z) => { const d = Math.hypot(x - P.x, z - P.z); if (d > P.r + 30) return; if (d < P.r) h[k] = P.level - 0.5 - 1.6 * (1 - d / P.r); else { const t = (d - P.r) / 30; h[k] = lerp(P.level + 0.25, Math.max(h[k], P.level + 0.5), smoothstep(0, 1, t)); } });
+    for (const P of this.ponds) yield* forEach((k, x, z) => { const d = Math.hypot(x - P.x, z - P.z); if (d > P.r + 30) return; if (d < P.r) h[k] = P.level - 0.5 - 1.6 * (1 - d / P.r); else { const t = (d - P.r) / 30; h[k] = lerp(P.level + 0.25, Math.max(h[k], P.level + 0.5), smoothstep(0, 1, t)); } });
     // --- roads
     const L = this.landing, Dm = this.dam;
     const main = [[PORTAL.x - 80, PORTAL.z], [PORTAL.x, PORTAL.z], [-880, 585], [-640, 560], [-420, 520], [-250, 470], [L.x - 160, L.z + 60], [L.x - 60, L.z + 24], [L.x, L.z], [L.x + 140, L.z - 60], [260, 190], [480, -30], [640, -300], [Dm.x - 80, Dm.z + 120], [Dm.x, Dm.z + 40], [Dm.x + 10, Dm.z - 40]];
@@ -100,14 +101,14 @@ export class DunesTerrain extends Terrain {
       const samples = s.map((p, i) => { const nx = s[Math.min(i + 1, s.length - 1)].x - s[Math.max(i - 1, 0)].x, nz = s[Math.min(i + 1, s.length - 1)].z - s[Math.max(i - 1, 0)].z; const l = Math.hypot(nx, nz) || 1; const smp = { x: p.x, z: p.z, h: hh[i], half: R.half, type: R.type, road: R, dx: nx / l, dz: nz / l, i }; this.roadHash.insert(p.x, p.z, smp); return smp; });
       this.roads.push({ def: R, samples });
     }
-    forEach((k, x, z) => {
+    yield* forEach((k, x, z) => {
       const near = this.roadHash.queryFast(x, z, []); if (!near.length) return;
       let best = null, bd = Infinity; for (const s of near) { const d = Math.hypot(x - s.x, z - s.z); if (d < bd) { bd = d; best = s; } }
       const flat = best.half + 2.5;
       if (bd < flat) h[k] = best.h - 0.05; else if (bd < flat + 14) h[k] = lerp(best.h - 0.05, h[k], smoothstep(flat, flat + 14, bd));
     });
     // --- tunnel mouth: a level apron in front of the portal so the highway comes out of a cutting
-    { const P = PORTAL, ph = this.gridSample(P.x + 40, P.z); this.portalH = ph; forEach((k, x, z) => { const d = Math.hypot(x - (P.x + 30), z - P.z); if (d > 70) return; h[k] = lerp(ph - 0.05, h[k], smoothstep(34, 70, d)); }); }
+    { const P = PORTAL, ph = this.gridSample(P.x + 40, P.z); this.portalH = ph; yield* forEach((k, x, z) => { const d = Math.hypot(x - (P.x + 30), z - P.z); if (d > 70) return; h[k] = lerp(ph - 0.05, h[k], smoothstep(34, 70, d)); }); }
   }
 
   // ---------------------------------------------------------------- queries (the base class's ocean / swamp / airfield bits don't apply here)
@@ -198,18 +199,21 @@ export class DunesTerrain extends Terrain {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; group.add(m); return group;
   }
-  mapCanvas(px = 800) {
-    if (this._map) return this._map;
-    const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); const img = g.createImageData(px, px); const tmp = new THREE.Vector3();
-    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
-      const wx = -this.half + (x + 0.5) / px * this.size, wz = -this.half + (y + 0.5) / px * this.size; const hh = this.heightAt(wx, wz); this.normalAt(wx, wz, tmp);
+  // The map picture. It takes a moment to work out, so it is done a few rows at a time: paintMap(ms) returns true while there is more to do
+  mapCanvas(px = 800) { if (!this._map) { const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); g.fillStyle = '#7d8a5c'; g.fillRect(0, 0, px, px); this._map = c; this._mapJob = this.mapRows(c, g, px); } return this._map; }
+  paintMap(ms) { this.mapCanvas(); const t = performance.now(); while (this._mapJob) { if (this._mapJob.next().done) this._mapJob = null; else if (performance.now() - t > ms) break; } return !!this._mapJob; }
+  *mapRows(c, g, px) {
+    const n = px >> 1, small = document.createElement('canvas'), sg = small.getContext('2d'), img = sg.createImageData(n, n), tmp = new THREE.Vector3(); small.width = small.height = n; // worked out at half size and smoothed up; the roads go on top at full size
+    for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) {
+      const wx = -this.half + (x + 0.5) / n * this.size, wz = -this.half + (y + 0.5) / n * this.size; const hh = this.heightAt(wx, wz); this.normalAt(wx, wz, tmp);
       let col; if (this.waterDepth(wx, wz) > 0.1) col = [70, 120, 140];
       else { const fd = this.forestDensity(wx, wz), dm = this.duneMask(wx, wz); col = dm > 0.3 ? [226, 204, 150] : fd > 0.4 ? [92, 112, 70] : hh > 90 ? [190, 130, 96] : [160, 158, 100]; const sh = clamp(0.55 + (tmp.x * -0.6 + tmp.z * -0.4 + tmp.y * 0.6) * 0.7, 0.45, 1.2); col = col.map((v) => v * sh); }
-      const k = (y * px + x) * 4; img.data[k] = col[0]; img.data[k + 1] = col[1]; img.data[k + 2] = col[2]; img.data[k + 3] = 255;
+      const k = (y * n + x) * 4; img.data[k] = col[0]; img.data[k + 1] = col[1]; img.data[k + 2] = col[2]; img.data[k + 3] = 255;
     }
-    g.putImageData(img, 0, 0); const toP = (v) => (v + this.half) / this.size * px;
+    yield; }
+    sg.putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, px, px);
+    const toP = (v) => (v + this.half) / this.size * px;
     for (const R of this.roads) { g.strokeStyle = R.def.type === 'paved' ? '#2b2b2b' : R.def.type === 'trail' ? '#7a5a3a' : '#b58a55'; g.lineWidth = R.def.type === 'paved' ? 3 : 2; g.beginPath(); R.samples.forEach((s, i) => (i ? g.lineTo(toP(s.x), toP(s.z)) : g.moveTo(toP(s.x), toP(s.z)))); g.stroke(); }
-    this._map = c; return c;
   }
 }
 const ROADS_DEF = [

@@ -28,6 +28,6 @@ export function poseMonster(m, dt, sp, opt = {}) {
 export async function warmCreatures(game, ids) {
   await preloadCreatures(ids, async (id, gltf) => {
     const m = game[id]; if (!m?.body?.ready) await new Promise((r) => setTimeout(r, 50)); const o = m?.body?.group; if (!o) return;
-    try { gltf.scene.traverse((q) => { const mt = q.material; if (mt) for (const t of [mt.map, mt.normalMap]) if (t) game.renderer.initTexture(t); }); await game.renderer.compileAsync?.(o, game.camera, game.scene); } catch (e) { /* it will simply compile when first seen */ }
+    try { gltf.scene.traverse((q) => { const mt = q.material; if (mt) for (const t of [mt.map, mt.normalMap]) if (t) game.renderer.initTexture(t); }); game.warm.begin(o); await game.warm.finish(); await game.warm.upload([o], { budget: 6 }); } catch (e) { /* it will simply compile when first seen */ }
   });
 }
