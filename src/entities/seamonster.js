@@ -33,6 +33,13 @@ export class SeaMonster {
     this.target = new THREE.Vector3(); this.commit = new THREE.Vector3(); this.agentPos = null; this.kills = 0; this.grudge = 0; this.hurtThisFight = false; this.awayT = 0; // it holds grudges: hurt it and it returns sooner and bites harder
   }
   reset() { this.hide(); this.state = 'away'; this.cool = 110; this.expose = 0; this.hp = 100; }
+  get model() { return this.group; }
+  // multiplayer: what a friend's screen needs to draw this one, and drawing theirs here (y: how high the neck is, or how deep it has sunk)
+  share() { return [this.head.x, this.neckUp > 0.02 ? this.neckUp : -this.sink, this.head.z, this.yaw, this.state === 'lunge' ? 2 : this.state === 'strike' ? 1 : 0]; }
+  ghost(dt, x, y, z, yaw, st) {
+    this.t += dt; this.head.set(x, 0, z); this.yaw = yaw; this.neckUp = Math.max(0, y); this.sink = Math.max(0, -y); this.swim = 1; this.state = st > 1.5 ? 'lunge' : st > 0.5 ? 'strike' : 'stalk';
+    const wl = this.game.terrain.waterLevelAt(x, z); this.wl = wl > -1e8 ? wl : 0; this.group.visible = this.body.ready; this.layout(dt);
+  }
   hide() { this.group.visible = false; this.state = 'away'; this.agentPos = null; }
   get active() { return this.state !== 'away'; }
   get surfaced() { return this.group.visible && (this.state === 'strike' || this.state === 'lunge' || this.state === 'recoil' || this.state === 'stalk' && this.swim > 0.5); }

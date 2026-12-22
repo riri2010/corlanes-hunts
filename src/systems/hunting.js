@@ -46,7 +46,7 @@ export class Hunting {
     for (const pf of this.puffs) if (pf.t > 0) { pf.t -= dt; pf.s.material.opacity = pf.t * 0.6; pf.s.scale.multiplyScalar(1 + dt * 1.5); pf.s.position.y += dt * 0.3; if (pf.t <= 0) pf.s.visible = false; }
     this.flash.material.opacity = Math.max(0, this.flash.material.opacity - dt * 20);
     // headlamp
-    if (inp.hit('KeyL') && !g.modal) { if (inv.has('headlamp')) { this.headlamp = !this.headlamp; g.audio?.click(); } else g.ui.note('You don\'t have a headlamp.', 'bad'); }
+    if (inp.hit('KeyL') && !g.modal && !inp.down('ShiftLeft') && inv.has('headlamp')) { this.headlamp = !this.headlamp; g.audio?.click(); }
     this.lamp.intensity = this.headlamp && !p.vehicle ? 60 : 0;
     const busy = g.modal || p.vehicle || g.fishing?.out || g.spearfish?.out || g.photos?.on;
     if (this.vm) this.vm.visible = !busy && !this.binos && !(this.scoped && this.aimT > 0.85) && !g.camView;

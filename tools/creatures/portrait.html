@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body style="margin:0;background:#445"><canvas id="c"></canvas>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three'; import { Creature, loadCreature } from '/src/entities/creature.js'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const N = 360, W = N * 4, H = N * 2, r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setClearColor(0, 0); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25; r.setScissorTest(true);
+const S = { bigfoot: [[0.55, 0.0, 2.3], 32, { }], yeti: [[-0.6, -0.05, 2.5], 34, { jaw: 0.5 }], wendigo: [[0.5, -0.1, 2.35], 36, { jaw: 0.35 }], rougarou: [[-0.6, -0.05, 1.8], 34, { jaw: 0.6 }], seamonster: null, elilbon: [[0.4, -0.2, 1.8], 36, { jaw: 0.3 }], skinwalker: [[-0.45, 0.0, 1.9], 32, { quad: 0, jaw: 0.35 }], cocainebear: [[0.35, 0.0, 1.5], 34, { }] };
+let i = 0; for (const [id, c0] of Object.entries(S)) {
+  const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xb8d0ff, 0x40382c, 1.3)); const key = new THREE.DirectionalLight(0xffe2b8, 3.2), rim = new THREE.DirectionalLight(0x7fb0ff, 3.5); scene.add(key, rim); key.position.set(3, 4, 4); rim.position.set(-4, 3, -4);
+  const x = (i % 4) * N, y = H - (Math.floor(i / 4) + 1) * N; r.setViewport(x, y, N, N); r.setScissor(x, y, N, N); i++; let cam;
+  if (!c0) { const g = await new GLTFLoader().loadAsync('/assets/models/seamonster.glb'); scene.add(g.scene); g.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material.vertexColors = !!o.geometry.attributes.color; } if (o.isBone && o.name === 'jaw') o.rotation.x = 0.5; }); cam = new THREE.PerspectiveCamera(30, 1, .05, 100); cam.position.set(4.2, 1.3, 6.6); cam.lookAt(0, 0.1, 0.4); }
+  else { await loadCreature(id); const c = new Creature(id); while (!c.ready) await new Promise((s) => setTimeout(s, 30)); scene.add(c.group); const [cp, fov, a] = c0, K = c.L.faceDist || 1, off = new THREE.Vector3(...cp).multiplyScalar(K); for (let k = 0; k < 80; k++) c.animate(0.033, { speed: 0, night: 0.55, camDist: 1.5, quad: 0, ...a, look: c.headPos().add(off) }); const h = c.headPos(); h.y -= (id === 'wendigo' ? -0.12 : id === 'elilbon' ? 0.02 : 0.06) * K; cam = new THREE.PerspectiveCamera(fov, 1, .05, 100); cam.position.copy(h).add(off); cam.lookAt(h); }
+  r.render(scene, cam);
+}
+window.done = 1;
+</script></body></html>

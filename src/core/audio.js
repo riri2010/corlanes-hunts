@@ -29,6 +29,7 @@ export class AudioEngine {
       roof: this.loop(this.brown, [['bandpass', 900, 0.7]]),
       creek: this.loop(this.noise, [['bandpass', 1100, 0.9], ['peaking', 2600, 1, 6]]),
       room: this.loop(this.brown, [['lowpass', 180]]),
+      dread: this.loop(this.brown, [['lowpass', 62], ['peaking', 38, 2, 9]]),
       hum: this.oscLoop(120, 'sine'),
       fire: this.loop(this.brown, [['bandpass', 600, 0.5]]),
     };
@@ -248,7 +249,7 @@ export class AudioEngine {
     if (L.positionX) { L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
     else { L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, 0, 1, 0); }
     const W = g.weather, pl = g.player; const inside = pl.interior && !pl.interior.porch; const inVeh = !!pl.vehicle;
-    const shelter = inside ? 0.15 : inVeh ? 0.35 : 1;
+    const hush = g.cryptids?.hush || 0, shelter = (inside ? 0.15 : inVeh ? 0.35 : 1) * (1 - 0.7 * hush); this.setLoop('dread', hush * hush * 0.55, 1.5); // something is near: the wind drops and a low rumble comes up
     const wind = clamp(W.windSpeed / 50, 0.05, 1.3);
     const alt = clamp((p.y - g.terrain.townH) / 300, 0, 1);
     this.setLoop('wind', (0.05 + wind * 0.35 + alt * 0.15) * shelter);
@@ -268,6 +269,7 @@ export class AudioEngine {
     this.fireT -= dt; if (fireV > 0 && this.fireT <= 0) { this.fireT = rand(0.05, 0.4); this.burst({ dur: 0.03, f: 2000 + Math.random() * 3000, q: 2, gain: 0.15 * fireV }); }
     // birds & ambient wildlife calls
     this.nextBird -= dt;
+    if (hush > 0.2) this.nextBird = Math.max(this.nextBird, 3); // and the birds stop
     if (this.nextBird <= 0 && !inside) {
       const h = g.time.hour, day = h > g.time.sunrise - 0.5 && h < g.time.sunset + 0.3, rainy = W.cur.rain > 0.3 || W.cur.snow > 0.5;
       const ang = Math.random() * 6.28, dist = rand(20, 80); const pos = { x: p.x + Math.cos(ang) * dist, y: p.y + rand(3, 12), z: p.z + Math.sin(ang) * dist };

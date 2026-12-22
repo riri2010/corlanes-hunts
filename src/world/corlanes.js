@@ -61,7 +61,10 @@ export function buildCorlanes(game, parent) {
   b.box(42, 3.8, 0.35, ext, 0, H + 1.9, 14.18, { collide: false });
   b.box(42.4, 0.3, 0.6, trim, 0, H + 3.85, 14.2, { collide: false });
   b.box(42.4, 0.22, 0.5, trim, 0, H + 0.1, 14.2, { collide: false });
-  b.sign('CORLANES', 22, 2.6, 0, H + 1.95, 14.42, { w: 1024, h: 256, bg: '#1e3a2a', fg: '#f4ead0', border: '#c9a24a', sub: 'SPORTING GOODS', subColor: '#e8a050', glow: true });
+  b.sign('CORLANES', 22, 2.6, 0, H + 1.95, 14.42, { w: 1024, h: 256, bg: '#1e3a2a', fg: '#f4ead0', border: '#c9a24a', sub: 'SPORTING GOODS · SINCE 1962', subColor: '#e8a050', glow: true });
+  // a nod to the real store, a short walk from Mile 0 of the Alaska Highway
+  b.box(0.5, 0.35, 0.5, Mats.concrete(0x9a968c), -23, 0.17, 18.5); b.box(0.26, 3.1, 0.26, Mats.paint(0xf2efe6), -23, 1.7, 18.5); b.box(0.36, 0.16, 0.36, Mats.paint(0x1e3a2a), -23, 3.32, 18.5, { collide: false });
+  b.sign('MILE 0', 1.5, 0.75, -23, 2.55, 18.7, { w: 512, h: 256, bg: '#f4f0e4', fg: '#1b1b1b', border: '#1e3a2a', sub: 'ALASKA HIGHWAY', subColor: '#8a2a1e' });
   b.sign('HUNTING · FISHING · CAMPING · LICENCES', 14, 0.7, 0, 3.75, 14.2, { w: 1024, h: 64, bg: '#2a1f16', fg: '#e8d8b0', border: null });
   // porch / boardwalk + awning
   b.floor(-20.3, 14.15, 20.3, 17.4, 0, Mats.planks(0x6e5236));

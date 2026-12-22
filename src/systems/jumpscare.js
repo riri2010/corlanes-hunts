@@ -33,7 +33,7 @@ export class Jumpscare {
   place(dt, dist, k, shake) {
     const b = this.body, cam = this.g.camera, L = LOOK[this.id]; if (!b?.ready) return; const f = cam.getWorldDirection(new THREE.Vector3()), G = b.group; f.y *= 0.4; f.normalize();
     G.position.set(0, 0, 0); G.rotation.set(0, Math.atan2(-f.x, -f.z), 0); G.updateMatrixWorld(true);
-    const look = b.headPos().addScaledVector(f, -2); b.animate(dt, { speed: 0, look, jaw: k, reach: k, roar: k > 0 ? 0.4 : 0, crouch: k > 0 ? 0 : 0.3, night: 1, camDist: 1, lit: 0.32 - 0.1 * k, quad: 0 });
+    const look = b.headPos().addScaledVector(f, -2); b.animate(dt, { speed: 0, look, jaw: k, reach: k, roar: k > 0 ? 0.4 : 0, crouch: k > 0 ? 0 : 0.3, night: 1, camDist: 1, lit: (0.32 - 0.1 * k) * (b.L.scareLit || 1), quad: 0 });
     const h = b.headPos(), j = () => (Math.random() - 0.5) * shake; h.y += (L.faceUp ?? 0.05) * b.H / 3; const d = dist * (L.faceDist || 1);
     G.position.set(cam.position.x + f.x * d - h.x + j(), cam.position.y + f.y * d - h.y + j(), cam.position.z + f.z * d - h.z + j());
     G.rotation.z = Math.sin(this.t * 2.6) * 0.05 * (1 - k); G.updateMatrixWorld(true);

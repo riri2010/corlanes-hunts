@@ -31,6 +31,7 @@ import { Skinwalker } from './entities/skinwalker.js';
 import { CocaineBear } from './entities/cocainebear.js';
 import { Multiplayer } from './net/multiplayer.js';
 import { Jumpscare } from './systems/jumpscare.js';
+import { Cryptids } from './systems/cryptids.js';
 import { warmCreatures } from './entities/monsterBody.js';
 import { Casino } from './systems/casino.js';
 import { TownShops } from './systems/townshops.js';
@@ -179,7 +180,7 @@ async function boot() {
   // other leftover props (racks, mounts, posters) well inside the store walls
   for (const b of [...world.children]) { if (game.interiorGroups.includes(b) || !b.isGroup) continue; for (const o of [...b.children]) if (!dyn.has(o) && !o.userData.ia) tryAttach(o, o.isGroup ? 0.3 : -0.8); }
   game.weather.sun.castShadow = false;
-  setupDistanceCulling(game); game.groundShade = new GroundShade(game);
+  setupDistanceCulling(game); game.groundShade = new GroundShade(game); game.cryptids = new Cryptids(game);
   newGame(true);
   // warm up: compile shaders once
   game.player.updateCamera(0); game.weather.update(0.01, camera.position); renderer.compile(scene, camera);
@@ -327,7 +328,7 @@ function handleKeys() {
   if (inp.hit('KeyJ')) g.property.goToCorlanes();
   if (inp.hit('KeyU')) g.property.goToDealer();
   if (inp.hit('F2')) ui.openWarp();
-  if (inp.hit('KeyL')) g.property.goToFeedStore();
+  if (inp.hit('KeyL') && (inp.down('ShiftLeft') || !g.inventory.has('headlamp'))) g.property.goToFeedStore(); // plain L is the headlamp once you own one
   if (inp.hit('KeyY')) g.dogs.command();
   if (inp.hit('KeyO')) g.dogs.call();
   if (inp.hit('KeyP')) ui.openPhone?.();
@@ -359,7 +360,7 @@ function loop() {
       g.hunting.update(dt);
     } else if (!player.vehicle) player.updateCamera(dt);
     g.vehicles.update(dt); if (live) { g.fishing?.update(dt); g.spearfish?.update(dt); } g.business?.update(dt);
-    g.greg.update(dt); g.haycrew?.update(dt); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); g.bigfoot.update(dt); g.yeti?.update(dt); g.wendigo?.update(dt); g.skinwalker?.update(dt); g.cocainebear?.update(dt); g.mp?.update(dt); g.jumpscare?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
+    g.greg.update(dt); g.haycrew?.update(dt); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); g.bigfoot.update(dt); g.yeti?.update(dt); g.wendigo?.update(dt); g.skinwalker?.update(dt); g.cocainebear?.update(dt); g.mp?.update(dt); g.jumpscare?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); g.cryptids.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
     const agents = [player.vehicle ? player.vehicle.pos : player.pos, g.greg.visible ? g.greg.pos : null, g.hank.agentPos, g.cash.agentPos, g.rockit?.agentPos, ...g.dogs.agents, g.bigfoot.agentPos, g.yeti?.agentPos, g.wendigo?.agentPos, g.rougarou?.agentPos, g.elilbon?.agentPos, g.dale.visible ? g.dale.pos : null];
     for (const d of g.slidingDoors || []) d.update(dt, agents);
     for (const d of g.doors || []) d.update(dt);

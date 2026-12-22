@@ -37,7 +37,7 @@ export class Photos {
   }
   list() {
     const g = this.game, out = [];
-    for (const id of ['bigfoot', 'yeti', 'wendigo', 'rougarou', 'elilbon', 'skinwalker', 'cocainebear']) { const m = g[id]; if (m && m.state !== 'gone' && m.model?.visible) out.push({ id, pos: m.pos.clone().add(new THREE.Vector3(0, LIFT[id], 0)), state: m.state }); }
+    for (const id of ['bigfoot', 'yeti', 'wendigo', 'rougarou', 'elilbon', 'skinwalker', 'cocainebear']) { const m = g[id]; if (m && m.state !== 'gone' && m.model?.visible && !m.hiding) out.push({ id, pos: m.pos.clone().add(new THREE.Vector3(0, LIFT[id], 0)), state: m.state }); }
     const s = g.seamonster; if (s && s.state !== 'away' && s.group.visible && s.sp[0].y > (s.wl || 0) - 0.3) out.push({ id: 'seamonster', pos: s.sp[0].clone(), state: s.state });
     return out;
   }

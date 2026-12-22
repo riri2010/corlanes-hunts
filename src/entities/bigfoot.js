@@ -21,6 +21,8 @@ function footTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+const _v = new THREE.Vector3(), _f = new THREE.Vector3();
+
 export class Bigfoot {
   constructor(game) {
     this.game = game; this.pos = new THREE.Vector3(); this.yaw = 0; this.st = {}; this.state = 'gone';
@@ -54,11 +56,31 @@ export class Bigfoot {
   }
   canAppear() { const g = this.game, p = g.player; return this.body.ready && g.playing && !g.modal && !p.interior && !(p.vehicle && !p.vehicle.isHorse) && !g.vehicles?.testDrive; }
 
+  // a big spruce ahead of you to hide behind
+  findTree() {
+    const p = this.game.player, T = this.game.terrain, eye = p.eye || p.pos, best = [];
+    for (const t of this.game.vegetation?.trees || []) {
+      if (t.kind !== 'spruce' || t.s < 0.85) continue; const dx = t.x - p.pos.x, dz = t.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 20 || d > 46) continue;
+      if (Math.abs(wrapAngle(Math.atan2(dx, dz) - p.yaw - Math.PI)) > 1.1 || !this.wild(t.x, t.z)) continue; const s = new THREE.Vector3(t.x, T.heightAt(t.x, t.z), t.z); if (this.clearView(eye, s.clone().setY(s.y + 1.8))) best.push({ t, d });
+    }
+    return best.length ? pick(best).t : null;
+  }
+  // Peeking: half of him leans out past the branches. Look straight at him and he slips back behind the tree, then tries the other side.
+  peek(dt, toP) {
+    const g = this.game, p = g.player, t = this.tree, ax = (t.x - p.pos.x) / (Math.hypot(t.x - p.pos.x, t.z - p.pos.z) || 1), az = (t.z - p.pos.z) / (Math.hypot(t.x - p.pos.x, t.z - p.pos.z) || 1);
+    _v.set(this.pos.x, this.pos.y + 1.9, this.pos.z).sub(g.camera.position).normalize(); const looking = g.camera.getWorldDirection(_f).dot(_v) > 0.988;
+    this.duck -= dt; if (this.duck <= 0) { this.stareT = looking && this.out > 0.7 ? this.stareT + dt : Math.max(0, this.stareT - dt * 0.5); if (this.stareT > 1.7) { this.stareT = 0; this.duck = rand(2.2, 4.5); this.ducks++; this.swap = true; } }
+    if (this.duck > 0 && this.out < 0.05 && this.swap) { this.swap = false; if (Math.random() < 0.65) this.sideOut *= -1; }
+    this.out = damp(this.out, this.duck > 0 ? 0 : 1, this.duck > 0 ? 5 : 1.6, dt); const off = this.sideOut * this.out * (1.5 + t.s * 1.55), back = 0.7 + t.s * 0.35;
+    this.pos.set(t.x + ax * back - az * off, 0, t.z + az * back + ax * off); this.pos.y = g.terrain.heightAt(this.pos.x, this.pos.z);
+    return this.ducks >= 3 && this.out < 0.05; // lost his nerve
+  }
   appear(spot) {
-    const g = this.game, p = g.player;
+    const g = this.game, p = g.player; this.tree = null;
+    if (!spot && Math.random() < 0.7 && (this.tree = this.findTree())) { spot = new THREE.Vector3(this.tree.x, g.terrain.heightAt(this.tree.x, this.tree.z), this.tree.z); this.out = 0; this.duck = 1; this.stareT = 0; this.ducks = 0; this.sideOut = Math.random() < 0.5 ? 1 : -1; this.swap = false; }
     spot ||= this.findSpot(85, 170); if (!spot) return false;
     this.pos.copy(spot); this.yaw = Math.atan2(p.pos.x - spot.x, p.pos.z - spot.z);
-    this.state = 'watch'; this.timer = rand(7, 14); this.seenNow = false; this.lastPrint = this.pos.clone(); this.model.visible = true;
+    this.state = 'watch'; this.timer = this.tree ? rand(35, 55) : rand(7, 14); this.seenNow = false; this.lastPrint = this.pos.clone(); this.model.visible = true;
     this.walkDir = this.yaw + Math.PI + rand(-0.9, 0.9);
     return true;
   }
@@ -235,8 +257,9 @@ export class Bigfoot {
     if (this.state === 'chase') {
       sp = this.updateChase(dt); if (this.state === 'gone') return;
     } else if (this.state === 'watch') {
+      const spooked = this.tree && this.peek(dt, toP); if (spooked) this.timer = 0;
       this.yaw += wrapAngle(Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z) - this.yaw) * Math.min(1, dt * 2);
-      if (toP < 55 || this.timer <= 0) { if (toP < 55 && !touring && this.chaseOK() && Math.random() < 0.35) this.startChase(true); else { this.state = 'walk'; this.timer = rand(22, 30); this.lookBack = rand(4, 8); } }
+      const close = this.tree ? 13 : 55; if (toP < close || this.timer <= 0) { if (toP < close && !touring && this.chaseOK() && Math.random() < 0.35) this.startChase(true); else { this.state = 'walk'; this.timer = rand(22, 30); this.lookBack = rand(4, 8); } }
       if (this.state === 'watch' && p.noise > 1.2 && toP < 90) this.flee(p.pos);
     } else if (this.state === 'walk' || this.state === 'run') {
       const run = this.state === 'run'; sp = run ? 9 : 2.1;
@@ -251,7 +274,7 @@ export class Bigfoot {
     // looking back over his shoulder at you as he walks off
     let look = 0; if (this.state === 'walk') { this.lookBack -= dt; if (this.lookBack < 0 && this.lookBack > -2.5) look = clamp(wrapAngle(Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z) - this.yaw), -1.4, 1.4); }
     // did you see him? (in front of you, in range, not behind a hill)
-    if (!this.seenNow) {
+    if (!this.seenNow && !this.hiding) {
       const c = this.pos.clone(); c.y += 1.8; const e = p.eye || p.pos; const v = c.clone().sub(e); const dist = v.length(); v.normalize();
       const f = g.camera.getWorldDirection(new THREE.Vector3()); const fov = g.hunting?.binos || (g.hunting?.aiming && g.hunting?.scoped) ? 0.995 : 0.93;
       if (dist < 230 && f.dot(v) > fov && this.clearView(e, c)) {
@@ -264,9 +287,11 @@ export class Bigfoot {
     this.st.speed = sp * 0.75; // what other players' games are told
     const looks = this.state === 'watch' || look !== 0 || this.state === 'chase';
     poseMonster(this, dt, sp, { noLook: !looks, crouch: this.state === 'watch' && toP < 75 ? 0.35 : 0, roar: this.roarNow }); this.roarNow = 0;
+    this.model.rotation.z = this.state !== 'watch' || !this.tree ? 0 : -this.sideOut * this.out * 0.16; // leaning out
   }
   clearView(a, b) {
     const T = this.game.terrain; for (let i = 1; i < 12; i++) { const t = i / 12; const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, y = a.y + (b.y - a.y) * t; if (T.heightAt(x, z) > y + 0.3) return false; } return true;
   }
+  get hiding() { return !!this.tree && this.state === 'watch' && this.out < 0.5; } // tucked in behind the branches
   get agentPos() { return this.state === 'gone' ? null : this.pos; }
 }

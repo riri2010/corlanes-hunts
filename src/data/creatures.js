@@ -10,7 +10,7 @@
 export const LOOK = {
   seamonster: { fur: 0, rough: 0.42 },
   bigfoot: { fur: 0.075, shells: 16, gap: 0.0085, glow: 0xff7a2a, glowDay: 0, lean: 0.17, arms: 0.94, sway: 1, stride: 1, shut: 0.085 },
-  rougarou: { fur: 0.062, shells: 16, gap: 0.0085, comb: 1.15, glow: 0xffa21a, glowDay: 0.1, lean: 0.24, arms: 0.90, sway: 1, stride: 1, quad: 1, quadHip: 0.74, jaw: 0.5, ears: true, claws: true, fine: 2.4, roarUp: 0.08, tailUp: 0.15, faceDist: 1.0 },
+  rougarou: { fur: 0.062, shells: 16, gap: 0.0085, comb: 1.15, glow: 0xffa21a, glowDay: 0.1, lean: 0.24, arms: 0.90, sway: 1, stride: 1, quad: 1, quadHip: 0.74, jaw: 0.5, ears: true, claws: true, fine: 2.4, roarUp: 0.08, tailUp: 0.15, faceDist: 1.0, scareLit: 3 },
   yeti: { fur: 0.12, shells: 18, gap: 0.011, glow: 0x5fd4ff, glowDay: 0.12, lean: 0.24, arms: 0.93, sway: 1, stride: 1, quad: 1, quadHip: 0.62, claws: true, faceDist: 1.2 },
   wendigo: { fur: 0.085, shells: 14, gap: 0.0095, comb: 1.2, rough: 0.8, glow: 0xff4a10, glowDay: 0.7, glowK: 2.4, glowSize: 0.8, lean: 0.20, arms: 0.95, sway: 0.8, stride: 1, quad: 1, quadHip: 0.60, jaw: 0.55, twitch: 1, claws: true, faceDist: 1.2 },
   cocainebear: { quadruped: 1, fur: 0.085, shells: 16, gap: 0.010, comb: 1.1, fine: 2, glow: 0xff5a48, glowK: 0.45, glowDay: 0, lean: 0, arms: 0.90, sway: 1, stride: 0.62, paw: 0.235, jaw: 0.5, ears: true, tremble: 1, mad: 1, headDown: 0.35, roarUp: 0.05, faceDist: 1.6, faceUp: -0.22 },

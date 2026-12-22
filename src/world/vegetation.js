@@ -57,7 +57,7 @@ export class Vegetation {
       if (kind === 'aspen') { this.add('aspenTrunk', x, h - 0.1, z, s * 0.9, rot); }
       else this.add(kind, x, h - 0.15, z, s, rot, s * (0.9 + r() * 0.25));
       physics.addTree(x, z, (kind === 'aspen' ? 0.22 : 0.3) * s + 0.08, kind);
-      this.trees.push({ x, z, r: 0.3 * s, h: 12 * s });
+      this.trees.push({ x, z, r: 0.3 * s, h: 12 * s, kind, s });
       if (r() < 0.05) this.add('log', x + 3, T.heightAt(x + 3, z + 2), z + 2, 0.8 + r() * 0.4, r() * 6);
       if (r() < 0.08) this.add('bush', x + 4, T.heightAt(x + 4, z - 3), z - 3, 0.7 + r() * 0.6, r() * 6);
     }

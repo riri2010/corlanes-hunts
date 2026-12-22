@@ -1006,7 +1006,7 @@ export class Vehicle {
   shift(dir) {
     const g = this.game; const ng = (this.mGear || 0) + dir; if (ng > 5 || ng < -1) return;
     if (ng === -1 && this.speed > 1) { g.audio?.crash(0.12, this.pos); g.ui.note('Grrrind! Stop before you shift into reverse.', 'bad'); return; }
-    if (ng > 0 && dir < 0 && this.speed > this.gearTops()[ng] * 1.15) { this.cond = Math.max(0, this.cond - 2); g.ui.note('Over-revved! You\'re going too fast for that gear.', 'bad'); }
+    if (ng > 0 && dir < 0 && this.speed > this.gearTops()[ng] * 1.15) { this.cond = Math.max(Math.min(8, this.cond), this.cond - 2); g.ui.note('Over-revved! You\'re going too fast for that gear.', 'bad'); }
     this.mGear = ng; this.lug = 0; g.audio?.click();
   }
   place(p, yaw = this.yaw) {
@@ -1049,7 +1049,7 @@ export class Vehicle {
     const dm = !!(d.drift && this.driftMode && !this.isHorse); // drift mode: the car slides, the velocity lags behind where it points
     const clear = d.clear + (this.acc.lift ? 0.3 : 0);
     const flooded = depth > clear + 0.25 && !this.isHorse;
-    if (flooded && this.on) { this.on = false; g.ui.note('Engine flooded! The water was too deep.', 'bad'); g.audio?.splash(this.pos); this.cond = Math.max(0, this.cond - 15); }
+    if (flooded && this.on) { this.on = false; g.ui.note('Engine flooded! The water was too deep.', 'bad'); g.audio?.splash(this.pos); this.cond = Math.max(Math.min(8, this.cond), this.cond - 15); }
     const canRun = this.isHorse ? this.hunger > 0 : this.on && this.fuel > 0 && this.cond > 5;
     // forward direction & slope
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);

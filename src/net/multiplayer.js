@@ -6,12 +6,12 @@ import * as THREE from 'three';
 import { buildHuman, animateHuman } from '../entities/npc.js';
 import { buildModel, VEHICLES } from '../entities/vehicles.js';
 import { buildPlaneModel } from '../entities/planeModel.js';
-import { esc } from '../core/utils.js';
+import { esc, damp } from '../core/utils.js';
 
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm';
 const PREFIX = 'corlanes-hunts-room-';
 const SHIRTS = [0xc8302a, 0x2a6ad8, 0x3a9a4a, 0xd8a02a, 0x8a3ab0, 0xe8772e, 0x2aa8a8, 0xd84a8a];
-const MON = ['bigfoot', 'yeti', 'wendigo', 'skinwalker', 'cocainebear', 'rougarou', 'elilbon']; // monsters other players can see (sea monster not shared yet)
+const MON = ['bigfoot', 'yeti', 'wendigo', 'skinwalker', 'cocainebear', 'rougarou', 'elilbon', 'seamonster']; // monsters other players can see
 const hashStr = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
 
 function nameTag(text) {
@@ -35,7 +35,7 @@ class Remote {
     this.rd = s.rd || null; this.mo = s.mo || null; this.moT = performance.now();
     const now = performance.now(); if (!this.first && this.raw) { const dtm = Math.min(0.4, Math.max(0.04, (now - this.lastT) / 1000)); const nv = new THREE.Vector3(s.x - this.raw.x, s.y - this.raw.y, s.z - this.raw.z).divideScalar(dtm); if (nv.length() > 90) nv.setLength(90); this.vel.multiplyScalar(0.4).addScaledVector(nv, 0.6); } this.lastT = now; (this.raw ||= new THREE.Vector3()).set(s.x, s.y, s.z);
     this.want.set(s.x, s.y, s.z); this.wantYaw = s.h; this.speed = s.sp || 0; if (this.first) { this.pos.copy(this.want); this.yaw = s.h; this.first = false; }
-    if (s.q) this.wantQ.fromArray(s.q);
+    if (s.q) this.wantQ.fromArray(s.q); this.robot = !!s.rb;
     if (s.pv) this.setParked(s.pv);
     const key = s.v ? s.v + ':' + (s.vp ?? '') : null; if (key !== this.vkey) { this.vkey = key; this.setVehicle(s.v, s.vp); }
   }
@@ -96,9 +96,14 @@ class Remote {
     this.tag.visible = d < 160 && !(this.veh && this.veh.plane && d < 6); this.tag.position.set(0, this.veh ? (this.veh.cab ? 2.4 : 2.9) : 2.15, 0);
     if (this.veh) {
       const m = this.veh.g; if (this.veh.plane) { this.q.slerp(this.wantQ, k); m.position.set(0, 0, 0); m.quaternion.copy(this.q); this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); this.tag.position.y = 3; }
-      else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); m.rotation.y = this.yaw; for (const w of this.veh.wheels) { w.spin.rotation.x += (this.speed / w.r) * dt; } }
+      else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); m.rotation.y = this.yaw; for (const w of this.veh.wheels) { w.spin.rotation.x += (this.speed / w.r) * dt; } const u = m.userData.tf; if (u) this.strideRobot(u, dt); }
       if (!this.veh.cab) { const sp = this.veh.seat.clone().applyEuler(new THREE.Euler(0, this.yaw, 0)); this.human.position.set(sp.x, sp.y - 0.55, sp.z); this.human.rotation.y = this.yaw; this.st.sit = true; this.st.speed = 0; animateHuman(this.human, this.st, dt); }
     } else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); this.human.position.set(0, 0, 0); this.human.rotation.y = this.yaw; this.st.sit = false; this.st.speed = this.speed; animateHuman(this.human, this.st, dt); }
+  }
+  // a friend's Transformer: unfold into the robot when they do, and stride along with them
+  strideRobot(u, dt) {
+    this.rk = damp(this.rk || 0, this.robot ? 1 : 0, 3, dt); const k = this.rk, mv = Math.abs(this.speed), ph = (this.rph = (this.rph || 0) + dt * mv * 0.42), a = Math.min(1, mv / 6);
+    u.car.visible = k < 0.97; u.car.scale.setScalar(Math.max(0.02, 1 - k)); u.bot.visible = k > 0.03; u.bot.scale.setScalar(Math.max(0.05, k > 0.97 ? 1 : k)); u.bot.position.y = Math.abs(Math.sin(ph)) * 0.22 * a; u.bot.rotation.z = Math.sin(ph) * 0.05 * a; u.bot.rotation.x = Math.min(1, mv / 17) * 0.14; if (this.tag) this.tag.position.y = 2.4 + k * 6.4;
   }
   dispose() { for (const o of Object.values(this.gh || {})) this.mp.game.scene.remove(o.m.model); this.gh = null; for (const o of this.parked?.values() || []) this.mp.game.scene.remove(o.g); this.parked = null; this.mp.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose?.(); if (o.material?.map) o.material.map.dispose?.(); }); }
 }
@@ -161,9 +166,9 @@ export class Multiplayer {
   mine() {
     const g = this.game, p = g.player, v = p.vehicle, pl = g.plane; const pos = v ? v.pos : p.pos; const s = { k: 's', id: this.role === 'host' ? 'host' : this.myId, n: this.name, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), h: +(((v ? (v.isPlane ? v.yaw : v.yaw) : p.yaw + Math.PI)).toFixed(3)), sp: +(v ? Math.abs(v.speed || 0) : p.speed || 0).toFixed(2) };
     if (this.riding) s.rd = this.riding;
-    const mo = []; MON.forEach((k, i) => { const m = g[k]; if (!m || !m.model || !m.model.visible || m.state === 'gone' || m.disg) return; const q = m.model.position; mo.push([i, +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1), +m.model.rotation.y.toFixed(2), +(m.st?.speed || 0).toFixed(1), m.state === 'chase' ? 1 : 0]); }); if (mo.length) s.mo = mo;
+    const mo = []; MON.forEach((k, i) => { const m = g[k]; if (!m || !m.model || !m.model.visible || m.state === 'gone' || m.disg) return; if (m.share) { mo.push([i, ...m.share().map((n) => +n.toFixed(2)), 0]); return; } const q = m.model.position; mo.push([i, +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1), +m.model.rotation.y.toFixed(2), +(m.st?.speed || 0).toFixed(1), m.state === 'chase' ? 1 : 0]); }); if (mo.length) s.mo = mo;
     this.pvT = (this.pvT || 0) - 1; if (this.pvT <= 0 || !this.pvLast) { this.pvT = 5; const list = []; for (const o of g.vehicles?.owned() || []) { if (o === v || o.test || o.display) continue; if (!VEHICLES[o.kind]) continue; list.push({ u: o.uid, k: o.kind, p: o.paint, x: +o.pos.x.toFixed(2), y: +o.pos.y.toFixed(2), z: +o.pos.z.toFixed(2), h: +o.yaw.toFixed(3) }); if (list.length >= 40) break; } this.pvLast = list; s.pv = list; }
-    if (v) { if (v.isPlane) { s.v = 'plane'; s.q = [v.q.x, v.q.y, v.q.z, v.q.w].map((n) => +n.toFixed(4)); s.y = +(pos.y).toFixed(2); } else { s.v = v.kind; s.vp = v.paint; } } return s;
+    if (v) { if (v.isPlane) { s.v = 'plane'; s.q = [v.q.x, v.q.y, v.q.z, v.q.w].map((n) => +n.toFixed(4)); s.y = +(pos.y).toFixed(2); } else { s.v = v.kind; s.vp = v.paint; if (v.robot || v.tf) s.rb = 1; } } return s;
   }
   // who is driving (or has driven off in) the car with this player id? {pos, yaw, seat, cab} or null
   driverOf(id) {
