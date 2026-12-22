@@ -5,13 +5,11 @@
 // building, jump on a truck or boat, or shoot to scare it off. If it catches you it mauls you and drags you into the muck:
 // it leaves you alive, and wet. Wolf-pad prints in the mud, howls, and every sighting are saved.
 import * as THREE from 'three';
-import { buildHuman } from './npc.js';
 import { Yeti } from './yeti.js';
 import { rand, pick, clamp } from '../core/utils.js';
 import { SWAMPS } from '../world/layout.js';
 import { MONSTERS } from '../data/monsters.js';
 
-const FUR = 0x4d4236, MUD = 0x2c261c, MOSS = 0x5a6a34, BONE = 0xe4dcc4;
 
 function pawTexture() {
   const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
@@ -22,50 +20,13 @@ function pawTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-function buildRougarou(self) {
-  const m = buildHuman({ scale: 1.32, wide: 1.25, belly: 0.9, skin: FUR, shirt: 0x4a5040, pants: 0x3a3226, boots: MUD, hair: FUR });
-  const h = m.userData.h;
-  const fur = new THREE.MeshStandardMaterial({ color: FUR, roughness: 1 }), furD = new THREE.MeshStandardMaterial({ color: 0x2f2820, roughness: 1 }), bone = new THREE.MeshStandardMaterial({ color: BONE, roughness: 0.5 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x0c0806, roughness: 1 }), moss = new THREE.MeshStandardMaterial({ color: MOSS, roughness: 1 }), mud = new THREE.MeshStandardMaterial({ color: MUD, roughness: 1 });
-  // long, wiry, hunched arms and digitigrade-looking legs
-  for (const a of h.arms) a.sh.scale.set(1.25, 1.5, 1.25);
-  for (const l of h.legs) l.hip.scale.set(1.1, 1.08, 1.1);
-  // shaggy fur over the whole body, hanging moss, mud streaks
-  const tuft = new THREE.ConeGeometry(0.05, 0.3, 5);
-  for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, t = new THREE.Mesh(tuft, i % 3 ? fur : furD); t.position.set(Math.sin(a) * (0.26 + Math.random() * 0.08), 0.05 + Math.random() * 0.62, Math.cos(a) * (0.17 + Math.random() * 0.06)); t.rotation.set(Math.PI - 0.15 + Math.random() * 0.4, 0, (Math.random() - 0.5) * 0.7); t.scale.set(1.2, 1.2 + Math.random() * 1.2, 1.2); h.torso.add(t); }
-  for (const a of h.arms) for (let i = 0; i < 6; i++) { const t = new THREE.Mesh(tuft, furD); t.position.set(Math.cos(i * 1.6) * 0.05, -0.1 - i * 0.06, Math.sin(i * 1.6) * 0.05); t.rotation.set(Math.PI + 0.3 * Math.sin(i * 2), 0, 0.3 * Math.cos(i)); t.scale.set(1.1, 1.3, 1.1); a.el.add(t); }
-  for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.016, 0.35 + Math.random() * 0.4, 4), moss); s.position.set((Math.random() - 0.5) * 0.7, 0.45 + Math.random() * 0.3, 0.14 + Math.random() * 0.05); s.rotation.x = Math.PI * (Math.random() < 0.5 ? 0 : 1) + 0.1; h.torso.add(s); } // Spanish moss strands
-  for (let i = 0; i < 8; i++) { const mm = new THREE.Mesh(new THREE.SphereGeometry(0.06 + Math.random() * 0.05, 6, 5), mud); mm.position.set((Math.random() - 0.5) * 0.5, 0.1 + Math.random() * 0.55, 0.17); mm.scale.set(1.4, 0.5, 0.5); h.torso.add(mm); }
-  // wolf head: swap the human face for a long snout, pointed ears, a ragged mane, glowing amber eyes
-  for (const c of [...h.head.children]) c.visible = false; h.head.scale.set(1.15, 1.1, 1.2); h.neck.position.y += 0.02;
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), fur); skull.scale.set(1, 0.95, 1.15); h.head.add(skull);
-  const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.075, 0.28, 8), fur); snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.03, 0.2); h.head.add(snout);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), dark); nose.position.set(0, -0.015, 0.345); h.head.add(nose);
-  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 0.24), furD); jaw.position.set(0, -0.105, 0.17); jaw.rotation.x = 0.18; h.head.add(jaw);
-  const maw = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.22), new THREE.MeshBasicMaterial({ color: 0x3a0a0a })); maw.position.set(0, -0.075, 0.2); h.head.add(maw);
-  const toothG = new THREE.ConeGeometry(0.009, 0.06, 4);
-  for (let i = 0; i < 6; i++) { const z = 0.1 + i * 0.04; for (const sd of [-1, 1]) { const u = new THREE.Mesh(toothG, bone); u.position.set(sd * 0.03, -0.08, z); u.rotation.x = Math.PI; if (i === 4) u.scale.set(1.4, 1.8, 1.4); h.head.add(u); const l = new THREE.Mesh(toothG, bone); l.position.set(sd * 0.026, -0.1, z + 0.02); h.head.add(l); } }
-  for (const sd of [-1, 1]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, 5), furD); ear.position.set(sd * 0.085, 0.14, -0.03); ear.rotation.z = -sd * 0.25; ear.rotation.x = -0.15; h.head.add(ear); const brow = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.05), furD); brow.position.set(sd * 0.055, 0.075, 0.1); brow.rotation.z = -sd * 0.45; h.head.add(brow); }
-  for (let i = 0; i < 9; i++) { const a = (i / 9 - 0.5) * 2.4, t = new THREE.Mesh(tuft, furD); t.position.set(Math.sin(a) * 0.12, -0.02 - Math.abs(a) * 0.03, -0.05 + Math.cos(a) * -0.02); t.rotation.set(Math.PI * 0.5 + 0.4, 0, a * 0.5); t.scale.set(1.1, 0.9, 1.1); h.head.add(t); } // ruff
-  // hooked claws on long fingers
-  for (const a of h.arms) for (let k = 0; k < 4; k++) { const cl = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.17, 5), bone); cl.position.set((k - 1.5) * 0.032, -0.56, 0.035); cl.rotation.x = Math.PI + 0.4; a.el.add(cl); }
-  // glowing amber eyes
-  self.eyes = new THREE.MeshBasicMaterial({ color: 0xffb020 }); self.glows = [];
-  for (const sd of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), self.eyes); e.position.set(sd * 0.055, 0.04, 0.12); h.head.add(e);
-    const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff8a10, transparent: true, opacity: 0.3, depthWrite: false })); g2.position.copy(e.position); h.head.add(g2); self.glows.push(g2);
-  }
-  m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return m;
-}
-
 const HOWLS = ['A howl rolls across the bog from the {d}. It starts like a wolf and ends like a man trying to say a word.', 'Something long and mournful calls from the {d}, out in the reeds. Every frog in the bog goes silent.', 'From the {d}: a wet, coughing bark, then a howl that cracks in the middle like a human voice. Then splashing. Coming this way.', 'A wolf howls to the {d}. Then something answers it in the same voice, from much, much closer.'];
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const dirName = (dx, dz) => DIRS[((Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) % 8) + 8) % 8];
 
 export class Rougarou extends Yeti {
   constructor(game) {
-    super(game); game.scene.remove(this.model); this.model = buildRougarou(this); this.model.visible = false; game.scene.add(this.model);
+    super(game, 'rougarou');
     this.printMat = new THREE.MeshBasicMaterial({ map: pawTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     this.printGeo = new THREE.PlaneGeometry(0.28, 0.5); this.printGeo.rotateX(-Math.PI / 2);
     this.lbl = 'Rougarou'; this.topMul = 1.12; this.stalkSp = 3.9; this.timer = rand(20, 40); this.howlT = rand(30, 70); this.chaseCool = 30;
@@ -83,13 +44,12 @@ export class Rougarou extends Yeti {
   appear(spot) { return super.appear(spot || this.findSpot(55, 100)); }
   update(dt) {
     super.update(dt); if (this.state === 'gone') return;
-    const g = this.game, p = g.player, h = this.model.userData.h, t = performance.now() / 1000, d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z);
+    const g = this.game, p = g.player, d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z);
     if (this.state === 'stalk' && d < 17 && d > 6 && this.stare < 0.3 && !g.modal) { this.sniffT = (this.sniffT || 0) + dt; if (this.sniffT > 6.5) { this.sniffT = 0; this.stats.sniffed = (this.stats.sniffed || 0) + 1; g.ui.subtitle('It creeps close enough that you can hear it breathe, sniffs the air around you, huffs like it is satisfied, and slinks back into the reeds. It was only curious. This time.', 8); g.ui.note('The Rougarou lost interest. Standing still and not staring worked.', 'good'); this.state = 'run'; this.timer = 10; this.walkDir = Math.atan2(this.pos.x - p.pos.x, this.pos.z - p.pos.z) + rand(-0.5, 0.5); } } else this.sniffT = Math.max(0, (this.sniffT || 0) - dt);
-    h.torso.rotation.x += 0.18 + Math.sin(t * 2.2) * 0.03; h.head.rotation.x = 0.2 + Math.sin(t * 3.1) * 0.08; // hunched, sniffing the air
-    const wading = g.terrain.waterDepth(this.pos.x, this.pos.z) > 0.25; this.model.position.y = this.pos.y - (wading ? 0.35 : 0);
     if (this.state === 'stalk' && d < 70) { this.dreadT = (this.dreadT ?? 0) - dt; if (this.dreadT <= 0) { const k = 1 - d / 70; this.dreadT = 1 - k * 0.5; g.audio?.animal('heartbeat', null, 0.25 + k * 0.6); } }
     this.growlT = (this.growlT ?? rand(10, 18)) - dt; if (this.growlT <= 0) { this.growlT = rand(14, 28); if (!g.modal && d < 90) g.audio?.animal('growl', this.pos, 0.7); }
   }
+  pose(sp, d) { return this.state === 'stalk' && d < 40 && this.beatFor > 0 !== true ? { crouch: 0.6, sniff: 1 } : null; } // hunched, nose working
   bellow() {
     const g = this.game, p = g.player, a = rand(0, Math.PI * 2), d = rand(120, 260), at = new THREE.Vector3(p.pos.x + Math.sin(a) * d, p.pos.y + 4, p.pos.z + Math.cos(a) * d);
     g.audio?.animal('wolf', at, 1.1); const dir = dirName(at.x - p.pos.x, at.z - p.pos.z); setTimeout(() => g.ui.subtitle(pick(HOWLS).replace('{d}', dir), 6), 700);

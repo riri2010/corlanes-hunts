@@ -122,8 +122,7 @@ export class Regions {
     }
     if (at === 'B' && this.B) {
       this.B.update(dt);
-      const draw = Math.min(g.settings.drawDist, g.drawCap || 1e9);
-      this.B.updateTiles(new THREE.Vector3(cam.x - OX, cam.y, cam.z), draw, g.qTier === 'high' ? 500 : g.qTier === 'medium' ? 400 : 300);
+      this.B.updateTiles(new THREE.Vector3(cam.x - OX, cam.y, cam.z), 700, 320);
       this.tickParts?.forEach((fn) => fn(dt, this));
     } else if (at === 'C' && this.city && this.at === 'C') {
       const W = g.weather, night = W?.night || 0, day = W?.daylight ?? 1;

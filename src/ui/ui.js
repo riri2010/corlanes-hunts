@@ -310,10 +310,8 @@ export class UI {
         <span>Mouse sensitivity</span><input type="range" id="setSens" min="0.3" max="2.5" step="0.05" value="${s.sensitivity}">
         <span>Music volume</span><input type="range" id="setMus" min="0" max="1" step="0.05" value="${s.musicVol}">
         <span>Effects volume</span><input type="range" id="setSfx" min="0" max="1" step="0.05" value="${s.sfxVol}">
-        <span>Draw distance</span><input type="range" id="setDist" min="500" max="1600" step="50" value="${s.drawDist}">
         <span>Hunting difficulty</span><select id="setDiff"><option value="easy" ${(s.difficulty || 'easy') === 'easy' ? 'selected' : ''}>Easy: animals are calmer and go down fast</option><option value="normal" ${s.difficulty === 'normal' ? 'selected' : ''}>Normal</option><option value="realistic" ${s.difficulty === 'realistic' ? 'selected' : ''}>Realistic: sharp senses, real ballistics</option></select>
         <span>Transmission</span><select id="setTrans"><option value="auto" ${s.manual ? '' : 'selected'}>Automatic</option><option value="manual" ${s.manual ? 'selected' : ''}>Manual (Shift up, Q down)</option></select>
-        <span>Realistic sky lighting</span><label><input type="checkbox" id="setIbl" ${s.ibl !== false ? 'checked' : ''}> enabled</label>
         <span>Minimap</span><label><input type="checkbox" id="setMm" ${s.minimap !== false ? 'checked' : ''}> show where you are, top right</label>
         <span>Bigfoot chases</span><label><input type="checkbox" id="setBf" ${s.bigfootChase !== false ? 'checked' : ''}> sometimes he charges at you</label>
         <span>Hunter vision when crouching</span><label><input type="checkbox" id="setHv" ${s.hunterVision !== false ? 'checked' : ''}> grey world, yellow animals</label>
@@ -328,10 +326,10 @@ export class UI {
       el.querySelectorAll('[data-save]').forEach((b) => b.onclick = () => { g.save.save(+b.dataset.save); this.openPause(); });
       el.querySelectorAll('[data-load]').forEach((b) => b.onclick = () => { this.close(); g.save.load(+b.dataset.load); });
       const bindR = (id, key, fn) => { el.querySelector(id).oninput = (e) => { s[key] = e.target.type === 'checkbox' ? e.target.checked : parseFloat(e.target.value); fn && fn(); g.saveSettings(); }; };
-      bindR('#setSens', 'sensitivity'); bindR('#setMus', 'musicVol', () => g.audio.applyVolumes()); bindR('#setSfx', 'sfxVol', () => g.audio.applyVolumes()); bindR('#setDist', 'drawDist');
+      bindR('#setSens', 'sensitivity'); bindR('#setMus', 'musicVol', () => g.audio.applyVolumes()); bindR('#setSfx', 'sfxVol', () => g.audio.applyVolumes());
       el.querySelector('#setDiff').onchange = (e) => { s.difficulty = e.target.value; g.saveSettings(); g.ui.note('Hunting difficulty: ' + e.target.selectedOptions[0].textContent.split(':')[0], 'info'); };
       el.querySelector('#setTrans').onchange = (e) => { s.manual = e.target.value === 'manual'; g.saveSettings(); const v = g.player.vehicle; if (v && s.manual) v.mGear = v.fitGear(); };
-      bindR('#setIbl', 'ibl'); bindR('#setHv', 'hunterVision'); bindR('#setMm', 'minimap'); bindR('#setBf', 'bigfootChase');
+      bindR('#setHv', 'hunterVision'); bindR('#setMm', 'minimap'); bindR('#setBf', 'bigfootChase');
       el.querySelector('[data-controls]').onclick = () => this.openControls();
       el.querySelector('[data-title]').onclick = () => { this.close(); g.toTitle(); };
     });

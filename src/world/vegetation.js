@@ -1,98 +1,32 @@
-// Forests, brush, rocks and near-player grass using chunked instancing.
+// Forests, brush, rocks and grass.
+// Every tree on the map is also a picture in the distance (one tiny upload at load, drawn right out to the horizon). Around the
+// player the pictures step aside for real trees: a handful of instanced meshes, refilled as the player moves. Nothing is per tree per frame.
 import * as THREE from 'three';
-import { srgb, mulberry32, hash2, smoothstep } from '../core/utils.js';
-import { addSeason } from '../core/shaders.js';
+import { mulberry32, hash2, smoothstep } from '../core/utils.js';
+import { addSeason, addFoliage, addFarTrees, addGrass, farUniforms, seasonUniforms } from '../core/shaders.js';
+import { worldTex } from '../core/textures.js';
 import { SWAMP, TOWN, CUTBLOCKS, PLAINS, stripClear } from './layout.js';
+import { treeGeometries } from './treeModels.js';
 
-function colored(geo, hex, vary = 0, seed = 1) {
-  const g = geo.index ? geo.toNonIndexed() : geo; const c = srgb(hex); const r = mulberry32(seed);
-  const n = g.attributes.position.count; const col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i += 3) { const v = 1 + (r() - 0.5) * vary; for (let k = 0; k < 3; k++) { col[(i + k) * 3] = c[0] * v; col[(i + k) * 3 + 1] = c[1] * v; col[(i + k) * 3 + 2] = c[2] * v; } }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv');
-  return g;
-}
-export function mergeGeos(list) {
-  let total = 0; for (const g of list) total += g.attributes.position.count;
-  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), col = new Float32Array(total * 3); let o = 0;
-  for (const g of list) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); col.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
-  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); m.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  m.computeBoundingSphere(); return m;
-}
-const at = (g, x, y, z, rx = 0, rz = 0) => { if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x, y, z); return g; };
-
-// A ragged conifer whorl: cone whose rim is jittered in and out and droops at the branch tips,
-// shaded dark in the core and lighter at the needle tips so the crown reads with depth.
-function whorl(r, h, y, seg, seed, dark, light, droop = 0.22, ox = 0, oz = 0) {
-  const g = new THREE.ConeGeometry(r, h, seg, 1, false).toNonIndexed(); const p = g.attributes.position; const rnd = mulberry32(seed);
-  const D = srgb(dark), Lc = srgb(light); const col = new Float32Array(p.count * 3); const jit = new Map();
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), yy = p.getY(i), z = p.getZ(i); const rim = yy < -h / 2 + 1e-4 && Math.hypot(x, z) > r * 0.5; let t = 0.12;
-    if (rim) { const key = Math.round(Math.atan2(z, x) * 100); let k = jit.get(key); if (k === undefined) { k = 0.72 + rnd() * 0.56; jit.set(key, k); } x *= k; z *= k; yy -= droop * h * (k - 0.6); t = 0.55 + (k - 0.72) * 0.8; }
-    else if (yy < -h / 2 + 1e-4) t = 0.02; // underside / core
-    p.setXYZ(i, x + ox, yy + y, z + oz);
-    const v = 0.9 + rnd() * 0.2; col[i * 3] = (D[0] + (Lc[0] - D[0]) * t) * v; col[i * 3 + 1] = (D[1] + (Lc[1] - D[1]) * t) * v; col[i * 3 + 2] = (D[2] + (Lc[2] - D[2]) * t) * v;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
-}
-// lumpy foliage clump (pine crown, aspen leaves): jittered icosahedron, darker underneath
-function clump(r, x, y, z, seed, dark, light) {
-  const g = new THREE.IcosahedronGeometry(r, 0); const p = g.attributes.position; const rnd = mulberry32(seed);
-  for (let i = 0; i < p.count; i++) { const s = 0.78 + rnd() * 0.44; p.setXYZ(i, p.getX(i) * s, p.getY(i) * s * 0.85, p.getZ(i) * s); }
-  const ng = g.toNonIndexed(); const q = ng.attributes.position; const D = srgb(dark), Lc = srgb(light); const col = new Float32Array(q.count * 3);
-  for (let i = 0; i < q.count; i++) { const t = Math.min(1, Math.max(0, q.getY(i) / r * 0.6 + 0.45)); const v = 0.9 + rnd() * 0.2; for (let k = 0; k < 3; k++) col[i * 3 + k] = (D[k] + (Lc[k] - D[k]) * t) * v; q.setXYZ(i, q.getX(i) + x, q.getY(i) + y, q.getZ(i) + z); }
-  ng.setAttribute('color', new THREE.BufferAttribute(col, 3)); ng.deleteAttribute('uv'); ng.computeVertexNormals(); return ng;
-}
-
-export function treeGeometries() {
-  // white spruce: narrow spire of drooping whorls
-  const spruce = [colored(at(new THREE.CylinderGeometry(0.1, 0.32, 3.2, 6), 0, 1.6, 0), 0x3e2e22, 0.2, 2)];
-  for (let k = 0; k < 7; k++) { const t = k / 7; spruce.push(whorl(2.25 * Math.pow(1 - t, 0.95) + 0.3, 2.9, 2.4 + k * 1.75, 8, k * 7 + 3, 0x142a1b, k > 4 ? 0x46664a : 0x3a5c3e, 0.24)); }
-  spruce.push(whorl(0.32, 1.9, 14.6, 6, 91, 0x1d3a26, 0x47684b, 0.05));
-  // lodgepole pine: tall clean bole, tufted crown up top
-  const pine = [colored(at(new THREE.CylinderGeometry(0.12, 0.28, 11.5, 6), 0, 5.75, 0), 0x6b4a32, 0.15, 3)];
-  [[1.5, 0.3, 8.8, 0.1], [1.3, -0.6, 10.2, 0.4], [1.25, 0.5, 11.2, -0.5], [0.95, -0.1, 12.5, 0.2], [0.55, 0.1, 13.6, 0]].forEach(([r, x, y, z], i) => pine.push(clump(r, x, y, z, i + 40, 0x22371f, 0x5a7a3e)));
-  const aspenTrunk = [colored(at(new THREE.CylinderGeometry(0.09, 0.2, 10, 6, 4, true), 0, 5, 0), 0xd8d6c8, 0.35, 4)]; // mottled white bark
-  aspenTrunk.push(colored(at(new THREE.CylinderGeometry(0.04, 0.06, 2.5, 4), 0.6, 8.5, 0, 0, -0.8), 0xb8b6aa));
-  const aspenLeaf = [[1.8, 0, 9.2, 0], [1.45, 0.95, 10.5, 0.35], [1.35, -0.8, 11.2, -0.4], [1.15, 0.25, 12.3, 0.55], [0.9, -0.3, 13.1, -0.1]].map(([r, x, y, z], i) => clump(r, x, y, z, i + 20, 0x4a6a26, 0x8fb24c));
-  const snag = [colored(at(new THREE.CylinderGeometry(0.07, 0.22, 8, 5), 0, 4, 0), 0x6e665c), colored(at(new THREE.CylinderGeometry(0.03, 0.05, 1.8, 3), 0.5, 5.5, 0, 0, -1.0), 0x6e665c), colored(at(new THREE.CylinderGeometry(0.03, 0.05, 1.4, 3), -0.4, 6.5, 0, 0, 1.1), 0x6e665c)];
-  const bush = [colored(at(new THREE.IcosahedronGeometry(1, 0).scale(1.3, 0.75, 1.2), 0, 0.5, 0), 0x56702e, 0.35, 31), colored(at(new THREE.IcosahedronGeometry(0.7, 0), 0.8, 0.45, 0.3), 0x4d6a2a, 0.3, 32)];
-  const rock = (() => { const g = new THREE.DodecahedronGeometry(1, 0); const p = g.attributes.position; const r = mulberry32(5); for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (0.8 + r() * 0.4), p.getY(i) * (0.55 + r() * 0.3), p.getZ(i) * (0.8 + r() * 0.4)); g.computeVertexNormals(); return [colored(g, 0x7d7a72, 0.2, 7)]; })();
-  const log = [colored(at(new THREE.CylinderGeometry(0.25, 0.32, 6, 6), 0, 0.28, 0, 0, Math.PI / 2), 0x5d4a36, 0.2, 8)];
-  const stump = [colored(at(new THREE.CylinderGeometry(0.3, 0.38, 0.6, 7), 0, 0.3, 0), 0x6d5a40, 0.2, 9)];
-  const sapling = [colored(at(new THREE.ConeGeometry(0.8, 2.2, 6), 0, 1.3, 0), 0x2f5034, 0.3, 10)];
-  return {
-    spruce: mergeGeos(spruce), pine: mergeGeos(pine), aspenTrunk: mergeGeos(aspenTrunk), aspenLeaf: mergeGeos(aspenLeaf),
-    snag: mergeGeos(snag), bush: mergeGeos(bush), rock: mergeGeos(rock), log: mergeGeos(log), stump: mergeGeos(stump), sapling: mergeGeos(sapling),
-  };
-}
-// Far versions (~10x fewer triangles): same silhouette and colour at a distance.
-export function treeLodGeometries() {
-  const spruce = [colored(at(new THREE.CylinderGeometry(0.1, 0.3, 2.4, 4, 1, true), 0, 1.2, 0), 0x3e2e22), colored(at(new THREE.ConeGeometry(2.4, 13.5, 6, 1, true), 0, 8.4, 0), 0x22402c, 0.2, 5)];
-  const pine = [colored(at(new THREE.CylinderGeometry(0.12, 0.26, 10, 4, 1, true), 0, 5, 0), 0x6b4a32), colored(at(new THREE.IcosahedronGeometry(1.7, 0).scale(1, 1.6, 1), 0, 11, 0), 0x34502a, 0.2, 6)];
-  const aspenTrunk = [colored(at(new THREE.CylinderGeometry(0.09, 0.2, 10, 4, 1, true), 0, 5, 0), 0xd8d6c8)];
-  const aspenLeaf = [colored(at(new THREE.IcosahedronGeometry(2.1, 0).scale(1, 1.4, 1), 0, 11, 0), 0x6f9a3a, 0.2, 7)];
-  return { spruce: mergeGeos(spruce), pine: mergeGeos(pine), aspenTrunk: mergeGeos(aspenTrunk), aspenLeaf: mergeGeos(aspenLeaf) };
-}
+const LADEN = 'mix(0.42, 1.05, smoothstep(0.01, 0.12, diffuseColor.g))'; // snow sits on the lit side of the needles and leaves the gaps dark
+const TREE = { spruce: 1, pine: 1, aspenTrunk: 1 }; // these have a far picture
+const CELL = 40, FAR = 800; // m: search grid for the near trees, and the patches the far pictures are drawn in
+const NEAR0 = 62, NEAR1 = 88; // each tree turns from picture to model somewhere in between, so there's never a visible ring
 
 export class Vegetation {
   constructor(game) {
     this.game = game; this.terrain = game.terrain; this.group = new THREE.Group(); this.group.name = 'vegetation';
-    this.chunkSize = 250; this.chunks = new Map(); this.trees = []; // trees for collisions / bullets
-    this.geos = treeGeometries(); this.lodGeos = treeLodGeometries(); this.lodDist = 150;
-    const conifer = addSeason(new THREE.MeshLambertMaterial({ vertexColors: true }), { autumn: false, snowMin: 0.25, snowMax: 0.6, snowAmt: 0.9 });
-    const decid = addSeason(new THREE.MeshLambertMaterial({ vertexColors: true }), { autumn: true, snowMin: 0.4, snowMax: 0.8 });
-    const bark = addSeason(new THREE.MeshLambertMaterial({ vertexColors: true }), { autumn: false, snowMin: 0.7, snowMax: 0.95 });
-    const rockM = addSeason(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { autumn: false, snowMin: 0.5, snowMax: 0.8 });
-    this.mats = { spruce: conifer, pine: conifer, sapling: conifer, aspenTrunk: bark, aspenLeaf: decid, snag: bark, bush: decid, rock: rockM, log: bark, stump: bark };
-    this.leafMeshes = [];
+    this.trees = []; this.items = {}; this.cells = new Map(); this.geos = treeGeometries(); this.smallDist = 130; this.at = new THREE.Vector3(1e9, 0, 0); this.stamp = 0;
+    const leaf = { vertexColors: true, map: worldTex('foliage'), alphaTest: 0.5, side: THREE.DoubleSide }, bark = worldTex('bark');
+    const mk = (season, opt) => addFoliage(addSeason(new THREE.MeshLambertMaterial(leaf), season), bark, opt);
+    const conifer = mk({ autumn: false, snowMin: 0.3, snowMax: 0.9, snowAmt: 0.85, snowTex: LADEN }), decid = mk({ autumn: true, snowMin: 0.4, snowMax: 0.8 }), wood = mk({ autumn: false, snowMin: 0.6, snowMax: 0.95 });
+    const brush = mk({ autumn: true, snowMin: 0.4, snowMax: 0.8 }, { sway: 0.012, flutter: 0.03 });
+    const rock = addSeason(new THREE.MeshLambertMaterial({ vertexColors: true, map: worldTex('dirt') }), { autumn: false, snowMin: 0.45, snowMax: 0.8 });
+    this.mats = { spruce: conifer, pine: conifer, sapling: brush, aspenTrunk: wood, aspenLeaf: decid, snag: wood, bush: brush, rock, log: wood, stump: wood };
+    this.shade = new TreeShade(game); this.group.add(this.shade.mesh);
   }
 
-  chunkOf(x, z) { const cs = this.chunkSize, half = this.terrain.half; return Math.floor((x + half) / cs) + ',' + Math.floor((z + half) / cs); }
-  add(kind, x, y, z, s, rot, sy = s) {
-    const key = this.chunkOf(x, z); let ch = this.chunks.get(key);
-    if (!ch) { const [cx, cz] = key.split(',').map(Number); ch = { key, cx: -this.terrain.half + (cx + 0.5) * this.chunkSize, cz: -this.terrain.half + (cz + 0.5) * this.chunkSize, items: {}, meshes: [] }; this.chunks.set(key, ch); }
-    (ch.items[kind] ||= []).push([x, y, z, s, rot, sy]);
-  }
+  add(kind, x, y, z, s, rot, sy = s) { (this.items[kind] ||= []).push([x, y, z, s, rot, sy]); }
 
   generate(physics) {
     const T = this.terrain, r = mulberry32(777), half = T.half, sp = 12, nrm = new THREE.Vector3();
@@ -120,7 +54,7 @@ export class Vegetation {
       }
       let s = 0.65 + r() * 0.65; if (h > 280) s *= 0.7; if (se < 0) s *= swS?.deep && kind === 'snag' ? 0.9 : 0.6;
       const rot = r() * Math.PI * 2;
-      if (kind === 'aspen') { this.add('aspenTrunk', x, h - 0.1, z, s * 0.9, rot); this.add('aspenLeaf', x, h - 0.1, z, s * 0.9, rot); }
+      if (kind === 'aspen') { this.add('aspenTrunk', x, h - 0.1, z, s * 0.9, rot); }
       else this.add(kind, x, h - 0.15, z, s, rot, s * (0.9 + r() * 0.25));
       physics.addTree(x, z, (kind === 'aspen' ? 0.22 : 0.3) * s + 0.08, kind);
       this.trees.push({ x, z, r: 0.3 * s, h: 12 * s });
@@ -143,84 +77,88 @@ export class Vegetation {
     return false;
   }
   buildMeshes() {
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p = new THREE.Vector3();
-    for (const ch of this.chunks.values()) {
-      ch.near = []; ch.far = []; ch.lod = null;
-      for (const [kind, list] of Object.entries(ch.items)) {
-        const make = (geo, lod) => {
-          const mesh = new THREE.InstancedMesh(geo, this.mats[kind], list.length);
-          list.forEach(([x, y, z, s, rot, sy], i) => { e.set(0, rot, 0); q.setFromEuler(e); m4.compose(p.set(x, y, z), q, sc.set(s, sy, s)); mesh.setMatrixAt(i, m4); });
-          mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere();
-          mesh.castShadow = !lod && kind !== 'rock' && kind !== 'stump' && kind !== 'bush' && kind !== 'log'; mesh.receiveShadow = kind === 'rock' || kind === 'log';
-          mesh.userData.kind = kind;
-          if (kind === 'aspenLeaf' || kind === 'bush') this.leafMeshes.push({ mesh, kind });
-          ch.meshes.push(mesh); this.group.add(mesh); return mesh;
-        };
-        ch.near.push(make(this.geos[kind], false));
-        if (this.lodGeos[kind]) { const f = make(this.lodGeos[kind], true); f.visible = false; ch.far.push(f); }
-        else ch.far.push(ch.near[ch.near.length - 1]); // small props: same mesh, just hidden when far
-      }
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), p = new THREE.Vector3(), far = new Map(), T = this.terrain, nrm = new THREE.Vector3();
+    for (const [kind, list] of Object.entries(this.items)) {
+      const mats = new Float32Array(list.length * 16), tint = new Float32Array(list.length * 3), sw = new Float32Array(list.length);
+      list.forEach(([x, y, z, s, rot, sy], i) => {
+        q.setFromAxisAngle(up, rot); if (kind === 'log' || kind === 'rock') q.premultiply(new THREE.Quaternion().setFromUnitVectors(up, T.normalAt(x, z, nrm) || nrm)); // lie along the slope
+        m4.compose(p.set(x, y, z), q, sc.set(s, sy, s)).toArray(mats, i * 16); const h = hash2(x * 1.7, z * 2.3), v = 0.84 + h * 0.3, w = (hash2(z, x) - 0.5) * 0.14; tint.set([v * (1 + w), v, v * (1 - w)], i * 3); sw[i] = h;
+        const ck = Math.floor(x / CELL) * 4096 + Math.floor(z / CELL); let c = this.cells.get(ck); if (!c) this.cells.set(ck, (c = {})); (c[kind] ||= []).push(i);
+        if (TREE[kind]) { const fk = Math.floor(x / FAR) + ',' + Math.floor(z / FAR); let f = far.get(fk); if (!f) far.set(fk, (f = { a: [], b: [] })); f.a.push(x, y, z, s); f.b.push(kind === 'spruce' ? (h * 97 % 1 < 0.5 ? 0 : 1) : kind === 'pine' ? 2 : 3, sy, v, h); }
+      });
+      const kinds = kind === 'aspenTrunk' ? ['aspenTrunk', 'aspenLeaf'] : [kind], cap = Math.min(list.length, 1400);
+      const d = this.items[kind] = { n: list.length, mats, tint, sw, pos: list, meshes: kinds.map((k) => { const m = new THREE.InstancedMesh(this.geos[k], this.mats[k], cap); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.count = 0; m.frustumCulled = false; m.userData.kind = k; m.name = k; this.group.add(m); return m; }) };
+      if (d.meshes[1]) { d.meshes[1].instanceMatrix = d.meshes[0].instanceMatrix; d.meshes[1].instanceColor = d.meshes[0].instanceColor; } // trunk and leaves share their places
+    }
+    const quad = new THREE.BufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); quad.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); quad.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); quad.setIndex([0, 1, 2, 0, 2, 3]);
+    const mat = addFarTrees(addSeason(new THREE.MeshLambertMaterial({ map: worldTex('trees_far'), alphaTest: 0.5 }), { autumn: true, snowMin: 0.35, snowMax: 1.0, snowAmt: 0.8, snowTex: LADEN }), NEAR0, NEAR1);
+    for (const f of far.values()) {
+      const g = new THREE.InstancedBufferGeometry(); g.index = quad.index; for (const k of ['position', 'uv', 'normal']) g.setAttribute(k, quad.attributes[k]); g.setAttribute('aPos', new THREE.InstancedBufferAttribute(new Float32Array(f.a), 4)); g.setAttribute('aTree', new THREE.InstancedBufferAttribute(new Float32Array(f.b), 4)); g.instanceCount = f.a.length / 4;
+      const b = new THREE.Box3(); for (let i = 0; i < f.a.length; i += 4) b.expandByPoint(p.set(f.a[i], f.a[i + 1], f.a[i + 2])); b.max.y += 18; b.min.x -= 5; b.min.z -= 5; b.max.x += 5; b.max.z += 5; g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
+      const m = new THREE.Mesh(g, mat); m.name = 'farTrees'; m.matrixAutoUpdate = false; this.group.add(m);
     }
   }
-  setSeasonLeaves(month) { this.bare = month >= 11 || month <= 4; } // applied by update()
-  // Per chunk: full-detail trees (with shadows) up close, low-poly trees further out, small props
-  // (bushes, rocks, logs, stumps, saplings) only near, nothing past the draw distance.
-  update(camPos, drawDist) {
-    const smallDist = Math.min(drawDist, this.smallDist || 260);
-    for (const ch of this.chunks.values()) {
-      const d = Math.hypot(ch.cx - camPos.x, ch.cz - camPos.z) - this.chunkSize * 0.71;
-      const state = d >= drawDist ? 0 : d < this.lodDist ? 2 : 1; const key = state * 2 + (d < smallDist ? 1 : 0);
-      if (key === ch.lod && this.bare === ch.bare) continue; ch.lod = key; ch.bare = this.bare;
-      for (let i = 0; i < ch.near.length; i++) {
-        const n = ch.near[i], f = ch.far[i], kind = n.userData.kind; const hideLeaf = kind === 'aspenLeaf' && this.bare;
-        if (n === f) { n.visible = !hideLeaf && (state === 2 || (state === 1 && d < smallDist && kind !== 'stump' && kind !== 'sapling')); continue; }
-        n.visible = state === 2 && !hideLeaf; f.visible = state === 1 && !hideLeaf;
-      }
-    }
+  setSeasonLeaves(month) { this.bare = month >= 11 || month <= 4; farUniforms.uBare.value = this.bare ? 1 : 0; this.stamp = -1; }
+  // refill the nearby models when the camera has moved a few steps
+  update(cam, drawDist) {
+    farUniforms.uFar.value = 2300; const dx = cam.x - this.at.x, dz = cam.z - this.at.z; this.shade.update(cam, this); if (dx * dx + dz * dz < 9 && this.stamp !== -1) return;
+    this.at.copy(cam); this.stamp = 1; const small = this.smallDist, R = Math.max(NEAR1, small), n = {}; for (const k in this.items) n[k] = 0; const near = (this.nearTrees = []);
+    const x0 = Math.floor((cam.x - R) / CELL), x1 = Math.floor((cam.x + R) / CELL), z0 = Math.floor((cam.z - R) / CELL), z1 = Math.floor((cam.z + R) / CELL);
+    for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const c = this.cells.get(i * 4096 + j); if (!c) continue;
+      for (const kind in c) { const d = this.items[kind], M = d.meshes[0].instanceMatrix.array, C = d.meshes[0].instanceColor.array, cap = C.length / 3, tree = TREE[kind];
+        for (const id of c[kind]) { const o = id * 16, ex = d.mats[o + 12] - cam.x, ez = d.mats[o + 14] - cam.z, r = Math.sqrt(ex * ex + ez * ez), lim = tree ? NEAR0 + (NEAR1 - NEAR0) * d.sw[id] + 1.5 : kind === 'rock' ? small * (0.6 + d.pos[id][3] * 0.4) : small; if (r > lim || n[kind] >= cap) continue;
+          const k = n[kind]++; for (let q = 0; q < 16; q++) M[k * 16 + q] = d.mats[o + q]; C[k * 3] = d.tint[id * 3]; C[k * 3 + 1] = d.tint[id * 3 + 1]; C[k * 3 + 2] = d.tint[id * 3 + 2]; if (r < 55 && (tree || kind === 'snag' || kind === 'bush' || kind === 'rock' || kind === 'sapling')) near.push(kind, d.pos[id]); } } }
+    for (const kind in this.items) { const d = this.items[kind]; d.meshes.forEach((m) => { m.count = m.userData.kind === 'aspenLeaf' && this.bare ? 0 : n[kind]; m.visible = m.count > 0; }); const a = d.meshes[0]; a.instanceMatrix.clearUpdateRanges(); a.instanceMatrix.addUpdateRange(0, n[kind] * 16); a.instanceColor.clearUpdateRanges(); a.instanceColor.addUpdateRange(0, n[kind] * 3); a.instanceMatrix.needsUpdate = a.instanceColor.needsUpdate = true; }
+    this.shade.dirty = true;
   }
 }
 
-// Instanced grass tufts that follow the player
-export class GrassField {
-  constructor(game, count = 4200) {
-    this.game = game; this.count = count; this.center = new THREE.Vector2(1e9, 1e9);
-    const blades = [];
-    for (let i = 0; i < 5; i++) {
-      const g = new THREE.BufferGeometry(); const a = i / 5 * Math.PI * 2, w = 0.05, h = 0.35 + (i % 3) * 0.12, lean = 0.12;
-      const cx = Math.cos(a) * 0.06, cz = Math.sin(a) * 0.06, tx = Math.cos(a) * lean, tz = Math.sin(a) * lean;
-      g.setAttribute('position', new THREE.Float32BufferAttribute([cx - Math.sin(a) * w, 0, cz + Math.cos(a) * w, cx + Math.sin(a) * w, 0, cz - Math.cos(a) * w, cx + tx, h, cz + tz], 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-      const b = srgb(0x3e4f22), t = srgb(0x8ea24f); g.setAttribute('color', new THREE.Float32BufferAttribute([...b, ...b, ...t], 3));
-      blades.push(g);
-    }
-    const geo = mergeGeos(blades);
-    const mat = addSeason(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { autumn: true, snow: false });
-    this.mesh = new THREE.InstancedMesh(geo, mat, count); this.mesh.frustumCulled = false; this.mesh.count = 0;
-    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+// Soft shadows of the nearest trees, laid over the ground away from the sun (real shadow maps are off: too heavy for the old laptop)
+class TreeShade {
+  constructor(game) {
+    this.game = game; this.max = 170; this.dirty = false; this.az = 9; this.S = 6; const n = this.max, S = this.S, g = new THREE.BufferGeometry(); // a strip of S steps x 2 per tree, following the ground
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * (S + 1) * 6), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * (S + 1) * 4), 2).setUsage(THREE.DynamicDrawUsage)); const ix = [];
+    for (let t = 0; t < n; t++) for (let k = 0; k < S; k++) { const a = (t * (S + 1) + k) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix);
+    this.mat = new THREE.MeshBasicMaterial({ color: 0x0a0f14, map: worldTex('trees_far'), transparent: true, depthWrite: false, opacity: 0.4, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, side: THREE.DoubleSide });
+    this.mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= smoothstep(0.05, 0.8, texture2D(map, vMapUv, 2.6).a);'); };
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.name = 'treeShade';
   }
-  update(pos) {
-    if (Math.hypot(pos.x - this.center.x, pos.z - this.center.y) < 6) return;
-    this.center.set(pos.x, pos.z);
-    const T = this.game.terrain, sp = 1.15, R = 42; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
-    let n = 0;
-    if (T.groundSnow > 0.5 || T.zoneF > 0.5) { this.mesh.count = 0; return; }
-    const x0 = Math.floor((pos.x - R) / sp), x1 = Math.floor((pos.x + R) / sp), z0 = Math.floor((pos.z - R) / sp), z1 = Math.floor((pos.z + R) / sp);
-    for (let i = x0; i <= x1 && n < this.count; i++) for (let j = z0; j <= z1 && n < this.count; j++) {
-      const hx = hash2(i, j), hz = hash2(j + 7, i - 3);
-      const x = (i + hx) * sp, z = (j + hz) * sp; if (Math.hypot(x - pos.x, z - pos.z) > R) continue;
-      const field = T.inField(x, z); const fd = T.forestDensity(x, z);
-      const pl = smoothstep(PLAINS.r + 50, PLAINS.r * 0.6, Math.hypot(x - PLAINS.x, z - PLAINS.z)); const dens = field ? 0.95 : fd > 0.6 ? 0.25 : 0.7 + pl * 0.28; if (hash2(i * 3, j * 5) > dens) continue;
-      if (T.inTown(x, z, -40)) continue;
-      const rn = T.roadNear(x, z); if (rn && rn.d < rn.s.half + 1) continue;
-      if (T.rawDepth(x, z) > 0.02 || T.sandAt(x, z)) continue;
-      if (this.game.physics && this.game.physics.insideInterior(x, z)) continue;
-      if (this.game.noGrass && this.game.noGrass.some((r) => { const dx = x - r.x, dz = z - r.z; return Math.abs(dx * r.c - dz * r.s) < r.hx && Math.abs(dx * r.s + dz * r.c) < r.hz; })) continue; // building slabs
-      const y = T.heightAt(x, z); const sc = (field ? 1.6 : 1 + pl * 0.35) * (0.7 + hash2(i, j * 9) * 0.8);
-      e.set(0, hx * 6.28, 0); q.setFromEuler(e); m4.compose(p.set(x, y - 0.03, z), q, s.set(sc, sc * (field ? 1.3 : 1), sc));
-      this.mesh.setMatrixAt(n, m4);
-      if (field) c.setRGB(1.25, 1.1, 0.7); else if (pl > 0.05) c.setRGB(0.85 + pl * 0.45 + hz * 0.25, 0.9 + pl * 0.2 + hx * 0.15, 0.8 - pl * 0.2); else c.setRGB(0.85 + hz * 0.3, 0.9 + hx * 0.2, 0.8);
-      this.mesh.setColorAt(n, c); n++;
-    }
-    this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
+  update(cam, veg) {
+    const W = this.game.weather, d = W?.sunDir; if (!d) return; const day = W.daylight * (1 - (W.cur.cloud || 0) * 0.8), moon = W.night > 0.5; this.mat.opacity = moon ? 0.22 : 0.5 * Math.max(0, day) * smoothstep(0.02, 0.16, d.y); this.mesh.visible = this.mat.opacity > 0.03;
+    const s = moon ? W.skyU.uMoonDir.value : d, az = Math.atan2(-s.x, -s.z); if (!this.mesh.visible || !(this.dirty || Math.abs(az - this.az) > 0.02) || !veg.nearTrees) return; this.dirty = false; this.az = az;
+    const T = this.game.terrain, L = veg.nearTrees, P = this.mesh.geometry.attributes.position, U = this.mesh.geometry.attributes.uv, S = this.S, fx = Math.sin(az), fz = Math.cos(az), len = Math.min(2.2, Math.hypot(s.x, s.z) / Math.max(0.12, s.y)); let v = 0, n = 0;
+    for (let i = 0; i < L.length && n < this.max; i += 2, n++) { const kind = L[i], [x, , z, sc, , sy] = L[i + 1], blob = kind === 'bush' || kind === 'rock' || kind === 'sapling', H = blob ? (kind === 'rock' ? 1.1 : 1.5) * sc * (0.8 + len) : 16 * sy * len, w = blob ? 1.35 * sc : 3.1 * sc, tile = blob ? 0 : kind === 'pine' ? 2 : kind === 'snag' || (kind === 'aspenTrunk' && veg.bare) ? 4 : kind === 'aspenTrunk' ? 3 : 0;
+      for (let k = 0; k <= S; k++) { const f = k / S, along = blob ? (f - 0.35) * H : f * H; for (const e of [-1, 1]) { const px = x + fx * along + fz * w * e, pz = z + fz * along - fx * w * e; P.setXYZ(v, px, T.heightAt(px, pz) + 0.05, pz); U.setXY(v, (tile * 204 + 102 + e * (blob ? 60 : 98)) / 1024, blob ? 0.05 + f * 0.3 : f); v++; } } }
+    this.mesh.geometry.setDrawRange(0, n * S * 6); P.needsUpdate = U.needsUpdate = true;
   }
 }
+
+// Grass, dry grass and ferns around the player. The patches sit on a wrapping grid: walking only works out the strip that comes into view
+export class GrassField {
+  constructor(game, count = 0) {
+    this.game = game; this.sp = 1.05; this.n = 72; this.R = this.n * this.sp / 2 - 1; const N = this.n * this.n; this.key = new Int32Array(N * 2).fill(1e9); this.at = [1e9, 1e9];
+    const g = new THREE.InstancedBufferGeometry(), pos = [], uv = [], idx = []; for (let k = 0; k < 2; k++) { const a = k * Math.PI / 2 + 0.4, c = Math.cos(a) / 2, s = Math.sin(a) / 2, o = k * 4; pos.push(-c, 0, -s, c, 0, s, c, 1, s, -c, 1, -s); uv.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(8).fill([0, 1, 0]).flat(), 3)); g.setIndex(idx);
+    this.a = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); this.b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aPos', this.a); g.setAttribute('aTint', this.b); g.instanceCount = N;
+    const mat = addGrass(addSeason(new THREE.MeshLambertMaterial({ map: worldTex('foliage'), alphaTest: 0.42, side: THREE.DoubleSide }), { autumn: true, snow: false }), this.R);
+    this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.name = 'grass'; this.center = { set: () => { this.key.fill(1e9); this.at = [1e9, 1e9]; } };
+  }
+  cell(k, i, j) {
+    const T = this.game.terrain, sp = this.sp, A = this.a.array, B = this.b.array, o = k * 4, hx = hash2(i, j), hz = hash2(j + 7, i - 3), x = (i + hx) * sp, z = (j + hz) * sp; A[o + 3] = 0;
+    const field = T.inField(x, z), fd = T.forestDensity(x, z), pl = smoothstep(PLAINS.r + 50, PLAINS.r * 0.6, Math.hypot(x - PLAINS.x, z - PLAINS.z)), roll = hash2(i * 3, j * 5); if (roll > (field ? 0.97 : fd > 0.6 ? 0.62 : 0.88)) return;
+    if (T.inTown(x, z, -40)) return; const rn = T.roadNear(x, z); if (rn && rn.d < rn.s.half + 1) return; if (T.rawDepth(x, z) > 0.02 || T.sandAt(x, z)) return;
+    const G = this.game; if (G.physics && G.physics.insideInterior(x, z)) return; if (G.noGrass && G.noGrass.some((r) => { const dx = x - r.x, dz = z - r.z; return Math.abs(dx * r.c - dz * r.s) < r.hx && Math.abs(dx * r.s + dz * r.c) < r.hz; })) return; // building slabs
+    const y = T.heightAt(x, z), nr = T.normalAt(x, z, _n) || _n; if (nr.y < 0.72) return; const c = T.colorAt(x, z, y, nr.y), g = c[1] - Math.max(c[0], c[2]); if (y > 300 && g < 0.01) return;
+    const kind = field || (pl > 0.2 && hz < 0.75) || hash2(i >> 3, j >> 3) < 0.16 ? 1 : fd > 0.5 && hash2(i >> 2, j >> 2) < 0.4 ? 2 : 0, s = (field ? 1.25 : 0.56 + pl * 0.4 + (kind === 2 ? 0.25 : 0)) * (0.7 + hash2(i, j * 9) * 0.65);
+    // take on the colour of the ground it grows from, so a meadow reads as one thing instead of a lawn with dots on it
+    const M = MEAN[kind], own = kind === 2 ? 0.7 : 0.35, v = (0.95 + hx * 0.4) * 1.25; A[o] = x; A[o + 1] = y - 0.04; A[o + 2] = z; A[o + 3] = s; for (let q = 0; q < 3; q++) B[o + q] = v * (own + (1 - own) * Math.min(3, c[q] / M[q])) * (q === 0 ? 0.94 + hz * 0.12 : 1); B[o + 3] = kind + hx * 0.9;
+  }
+  update(pos) {
+    const T = this.game.terrain; this.mesh.visible = !(T.groundSnow > 0.5 || T.zoneF > 0.5) && Math.abs(pos.x) < T.half && Math.abs(pos.z) < T.half; if (!this.mesh.visible) return;
+    const sp = this.sp, n = this.n, ci = Math.floor(pos.x / sp), cj = Math.floor(pos.z / sp); if (Math.abs(ci - this.at[0]) < 2 && Math.abs(cj - this.at[1]) < 2) return; this.at = [ci, cj];
+    const h = n / 2, K = this.key; let done = 0;
+    for (let i = ci - h; i < ci + h; i++) for (let j = cj - h; j < cj + h; j++) { const k = ((i % n + n) % n) * n + ((j % n + n) % n); if (K[k * 2] === i && K[k * 2 + 1] === j) continue; K[k * 2] = i; K[k * 2 + 1] = j; this.cell(k, i, j); done++; }
+    if (done) { this.a.needsUpdate = true; this.b.needsUpdate = true; }
+  }
+}
+const _n = new THREE.Vector3(), MEAN = [[0.125, 0.19, 0.045], [0.32, 0.25, 0.085], [0.12, 0.2, 0.04]]; // average colour of the green, dry and fern pictures

@@ -7,6 +7,7 @@ import { buildQuadruped, animateRig } from './quadruped.js';
 import { buildHuman, animateHuman } from './npc.js';
 import { ITEMS } from '../data/items.js';
 import { mergeChildren } from '../world/batch.js';
+import { mergeRig } from '../core/rig.js';
 import { markAnimal } from '../core/post.js';
 import { BOAT_DEFS, boatModel, driveBoat, boatHud } from './boats.js';
 
@@ -970,7 +971,8 @@ export function buildModel(def, paint) {
     seat.set(0, 2.35, 0.0);
   }
   g.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
-  if (def.type !== 'horse') { const skip = [...wheels.map((w) => w.steerG), ...steer]; mergeChildren(g, skip); for (const s of steer) mergeChildren(s, wheels.map((w) => w.steerG)); for (const w of wheels) mergeChildren(w.spin); } // fewer draw calls
+  if (def.type !== 'horse') { const skip = [...wheels.map((w) => w.steerG), ...steer]; mergeChildren(g, skip); for (const s of steer) mergeChildren(s, wheels.map((w) => w.steerG)); for (const w of wheels) mergeChildren(w.spin); // fewer draw calls
+    mergeRig(g, { own: [P, ...lights.map((l) => l.material)], key: def }); }
   return { g, wheels, lights, seat, paintMat: P, lightZ, steer };
 }
 
@@ -1372,7 +1374,7 @@ export class Vehicles {
     const cp = g.camera.position;
     for (const o of this.list) {
       const d = o.pos.distanceTo(cp); o.model.visible = o === v || d < (o.owned ? 600 : 260);
-      const far = d > 90; if (o._shFar !== far) { o._shFar = far; o.model.traverse((c) => { if (c.isMesh && !c.material.transparent) c.castShadow = !far; }); } // shadows only up close
+      const still = o !== v && !o.isHorse && !o.tf && !o.robot; if (still !== o.model._still) { o.model._still = still; o.model._stillK = NaN; } // parked: nothing below it needs working out each frame (core/rig.js)
       if (o.tf) o.tfAnim(dt);
       if (o !== v) o.idle(dt);
     }

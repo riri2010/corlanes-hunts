@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { WORLD, TOWN, LAKE, SWAMP, SWAMPS, swampR, RIVERS, ROADS, PADS, FIELDS, CUTBLOCKS, FROSTBITE, OCEAN, PLAINS, AIRSTRIP, stripDist, stripClear } from './layout.js';
 import { makeNoise2D, fbm, ridged, smoothstep, clamp, lerp, resample, SpatialHash, srgb, mulberry32 } from '../core/utils.js';
-import { Tex } from '../core/textures.js';
-import { addSeason, addHaze } from '../core/shaders.js';
+import { Tex, worldTex } from '../core/textures.js';
+import { addSeason, addHaze, addGround } from '../core/shaders.js';
 
 const C = {
   grass: srgb(0x6a7a3c), forest: srgb(0x4a4e2e), hay: srgb(0xa89c55), rock: srgb(0x7a766d), alpine: srgb(0x8d8779),
@@ -334,7 +334,7 @@ export class Terrain {
       this.normalAt(x, z, tmp); nor[k * 3] = tmp.x; nor[k * 3 + 1] = tmp.y; nor[k * 3 + 2] = tmp.z;
       const c = this.colorAt(x, z, y, tmp.y); col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
     }
-    const mat = addSeason(new THREE.MeshStandardMaterial({ vertexColors: true, map: Tex.detail(), roughness: 0.96, metalness: 0 }));
+    const mat = addGround(addSeason(new THREE.MeshLambertMaterial({ vertexColors: true }), { snowTex: 'mix(vec3(0.74, 0.83, 1.0), vec3(1.06, 1.05, 1.03), smoothstep(0.25, 0.95, texture2D(uDirt, vGw.xz * 0.023).g * 0.9 + texture2D(uDirt, vGw.zx * 0.19).g * 0.45))' }), 'land', worldTex('turf'), worldTex('dirt'));
     const TILE = 50, STEPS = [1, 2, 5], SKIRT = 18;
     const group = new THREE.Group(); group.name = 'terrain'; this.tiles = [];
     const tileGeo = (ti, tj, step) => {
@@ -391,9 +391,9 @@ export class Terrain {
 
   buildRoads() {
     const group = new THREE.Group(); group.name = 'roads';
-    const gravelMat = addSeason(new THREE.MeshStandardMaterial({ map: Tex.gravel(), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { autumn: false, snowAmt: 0.6 });
-    const pavedMat = addSeason(new THREE.MeshStandardMaterial({ map: Tex.road(), roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), { autumn: false, snowAmt: 0.25 });
-    const trailMat = addSeason(new THREE.MeshStandardMaterial({ map: Tex.gravel(), color: 0x9a8a70, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { autumn: false });
+    const dirt = worldTex('dirt'), gravelMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: dirt, color: 0x9d9486, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { autumn: false, snowAmt: 0.6 }), 'gravel', dirt, dirt);
+    const pavedMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: Tex.road(), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), { autumn: false, snowAmt: 0.25 }), 'paved', dirt, dirt);
+    const trailMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: dirt, color: 0x82745c, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { autumn: false }), 'gravel', dirt, dirt);
     for (const R of this.roads) {
       const ss = R.samples; const paved = R.def.type === 'paved';
       const layers = paved ? [{ w: R.def.half + 1.4, mat: gravelMat, lift: 0.08, tile: 6 }, { w: R.def.half, mat: pavedMat, lift: 0.13, tile: 10 }] : [{ w: R.def.half, mat: R.def.type === 'trail' ? trailMat : gravelMat, lift: 0.1, tile: 6 }];

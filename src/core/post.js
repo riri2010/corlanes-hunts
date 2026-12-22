@@ -10,7 +10,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 export const ANIMAL_LAYER = 2;
 // tag a model so hunter vision highlights it
-export function markAnimal(root) { root.traverse((o) => { if (o.isMesh) o.layers.enable(ANIMAL_LAYER); }); }
+export function markAnimal(root) { root.traverse((o) => { if (o.isMesh && !o.userData.part) o.layers.enable(ANIMAL_LAYER); }); }
 
 const GradeShader = {
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.32 }, uSat: { value: 1.06 }, uContrast: { value: 1.05 }, uGrain: { value: 0.022 }, uShadowTint: { value: new THREE.Vector3(0.985, 1.0, 1.03) }, uHighTint: { value: new THREE.Vector3(1.03, 1.0, 0.96) }, uRes: { value: new THREE.Vector2(1920, 1080) },
@@ -53,7 +53,7 @@ const GradeShader = {
 
 export class Post {
   constructor(game) {
-    this.game = game; const { renderer, scene, camera } = game; this.enabled = true;
+    this.game = game; const { renderer, scene, camera } = game; this.enabled = false; // only hunter vision needs it
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: game.lowSpec ? 0 : 4 }); // no MSAA buffer on weak GPUs (saves memory)
     this.composer = new EffectComposer(renderer, rt);
@@ -63,7 +63,7 @@ export class Post {
     this.grade = new ShaderPass(GradeShader); this.composer.addPass(this.grade);
     // hunter vision: animals are also on layer ANIMAL_LAYER; they're drawn white-on-black into a small mask
     this.maskRT = new THREE.WebGLRenderTarget(4, 4); this.maskMat = new THREE.ShaderMaterial({ // red = animal, green = how far away it is (far ones get a bigger glow)
-      vertexShader: 'varying float vD; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+      vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvarying float vD; void main(){\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 mv = modelViewMatrix * vec4(transformed, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'varying float vD; void main(){ gl_FragColor = vec4(1.0, clamp((vD - 25.0) / 220.0, 0.0, 1.0), 0.0, 1.0); }', fog: false });
     this.grade.uniforms.tMask.value = this.maskRT.texture; this.sense = 0;
     this.resize();

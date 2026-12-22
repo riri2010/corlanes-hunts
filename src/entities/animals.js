@@ -187,7 +187,7 @@ class Animal {
     const wl = T.waterLevelAt(this.pos.x, this.pos.z); const gh = T.heightAt(this.pos.x, this.pos.z);
     this.pos.y = wl > gh + S.q.height * this.scale * 0.8 ? wl - S.q.height * this.scale * 0.8 : gh;
     // animate
-    this.model.visible = pd < Math.min(650, this.game.settings.drawDist * 0.7);
+    this.model.visible = pd < 650;
     if (this.model.visible && (!far || Math.random() < 0.3)) {
       this.st.speed = this.speed / this.scale; this.st.tailUp = this.state === 'flee' && S.q.whiteTail; this.st.tailWag = S.canine && !S.cat && this.state !== 'flee' && Math.random() < 0.01;
       if (this.state === 'alert' || this.st.alert) { const rel = wrapAngle(Math.atan2(pp.x - this.pos.x, pp.z - this.pos.z) - this.yaw); this.st.look = clamp(rel, -1, 1); } else this.st.look = 0;

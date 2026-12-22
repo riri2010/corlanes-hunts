@@ -5,11 +5,10 @@
 // He leaves huge bare footprints you can find and inspect, and some nights you'll hear him howl or knock on trees.
 // Sightings and finds are saved and marked on your map.
 import * as THREE from 'three';
-import { buildHuman, animateHuman } from './npc.js';
+import { giveBody, poseMonster } from './monsterBody.js';
 import { rand, pick, damp, clamp, wrapAngle } from '../core/utils.js';
 import { POIS } from '../world/layout.js';
 
-const FUR = 0x3a2a1f, FACE = 0x241912;
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const dirName = (dx, dz) => DIRS[((Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) % 8) + 8) % 8];
 
@@ -22,54 +21,11 @@ function footTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-function furTexture() { // long dark streaky hair
-  const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d');
-  x.fillStyle = '#3a2a1f'; x.fillRect(0, 0, 128, 256);
-  for (let i = 0; i < 900; i++) { const px = Math.random() * 128, py = Math.random() * 256, l = 10 + Math.random() * 30, s = Math.random(); x.strokeStyle = s < 0.45 ? 'rgba(20,13,9,.55)' : s < 0.8 ? 'rgba(92,66,45,.45)' : 'rgba(130,98,70,.35)'; x.lineWidth = 1 + Math.random() * 1.5; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + (Math.random() - 0.5) * 6, py + l / 2, px + (Math.random() - 0.5) * 8, py + l); x.stroke(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t;
-}
-
 export class Bigfoot {
   constructor(game) {
     this.game = game; this.pos = new THREE.Vector3(); this.yaw = 0; this.st = {}; this.state = 'gone';
     this.timer = rand(120, 240); this.howlT = rand(50, 120); this.trailT = rand(150, 300); this.prints = []; this.chaseCool = 180;
-    const m = buildHuman({ scale: 1.72, wide: 1.5, belly: 1.35, skin: FACE, shirt: FUR, pants: FUR, boots: FACE, hair: FUR, beard: FUR });
-    const h = m.userData.h, fur = new THREE.MeshStandardMaterial({ color: 0xffffff, map: furTexture(), roughness: 1 });
-    // ape-like build: long thick arms, massive chest and hunched shoulders, heavy legs, brow and crest
-    for (const a of h.arms) { a.sh.scale.set(2.0, 1.75, 2.0); a.sh.position.x *= 1.12; }
-    for (const l of h.legs) { l.hip.scale.set(2.0, 0.95, 1.9); l.hip.position.x *= 1.25; }
-    const hump = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), fur); hump.position.set(0, 0.8, -0.06); hump.scale.set(1.55, 0.8, 1.05); h.torso.add(hump);
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), fur); chest.position.set(0, 0.56, 0.02); chest.scale.set(1.35, 1.2, 0.95); h.torso.add(chest);
-    const gut = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 10), fur); gut.position.set(0, 0.16, 0.02); gut.scale.set(1.15, 1.05, 0.95); h.torso.add(gut);
-    // shaggy tufts hanging off the forearms and around the hips
-    const tuftG = new THREE.ConeGeometry(0.05, 0.22, 5);
-    for (const a of h.arms) for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(tuftG, fur); t.position.set(Math.cos(i * 1.6) * 0.05, -0.12 - i * 0.05, Math.sin(i * 1.6) * 0.05); t.rotation.set(Math.PI + 0.3 * Math.sin(i * 2), 0, 0.3 * Math.cos(i)); a.el.add(t); }
-    for (let i = 0; i < 12; i++) { const ang = i / 12 * Math.PI * 2; const t = new THREE.Mesh(tuftG, fur); t.scale.set(1.6, 1.3, 1.6); t.position.set(Math.sin(ang) * 0.4, -0.02, Math.cos(ang) * 0.3); t.rotation.set(Math.PI - Math.cos(ang) * 0.25, 0, Math.sin(ang) * 0.25); h.torso.add(t); }
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.05, 0.08), new THREE.MeshStandardMaterial({ color: FACE, roughness: 1 })); brow.position.set(0, 0.06, 0.14); h.head.add(brow);
-    const crest = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), fur); crest.position.set(0, 0.16, -0.03); crest.scale.set(0.7, 1.2, 1.3); h.head.add(crest);
-    h.head.scale.set(1.05, 1, 1.05); h.neck.position.y -= 0.12; // head sunk into the shoulders
-    // eyeshine: you only notice it at night
-    this.eyes = new THREE.MeshBasicMaterial({ color: 0xff5a1e, transparent: true, opacity: 0 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x0c0806, roughness: 1 }), bone = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: 0.6 });
-    for (const sd of [-1, 1]) {
-      const sock = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), dark); sock.position.set(sd * 0.062, 0.03, 0.152); sock.scale.set(1.15, 0.8, 0.8); h.head.add(sock); // deep-set eye sockets under the brow
-    }
-    // heavy muzzle, flared nostrils, a wide dark mouth full of yellowed teeth, and a thick jaw
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), dark); muzzle.position.set(0, -0.045, 0.125); muzzle.scale.set(1.25, 0.85, 0.95); h.head.add(muzzle);
-    for (const sd of [-1, 1]) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.014, 5, 4), new THREE.MeshBasicMaterial({ color: 0x000000 })); n.position.set(sd * 0.025, -0.032, 0.185); h.head.add(n); }
-    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.03, 0.05), new THREE.MeshBasicMaterial({ color: 0x120404 })); mouth.position.set(0, -0.088, 0.14); h.head.add(mouth);
-    const fangG = new THREE.ConeGeometry(0.008, 0.045, 5);
-    for (let i = 0; i < 8; i++) { const x = -0.06 + i * 0.017, big = i === 1 || i === 6; const up = new THREE.Mesh(fangG, bone); up.position.set(x, -0.082, 0.17); up.rotation.x = Math.PI; if (big) up.scale.set(1.3, 1.5, 1.3); h.head.add(up); const lo = new THREE.Mesh(fangG, bone); lo.position.set(x + 0.008, -0.098, 0.168); if (big) lo.scale.set(1.2, 1.3, 1.2); h.head.add(lo); }
-    const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), fur); jaw.position.set(0, -0.085, 0.07); jaw.scale.set(1.15, 0.7, 1.0); h.head.add(jaw);
-    // matted hair hanging off the skull and shoulders like a mane, plus long ragged strands
-    const matG = new THREE.ConeGeometry(0.03, 0.4, 5);
-    for (let i = 0; i < 18; i++) { const ang = i / 18 * Math.PI * 2; if (Math.cos(ang) > 0.55) continue; const t = new THREE.Mesh(matG, fur); t.position.set(Math.sin(ang) * 0.11, 0.0, -Math.cos(ang) * 0.08 - 0.02); t.rotation.set(Math.PI - 0.15 - Math.random() * 0.2, 0, Math.sin(ang) * 0.3); t.scale.set(1, 0.8 + Math.random() * 0.8, 1); h.head.add(t); }
-    for (let i = 0; i < 30; i++) { const ang = Math.random() * Math.PI * 2, t = new THREE.Mesh(tuftG, fur); t.scale.set(1.8, 1.8 + Math.random(), 1.8); t.position.set(Math.sin(ang) * (0.3 + Math.random() * 0.2), 0.45 + Math.random() * 0.45, Math.cos(ang) * (0.2 + Math.random() * 0.12) - 0.05); t.rotation.set(Math.PI - 0.2 + Math.random() * 0.4, 0, (Math.random() - 0.5) * 0.7); h.torso.add(t); }
-    // curved black claws on the ends of the long arms
-    for (const a of h.arms) for (let k = 0; k < 4; k++) { const cl = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.13, 5), dark); cl.position.set((k - 1.5) * 0.028, -0.54, 0.03); cl.rotation.x = Math.PI + 0.35; a.el.add(cl); }
-    for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 6), this.eyes); e.position.set(sd * 0.062, 0.03, 0.172); h.head.add(e); const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3a10, transparent: true, opacity: 0.12, depthWrite: false })); g2.position.copy(e.position); h.head.add(g2); (this.glows ||= []).push(g2); }
-    m.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material !== this.eyes && !o.material.isMeshBasicMaterial && o.material !== dark && o.material !== bone) o.material = o.material.color && o.material.color.getHex() === FACE ? o.material : fur; } });
-    m.visible = false; game.scene.add(m); this.model = m;
+    giveBody(this, 'bigfoot');
     this.printGeo = new THREE.PlaneGeometry(0.2, 0.44); this.printGeo.rotateX(-Math.PI / 2);
     this.printMat = new THREE.MeshBasicMaterial({ map: footTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   }
@@ -96,7 +52,7 @@ export class Bigfoot {
     }
     return fallback;
   }
-  canAppear() { const g = this.game, p = g.player; return g.playing && !g.modal && !p.interior && !(p.vehicle && !p.vehicle.isHorse) && !g.vehicles?.testDrive; }
+  canAppear() { const g = this.game, p = g.player; return this.body.ready && g.playing && !g.modal && !p.interior && !(p.vehicle && !p.vehicle.isHorse) && !g.vehicles?.testDrive; }
 
   appear(spot) {
     const g = this.game, p = g.player;
@@ -171,7 +127,7 @@ export class Bigfoot {
     }
     this.state = 'chase'; this.timer = rand(26, 36); this.chaseSp = fromWatch ? 2 : 4; this.beatT = 0; this.stompT = 0; this.gruntT = rand(3, 6); this.slammed = false; this.giveUp = 0;
     this.chaseCool = rand(420, 720);
-    g.audio?.animal('roar', this.pos, 1.3); for (const a of g.animals?.list || []) if (!a.dead && a.pos.distanceTo(this.pos) < 160) a.alarm(this.pos, 1);
+    this.roarNow = 1.1; g.audio?.animal('roar', this.pos, 1.3); for (const a of g.animals?.list || []) if (!a.dead && a.pos.distanceTo(this.pos) < 160) a.alarm(this.pos, 1);
     const dir = dirName(this.pos.x - p.pos.x, this.pos.z - p.pos.z);
     g.ui.subtitle(fromWatch ? 'It drops into a crouch... and CHARGES straight at you. RUN!' : `A roar tears through the timber to the ${dir}. Branches snap. Something HUGE is coming straight at you. RUN!`, 5);
     g.ui.note('Bigfoot is chasing you! Sprint (hold Shift), jump in a truck, get inside a building, or shoot to scare him off.', 'bad');
@@ -228,10 +184,10 @@ export class Bigfoot {
     const k = clamp(1 - d / 70, 0, 1);
     this.beatT -= dt; if (this.beatT <= 0) { this.beatT = 0.9 - k * 0.48; g.audio?.animal('heartbeat', null, 0.45 + k * 0.7); if (d < 22) { const h = document.getElementById('hurt'); if (h) { h.style.opacity = 0.12 + k * 0.12; setTimeout(() => (h.style.opacity = 0), 140); } } }
     this.stompT -= dt; if (s > 1 && this.stompT <= 0) { this.stompT = 0.42; if (d < 80) g.audio?.animal('stomp', this.pos, 0.5 + k); }
-    this.gruntT -= dt; if (this.gruntT <= 0) { this.gruntT = rand(3, 6); g.audio?.animal('roar', this.pos, 0.55); }
+    this.gruntT -= dt; if (this.gruntT <= 0) { this.gruntT = rand(3, 6); this.roarNow = 0.6; g.audio?.animal('roar', this.pos, 0.55); }
     // ways out
     if (inCar && d < 8) {
-      if (!this.slammed) { this.slammed = true; g.audio?.animal('roar', this.pos, 1.4); g.audio?.crash?.(0.5, this.pos); p.vehicle.cond = Math.max(0, p.vehicle.cond - 4); g.ui.subtitle('WHAM! It slams both fists down on the hood and glares at you through the windshield...', 4); }
+      if (!this.slammed) { this.slammed = true; g.audio?.animal('roar', this.pos, 1.4); g.audio?.crash?.(0.5, this.pos); p.vehicle.cond = Math.max(Math.min(12, p.vehicle.cond), p.vehicle.cond - 4); g.ui.subtitle('WHAM! It slams both fists down on the hood and glares at you through the windshield...', 4); }
       this.giveUp += dt; if (this.giveUp > 2) { this.chaseOver(false, 'car'); setTimeout(() => g.ui.subtitle('...then it turns and lopes off into the trees. Your knuckles are white on the wheel.', 5), 200); }
       return s;
     }
@@ -243,9 +199,7 @@ export class Bigfoot {
     return s;
   }
   ghost(dt, x, y, z, yaw, stSp) { // multiplayer: pose this never-updated copy where the other player's Bigfoot is
-    this.pos.set(x, y, z); this.yaw = yaw; this.model.visible = true; this.st.speed = stSp; this.st.look = 0; animateHuman(this.model, this.st, dt);
-    const h = this.model.userData.h, sp = stSp / 0.75; h.torso.rotation.x = 0.22 + (sp > 5 ? 0.25 : 0); for (const a of h.arms) a.sh.rotation.x *= 1.4;
-    this.model.position.copy(this.pos); this.model.rotation.y = this.yaw;
+    this.pos.set(x, y, z); this.yaw = yaw; this.model.visible = true; const sp = stSp / 0.75; poseMonster(this, dt, sp, { state: sp > 4 ? 'run' : 'watch' });
   }
   flee(from) { if (this.state === 'gone') return; this.state = 'run'; this.timer = 14; this.walkDir = Math.atan2(this.pos.x - from.x, this.pos.z - from.z) + rand(-0.4, 0.4); }
 
@@ -307,11 +261,9 @@ export class Bigfoot {
         g.ui.note(s.seen === 1 ? 'You saw Bigfoot! Nobody at Corlanes is going to believe this. (Sighting marked on your map.)' : `Bigfoot sighting #${s.seen}! Marked on your map.`, 'good');
       }
     }
-    this.eyes.opacity = night > 0.3 ? 1 : 0.45; for (const gl of this.glows || []) gl.material.opacity = night > 0.3 ? 0.3 : 0.06;
-    this.st.speed = sp * 0.75; this.st.look = look; animateHuman(this.model, this.st, dt);
-    const h = this.model.userData.h; h.torso.rotation.x = 0.22 + (sp > 5 ? 0.25 : 0); // hunched, leaning in when running
-    for (const a of h.arms) a.sh.rotation.x *= 1.4;
-    this.model.position.copy(this.pos); this.model.rotation.y = this.yaw;
+    this.st.speed = sp * 0.75; // what other players' games are told
+    const looks = this.state === 'watch' || look !== 0 || this.state === 'chase';
+    poseMonster(this, dt, sp, { noLook: !looks, crouch: this.state === 'watch' && toP < 75 ? 0.35 : 0, roar: this.roarNow }); this.roarNow = 0;
   }
   clearView(a, b) {
     const T = this.game.terrain; for (let i = 1; i < 12; i++) { const t = i / 12; const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, y = a.y + (b.y - a.y) * t; if (T.heightAt(x, z) > y + 0.3) return false; } return true;

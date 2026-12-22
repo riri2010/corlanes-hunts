@@ -1,8 +1,9 @@
 // Look-at interaction: raycast from the screen centre against registered objects.
 import * as THREE from 'three';
+import { PART_LAYER } from './rig.js';
 
 export class Interact {
-  constructor(game) { this.game = game; this.list = []; this.ray = new THREE.Raycaster(); this.target = null; this._v = new THREE.Vector3(); this.proximity = []; }
+  constructor(game) { this.game = game; this.list = []; this.ray = new THREE.Raycaster(); this.ray.layers.enable(PART_LAYER); this.target = null; this._v = new THREE.Vector3(); this.proximity = []; }
   add(obj, def) { obj.userData.ia = def; def.obj = obj; this.list.push(obj); return def; }
   remove(obj) { const i = this.list.indexOf(obj); if (i >= 0) this.list.splice(i, 1); }
   addProximity(def) { this.proximity.push(def); return def; } // {pos:Vector3, range, prompt, action}

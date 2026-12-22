@@ -31,6 +31,7 @@ import { Skinwalker } from './entities/skinwalker.js';
 import { CocaineBear } from './entities/cocainebear.js';
 import { Multiplayer } from './net/multiplayer.js';
 import { Jumpscare } from './systems/jumpscare.js';
+import { warmCreatures } from './entities/monsterBody.js';
 import { Casino } from './systems/casino.js';
 import { TownShops } from './systems/townshops.js';
 import { buildTownStores, makeStoreNpcs } from './world/stores.js';
@@ -69,7 +70,9 @@ import { Hunting } from './systems/hunting.js';
 import { Butcher } from './systems/butcher.js';
 import { SaveSystem } from './systems/save.js';
 import { esc } from './core/utils.js';
-import { setTexQuality } from './core/textures.js';
+import { fastScene } from './core/rig.js';
+import { GroundShade } from './world/groundShade.js';
+import { setTexQuality, worldTexReady } from './core/textures.js';
 
 const $ = (id) => document.getElementById(id);
 const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -77,7 +80,7 @@ const setLoad = async (t, p) => { $('loadText').textContent = t; $('loadBar').st
 const SETTINGS_KEY = 'corlanes-hunts-settings';
 
 const game = window.game = {
-  settings: { sensitivity: 1, musicVol: 0.6, sfxVol: 0.9, drawDist: 1100, shadows: true, fogMul: 1 },
+  settings: { sensitivity: 1, musicVol: 0.6, sfxVol: 0.9, fogMul: 1 },
   paused: true, modal: false, playing: false, stats: {},
 };
 try { Object.assign(game.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) {}
@@ -106,13 +109,13 @@ function detectLowSpec() {
 async function boot() {
   const canvas = $('c');
   const spec = game.spec = detectLowSpec(); game.lowSpec = spec.low; console.info('hardware', spec);
-  game.settings.quality = 'low'; const cheap = true; // graphics are locked to Low (changing them made the screen flicker black)
-  setTexQuality(cheap);
+  const cheap = spec.low;
+  setTexQuality(true);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !cheap, powerPreference: 'high-performance', stencil: false });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, cheap ? 1 : 1.5)); renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = cheap ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(cheap ? 0.8 : 1); renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = false; // trees, animals and vehicles bring their own soft ground shadows
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 6000);
+  const scene = new THREE.Scene(); fastScene(scene); const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 6000);
   scene.add(camera);
   Object.assign(game, { renderer, scene, camera, input: new Input(canvas), clock: new THREE.Clock() });
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); game.post?.resize(); });
@@ -175,17 +178,19 @@ async function boot() {
   }
   // other leftover props (racks, mounts, posters) well inside the store walls
   for (const b of [...world.children]) { if (game.interiorGroups.includes(b) || !b.isGroup) continue; for (const o of [...b.children]) if (!dyn.has(o) && !o.userData.ia) tryAttach(o, o.isGroup ? 0.3 : -0.8); }
-  game.applyQuality('low', true);
-  setupDistanceCulling(game);
+  game.weather.sun.castShadow = false;
+  setupDistanceCulling(game); game.groundShade = new GroundShade(game);
   newGame(true);
   // warm up: compile shaders once
   game.player.updateCamera(0); game.weather.update(0.01, camera.position); renderer.compile(scene, camera);
 
+  await setLoad('Painting the leaves…', 0.96); await worldTexReady();
   await setLoad('Ready', 1);
   $('loading').classList.add('hidden');
   showTitle();
   bindKeys();
   requestAnimationFrame(loop);
+  setTimeout(() => warmCreatures(game, ['bigfoot', 'yeti', 'wendigo', 'rougarou', 'elilbon', 'skinwalker', 'cocainebear', 'seamonster']), 1200); // the monsters' bodies download while you are on the title screen
 }
 
 // ---------------------------------------------------------------- townsfolk
@@ -248,10 +253,6 @@ game.playerArea = () => {
   const p = game.player.vehicle ? game.player.vehicle.pos : game.player.pos; let best = 'the backcountry', bd = 1e9;
   for (const poi of POIS) { const d = Math.hypot(poi.x - p.x, poi.z - p.z); if (d < bd && d < (poi.kind === 'town' ? 320 : 220)) { bd = d; best = poi.name; } }
   return best;
-};
-game.applyGraphics = () => {
-  const s = game.settings; game.renderer.shadowMap.enabled = s.shadows; game.weather.sun.castShadow = s.shadows;
-  game.scene.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => (m.needsUpdate = true)); } });
 };
 
 // ---------------------------------------------------------------- new game / title
@@ -389,21 +390,17 @@ function loop() {
     g.vehicles.traffic?.update(dt);
   }
   updateLights(g, dt); lightCutouts(g.weather.daylight); turnHeads(g.camera);
-  g.weather.update(dt, camera.position); g.terrain.update(dt); g.wakes?.update(dt);
-  const viewDist = Math.min(g.settings.drawDist, g.drawCap || 1e9, g.regionCap || 1e9);
+  g.weather.update(dt, camera.position); g.terrain.update(dt); g.wakes?.update(dt, g.weather.daylight, innerHeight * 0.9);
+  const viewDist = Math.min(VIEW, g.regionCap || 1e9);
   g.vegetation.update(camera.position, viewDist);
-  g.terrain.updateTiles(camera.position, viewDist, g.qTier === 'high' ? 500 : g.qTier === 'medium' ? 400 : 300);
+  g.terrain.updateTiles(camera.position, viewDist, 320);
   updateDistanceCulling(g, dt, viewDist);
-  g.regions?.update(dt);
+  g.regions?.update(dt); if (g.playing) g.groundShade.update();
   g.grass.update(player.vehicle ? player.vehicle.pos : player.pos);
   g.audio.update(dt);
-  if (camera.far !== viewDist * 4) { camera.far = viewDist * 4; camera.updateProjectionMatrix(); }
-  // shadow map refreshes every other frame (half the shadow cost; barely visible)
-  g._frameN = (g._frameN || 0) + 1; g.renderer.shadowMap.autoUpdate = false; g.renderer.shadowMap.needsUpdate = g._frameN % (g.lowSpec ? 3 : 2) === 0 || !!player.vehicle && Math.abs(player.vehicle.speed) > 12;
-  if (g.settings.ibl !== false && g.qIbl !== false) g.post.updateEnv(dt); else if (g.scene.environment) g.scene.environment = null;
-  g.post.enabled = g.settings.post !== false;
+  const far = g.regionCap ? viewDist * 4 : 5200; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
+  g.post.updateEnv(dt);
   g.post.frame(dt);
-  autoQuality(g);
   g.input.endFrame();
 }
 
@@ -434,52 +431,9 @@ function updateDistanceCulling(g, dt, viewDist) {
   }
 }
 
-// ---------------------------------------------------------------- graphics quality
-// Presets set resolution, shadows, post effects, grass and view distance. "Auto" starts at High and keeps
-// the game smooth: first it lowers the render resolution a little at a time, and only if that isn't
-// enough does it step down a preset (and steps back up when there's headroom).
-const QUALITY = {
-  high: { label: 'High', pr: 1.5, shadows: true, shadowMap: 2048, post: true, bloom: true, grass: 4200, dist: 1100 },
-  medium: { label: 'Medium', pr: 1.0, shadows: true, shadowMap: 1024, post: true, bloom: false, grass: 2600, dist: 900 },
-  low: { label: 'Low', pr: 0.8, shadows: false, shadowMap: 1024, post: false, bloom: false, grass: 1200, dist: 650 },
-  // for old laptops: lower resolution, no grass, short view distance, simpler trees sooner
-  potato: { label: 'Very Low', pr: 0.66, shadows: false, shadowMap: 512, post: false, bloom: false, grass: 0, dist: 450 },
-};
-game.QUALITY = QUALITY;
-game.applyQuality = (tier, silent) => {
-  const g = game, s = g.settings; const Q = QUALITY[tier] || QUALITY.high; g.qTier = tier;
-  g.qPrMax = Math.min(devicePixelRatio || 1, Q.pr); g.resScale = 1; setPixelRatio(g.qPrMax);
-  s.shadows = Q.shadows; s.post = Q.post; g.drawCap = Q.dist; g.qIbl = Q.ibl !== false;
-  g.vegetation.lodDist = tier === 'potato' ? 70 : tier === 'low' ? 110 : 150; g.vegetation.smallDist = tier === 'potato' ? 120 : 260; for (const ch of g.vegetation.chunks.values()) ch.lod = null;
-  const sun = g.weather.sun; if (sun.shadow.mapSize.x !== Q.shadowMap) { sun.shadow.mapSize.set(Q.shadowMap, Q.shadowMap); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-  if (g.post) g.post.bloom.enabled = Q.bloom;
-  g.grass.count = Math.min(Q.grass, g.grass.mesh.instanceMatrix.count); g.grass.center.set(1e9, 1e9);
-  g.applyGraphics();
-  if (!silent) g.ui.note(`Graphics: ${Q.label}`, 'info');
-};
-function setPixelRatio(pr) {
-  const r = game.renderer; pr = Math.round(pr * 100) / 100; if (Math.abs(r.getPixelRatio() - pr) < 0.01) return;
-  r.setPixelRatio(pr); r.setSize(innerWidth, innerHeight); game.post?.resize();
-}
-// Measures real frame times (not the clamped dt) while actually playing with no menu open.
-function autoQuality(g) {
-  const now = performance.now(); const last = g._aqLast || now; g._aqLast = now; const ft = now - last;
-  if (!g.playing || g.modal || document.hidden || ft > 250 || ft <= 0) { g._aqT = 0; g._aqF = 0; return; }
-  return; // locked to Low: no automatic quality switching
-  g._aqT = (g._aqT || 0) + ft; g._aqF = (g._aqF || 0) + 1;
-  if (g._aqT < 2000) return;
-  const fps = g._aqF * 1000 / g._aqT; g._aqT = 0; g._aqF = 0;
-  const order = g.lowSpec ? ['potato', 'low', 'medium'] : ['potato', 'low', 'medium', 'high'], i = order.indexOf(g.qTier);
-  const lowFps = g.lowSpec ? 27 : 48, highFps = g.lowSpec ? 40 : 57;
-  if (fps < lowFps) {
-    g._aqGood = 0;
-    if (g.resScale > 0.62) { g.resScale = Math.max(0.6, g.resScale - (fps < 30 ? 0.15 : 0.08)); setPixelRatio(g.qPrMax * g.resScale); }
-    else if (i > 0) { g._aqBad = (g._aqBad || 0) + 1; if (g._aqBad >= 2) { g._aqBad = 0; game.applyQuality(order[i - 1], true); g.resScale = 0.85; setPixelRatio(g.qPrMax * g.resScale); g.ui.note(`Auto graphics: switched to ${QUALITY[order[i - 1]].label} to keep it smooth (${fps.toFixed(0)} fps).`, 'info'); } }
-  } else if (fps > highFps) {
-    g._aqBad = 0; g._aqGood = (g._aqGood || 0) + 1;
-    if (g.resScale < 1 && g._aqGood >= 2) { g._aqGood = 0; g.resScale = Math.min(1, g.resScale + 0.05); setPixelRatio(g.qPrMax * g.resScale); }
-    else if (g.resScale >= 1 && i >= 0 && i < order.length - 1 && g._aqGood >= 8) { g._aqGood = 0; game.applyQuality(order[i + 1], true); g.resScale = 0.8; setPixelRatio(g.qPrMax * g.resScale); }
-  }
-}
+// ---------------------------------------------------------------- graphics
+// One fixed look for everybody (switching while playing made the screen flicker black). Only the sharpness is chosen at start-up:
+// old laptops draw at 80 % resolution without edge smoothing, everything else at full size with it.
+const VIEW = 700; // m: how far buildings, animals and vehicles are drawn. Land, trees and mountains go on to the horizon
 
 boot().catch((e) => { console.error(e); $('loadText').textContent = 'Error: ' + e.message; });

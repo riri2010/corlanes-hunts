@@ -4,6 +4,7 @@ import { Tex } from '../core/textures.js';
 import { markAnimal } from '../core/post.js';
 import { buildQuadruped, animateRig } from './quadruped.js';
 import { findPath, nearestNode } from '../world/corlanes.js';
+import { mergeRig } from '../core/rig.js';
 import { clamp, lerp, rand, pick, angleTo, wrapAngle, damp } from '../core/utils.js';
 
 const mats = new Map();
@@ -95,7 +96,7 @@ export function animateHuman(root, st, dt) {
 
 // ---------------------------------------------------------------- base NPC
 class NPC {
-  constructor(game, model, name) { this.game = game; this.model = model; this.name = name; this.pos = new THREE.Vector3(); this.yaw = 0; this.path = []; this.st = {}; this.speed = 1.3; this.visible = true; game.scene.add(model); }
+  constructor(game, model, name) { mergeRig(model); this.game = game; this.model = model; this.name = name; this.pos = new THREE.Vector3(); this.yaw = 0; this.path = []; this.st = {}; this.speed = 1.3; this.visible = true; game.scene.add(model); }
   place(p, yaw = this.yaw) { this.pos.copy(p); this.yaw = yaw; }
   goToNode(nodes, id) { const from = nearestNode(nodes, this.pos); this.path = findPath(nodes, from, id).map((k) => nodes[k].p.clone()); this.target = id; }
   goToPoint(p) { this.path = [p.clone()]; }
@@ -114,7 +115,7 @@ class NPC {
     if (d < range) { const rel = wrapAngle(Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z) - this.yaw); this.st.look = clamp(rel, -1.1, 1.1); } else this.st.look = 0;
     return d;
   }
-  sync() { this.model.position.copy(this.pos); this.model.rotation.y = this.yaw; this.model.visible = this.visible; }
+  sync() { this.model.position.copy(this.pos); this.model.rotation.y = this.yaw; this.model.visible = this.visible && this.pos.distanceToSquared(this.game.camera.position) < 48400; }
   distToPlayer() { return this.pos.distanceTo(this.game.player.pos); }
 }
 

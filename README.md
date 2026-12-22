@@ -14,4 +14,4 @@ then open http://localhost:8000.
 
 ## Old / slow computers
 
-The game detects weak hardware and starts on a lighter preset. To force it, add `?lowspec=1` to the address. Settings → Graphics quality → **Very Low (old laptops)** is the lightest option.
+There is one graphics setting, tuned to run on ordinary laptops. On weak hardware the game draws a slightly softer picture; it decides once, at start-up. To force that, add `?lowspec=1` to the address.

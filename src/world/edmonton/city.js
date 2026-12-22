@@ -4,6 +4,8 @@
 //    you, and frees the rest. Industrial blocks vent smoke stacks into a shared instanced smog plume, which is why the fog
 //    is so thick and the draw distance so short.
 import * as THREE from 'three';
+import { addStreet, streetUniforms } from '../../core/shaders.js';
+import { worldTex } from '../../core/textures.js';
 import { CX, PITCH, WALK } from './layout.js';
 
 // ------------------------------------------------------------------ deterministic noise on the block grid
@@ -53,13 +55,24 @@ export class CityTerrain {
 }
 
 // ------------------------------------------------------------------ merged geometry builder
-const hexRGB = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+const _c = new THREE.Color(), hexRGB = (h) => { _c.setHex(h); return [_c.r, _c.g, _c.b]; }; // into the colour space the lighting works in
 class MB {
   constructor() { this.k = { bldg: [], flat: [], lamp: [] }; }
   push(kind, geo, color) { const g = geo.index ? geo.toNonIndexed() : geo; const n = g.attributes.position.count, c = new Float32Array(n * 3), [r, gg, b] = hexRGB(color); for (let i = 0; i < n; i++) { c[i * 3] = r; c[i * 3 + 1] = gg; c[i * 3 + 2] = b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.k[kind].push(g); }
   box(kind, w, h, d, x, y, z, color) {
     const g = new THREE.BoxGeometry(w, h, d); if (kind === 'bldg') { const uv = g.attributes.uv, dims = [[d, h], [d, h], [0, 0], [0, 0], [w, h], [w, h]]; for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * dims[f][0] / 16, uv.getY(i) * dims[f][1] / 13.6); } }
     g.translate(x, y, z); this.push(kind, g, color);
+  }
+  // a parked car: tapered body and cabin, wheels, lamps. yaw 0 = nose toward +z
+  car(x, z, yaw, color, van) {
+    const put = (g, y, dz, c, dx = 0) => { g.translate(dx, y, dz); g.rotateY(yaw); g.translate(x, 0, z); this.push('flat', g, c); };
+    const tap = (w, h, d, tw, tf, tb) => { const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * tw); p.setZ(i, p.getZ(i) > 0 ? d / 2 - tf : -d / 2 + tb); } g.computeVertexNormals(); return g; };
+    put(tap(1.84, 0.34, 4.5, 1, 0, 0), 0.46, 0, color); put(tap(1.84, 0.3, 4.44, 0.93, 0.12, 0.1), 0.78, 0, color);
+    if (van) { put(tap(1.7, 0.72, 3.4, 0.86, 0.75, 0.12), 1.28, -0.35, 0x141a20); put(tap(1.47, 0.06, 2.5, 0.96, 0.05, 0.05), 1.66, -0.66, color); }
+    else { put(tap(1.64, 0.5, 2.5, 0.8, 0.72, 0.6), 1.17, -0.25, 0x141a20); put(tap(1.32, 0.05, 1.2, 0.94, 0.05, 0.05), 1.43, -0.31, color); }
+    for (const sx of [-1, 1]) { for (const sz of [-1.42, 1.42]) { const w = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10); w.rotateZ(Math.PI / 2); put(w, 0.34, sz, 0x101010, sx * 0.84); const c = new THREE.CylinderGeometry(0.19, 0.19, 0.26, 8); c.rotateZ(Math.PI / 2); put(c, 0.34, sz, 0x9a9c9e, sx * 0.84); }
+      put(new THREE.BoxGeometry(0.42, 0.15, 0.06), 0.72, 2.22, 0xf4f0e0, sx * 0.62); put(new THREE.BoxGeometry(0.4, 0.15, 0.06), 0.74, -2.21, 0xb01810, sx * 0.64); }
+    put(new THREE.BoxGeometry(1.8, 0.16, 0.12), 0.36, 2.24, 0x2a2a2c); put(new THREE.BoxGeometry(1.8, 0.16, 0.12), 0.36, -2.24, 0x2a2a2c);
   }
   cyl(kind, rt, rb, h, x, y, z, color, seg = 9) { const g = new THREE.CylinderGeometry(rt, rb, h, seg); g.translate(x, y, z); this.push(kind, g, color); }
   cone(kind, r, h, x, y, z, color, seg = 7) { const g = new THREE.ConeGeometry(r, h, seg); g.translate(x, y, z); this.push(kind, g, color); }
@@ -79,11 +92,20 @@ class MB {
   }
 }
 
-function winTex(lit) { // a 4x4 window tile: 16 m by 13.6 m
-  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); const r = rng(lit ? 77 : 5);
-  x.fillStyle = lit ? '#000' : '#cfcfc8'; x.fillRect(0, 0, 256, 256);
-  for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { const px = a * 64 + 10, py = b * 64 + 12; if (lit) { if (r() < 0.55) { x.fillStyle = r() < 0.8 ? '#ffd890' : '#c8e0ff'; x.fillRect(px, py, 44, 40); } } else { x.fillStyle = '#4a5a6a'; x.fillRect(px, py, 44, 40); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(px, py, 44, 12); } }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; return t;
+function winTex(kind) { // a 4x4 window tile: 16 m by 13.6 m. 'day': the wall and its glass, 'lit': which windows glow at night, 'shine': how smooth and mirror-like each part is
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), r = rng(kind === 'lit' ? 77 : 5), F = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  F(kind === 'day' ? '#c9c8c0' : kind === 'lit' ? '#000' : 'rgb(0,225,0)', 0, 0, 512, 512);
+  if (kind === 'day') { for (let i = 0; i < 2600; i++) F(`rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.02 + r() * 0.05})`, r() * 512, r() * 512, 2 + r() * 14, 1 + r() * 3); for (let b = 0; b < 4; b++) { F('rgba(0,0,0,.16)', 0, b * 128 + 124, 512, 3); F('rgba(255,255,255,.12)', 0, b * 128 + 127, 512, 1); } }
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) {
+    const X = a * 128 + 18, Y = b * 128 + 22, W = 92, H = 84;
+    if (kind === 'lit') { if (r() < 0.55) { const k = r(), g = x.createLinearGradient(0, Y, 0, Y + H); g.addColorStop(0, k < 0.8 ? '#ffe0a0' : '#d8e8ff'); g.addColorStop(1, k < 0.8 ? '#c88a40' : '#7a98c0'); F(g, X, Y, W, H); F('rgba(0,0,0,.75)', X + W / 2 - 2, Y, 4, H); if (r() < 0.4) F('rgba(0,0,0,.55)', X, Y, W, H * (0.2 + r() * 0.4)); } continue; }
+    if (kind === 'shine') { F('rgb(0,26,170)', X, Y, W, H); continue; }
+    F('#5c5e60', X - 5, Y - 5, W + 10, H + 10); const g = x.createLinearGradient(0, Y, 0, Y + H); g.addColorStop(0, '#6d8294'); g.addColorStop(0.45, '#36454f'); g.addColorStop(1, '#1c262d'); F(g, X, Y, W, H);
+    if (r() < 0.4) F('rgba(214,206,186,.55)', X, Y, W / 2 - 2, H * (0.25 + r() * 0.6)); if (r() < 0.4) F('rgba(214,206,186,.5)', X + W / 2 + 2, Y, W / 2 - 2, H * (0.25 + r() * 0.6)); // blinds
+    x.fillStyle = 'rgba(255,255,255,.1)'; x.beginPath(); x.moveTo(X + 8, Y + H); x.lineTo(X + 44, Y); x.lineTo(X + 62, Y); x.lineTo(X + 26, Y + H); x.fill();
+    F('#4a4c4e', X + W / 2 - 2, Y, 4, H); F('rgba(0,0,0,.45)', X, Y, W, 6); F('rgba(0,0,0,.25)', X, Y, 5, H); F('#e4e2da', X - 8, Y + H + 5, W + 16, 6); F('rgba(0,0,0,.28)', X - 6, Y + H + 11, W + 12, 5);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (kind !== 'shine') t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
 const GLASS = [0x7e93a8, 0x9aa6b0, 0x5e6e80, 0xb8a890, 0x8a9a96, 0x6a7a8c, 0xa8b4bc], BRICK = [0xa8553a, 0xb8946a, 0x8a8a86, 0xc4b496, 0x9a4a3a, 0x7a8896], HOUSE = [0xe8dcc0, 0xc88a6a, 0x8aa0b8, 0xb0c4a0, 0xd8c8a0, 0xc0b0a8, 0x9aa8a0, 0xe0c890], CARS = [0xc8302a, 0x2a4a8a, 0xe8e8e8, 0x1a1a1a, 0x8a8a8a, 0x3a6a4a, 0xd8a02a, 0x5a2a6a];
@@ -92,10 +114,10 @@ const GLASS = [0x7e93a8, 0x9aa6b0, 0x5e6e80, 0xb8a890, 0x8a9a96, 0x6a7a8c, 0xa8b
 export class City {
   constructor(game) {
     this.g = game; this.chunks = new Map(); this.root = new THREE.Group(); this.root.name = 'edmonton'; game.scene.add(this.root); this.t = 0; this.stacks = []; this.smogK = 0;
-    const win = winTex(false), lit = winTex(true);
+    const win = winTex('day'), lit = winTex('lit'), shine = winTex('shine');
     this.mats = {
-      bldg: new THREE.MeshStandardMaterial({ map: win, emissiveMap: lit, emissive: 0xffe0b0, emissiveIntensity: 0, vertexColors: true, roughness: 0.8 }),
-      flat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
+      bldg: new THREE.MeshStandardMaterial({ map: win, emissiveMap: lit, emissive: 0xffe0b0, emissiveIntensity: 0, vertexColors: true, roughnessMap: shine, metalnessMap: shine, roughness: 1, metalness: 1 }),
+      flat: addStreet(new THREE.MeshLambertMaterial({ vertexColors: true }), worldTex('turf'), worldTex('dirt')),
       lamp: new THREE.MeshBasicMaterial({ vertexColors: true }),
     };
     // one instanced mesh for every smoke plume in range
@@ -104,7 +126,7 @@ export class City {
   }
   dispose() { for (const k of [...this.chunks.keys()]) this.drop(k); this.g.scene.remove(this.root); this.puffs.geometry.dispose(); }
   key(i, j) { return i + ',' + j; }
-  drop(k) { const c = this.chunks.get(k); if (!c) return; this.root.remove(c.grp); c.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const col of c.cols) this.g.physics.remove(col); this.chunks.delete(k); this.stacksDirty = true; }
+  drop(k) { const c = this.chunks.get(k); if (!c) return; this.root.remove(c.grp); c.grp.traverse((o) => { if (o.userData.shared) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); for (const col of c.cols) this.g.physics.remove(col); this.chunks.delete(k); this.stacksDirty = true; }
 
   // everything in one block, in the block's local frame (group sits at the block's world corner)
   buildChunk(i, j) {
@@ -114,7 +136,7 @@ export class City {
     const post = (rad, h, lx, lz) => cols.push(P.addCircle(W(lx), Z(lz), rad, 0, h));
     const lot = d === 'park' ? 0x4e7a3e : d === 'residential' ? 0x5a8044 : d === 'industrial' ? 0x6a6862 : 0x8a8982;
     // streets, sidewalks, the lot
-    mb.box('flat', PITCH, 0.2, PITCH, PITCH / 2, -0.1, PITCH / 2, 0x3a3a3c);
+    mb.box('flat', PITCH, 0.2, PITCH, PITCH / 2, -0.1, PITCH / 2, 0x55565a);
     mb.box('flat', PITCH - 16, 0.12, PITCH - 16, PITCH / 2, 0.06, PITCH / 2, 0xa8a6a0);
     mb.box('flat', PITCH - 24, 0.16, PITCH - 24, PITCH / 2, 0.08, PITCH / 2, lot);
     for (let t = 4; t < PITCH; t += 8) { mb.box('flat', 0.25, 0.03, 3, 0, 0.01, t, 0xe8c030); mb.box('flat', 3, 0.03, 0.25, t, 0.01, 0, 0xe8e4d0); }
@@ -122,8 +144,8 @@ export class City {
     for (const t of [26, 58, 90]) for (const [a, b] of [[9.5, t], [t, 9.5]]) { mb.cyl('flat', 0.09, 0.12, 6.2, a, 3.1, b, 0x3a3a3e, 6); mb.box('lamp', 0.9, 0.18, 0.5, a, 6.3, b, 0xffe8b0); }
     // parked cars along the kerbs
     for (let k = 0; k < 6; k++) { const along = r() < 0.5, t = 18 + r() * 70, c = CARS[Math.floor(r() * CARS.length)], off = 6.1; const lx = along ? t : off, lz = along ? off : t;
-      const w = along ? 4.4 : 1.9, dd = along ? 1.9 : 4.4; mb.box('flat', w, 0.9, dd, lx, 0.65, lz, c); mb.box('flat', along ? 2.3 : 1.7, 0.7, along ? 1.7 : 2.3, lx, 1.45, lz, 0x2a3640); solid(w, 1.6, dd, lx, lz); }
-    const tree = (lx, lz, s = 1) => { mb.cyl('flat', 0.22 * s, 0.3 * s, 3 * s, lx, 1.5 * s, lz, 0x5a4030, 6); mb.cone('flat', 2.2 * s, 5 * s, lx, 5 * s, lz, 0x3a6a38, 7); mb.cone('flat', 1.6 * s, 3.4 * s, lx, 7.4 * s, lz, 0x467a40, 7); post(0.5 * s, 8, lx, lz); };
+      const w = along ? 4.4 : 1.9, dd = along ? 1.9 : 4.4; mb.car(lx, lz, (along ? Math.PI / 2 : 0) + ((k * 7 + i + j) % 3 ? Math.PI : 0), c, (k + i) % 4 === 0); solid(w, 1.6, dd, lx, lz); }
+    const woods = [], tree = (lx, lz, s = 1) => { woods.push([lx, lz, s]); post(0.4 * s, 8, lx, lz); };
     const sub = (n) => { const out = []; const per = 72 / n; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) out.push([12 + per * (a + 0.5), 12 + per * (b + 0.5), per]); return out; };
 
     if (d === 'downtown') {
@@ -157,8 +179,15 @@ export class City {
       for (let b = 0; b < 4; b++) mb.box('flat', 2, 0.5, 0.6, 26 + b * 6, 0.5, 44.4, 0x6a4a2a);
     }
     // a few landmarks: the cell next to the tunnel gets a plaza and city arch so you know where home is
-    const grp = mb.build(this.mats); grp.position.set(x0, 0, z0); grp.updateMatrix(); grp.matrixAutoUpdate = false;
+    const grp = mb.build(this.mats); this.plant(grp, woods, i + j * 7); grp.position.set(x0, 0, z0); grp.updateMatrix(); grp.matrixAutoUpdate = false;
     this.root.add(grp); this.chunks.set(this.key(i, j), { grp, cols, stacks }); this.stacksDirty = true;
+  }
+
+  // the same spruce and aspen that grow around Corlanes
+  plant(grp, list, seed) {
+    const V = this.g.vegetation; if (!list.length || !V?.geos) return; const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    const by = { spruce: [], aspenTrunk: [] }; list.forEach((t, k) => by[(k * 5 + seed) % 3 ? 'aspenTrunk' : 'spruce'].push(t));
+    for (const [k, l] of Object.entries(by)) for (const part of k === 'spruce' ? ['spruce'] : ['aspenTrunk', 'aspenLeaf']) { if (!l.length) continue; const m = new THREE.InstancedMesh(V.geos[part], V.mats[part], l.length); l.forEach(([x, z, s], n) => m.setMatrixAt(n, M.compose(p.set(x, 0.1, z), q.setFromAxisAngle(up, x * 3 + z), sc.setScalar(s * 0.62)))); m.computeBoundingSphere(); m.userData.shared = true; m.matrixAutoUpdate = false; grp.add(m); }
   }
 
   update(dt, pp, night) {
@@ -167,7 +196,7 @@ export class City {
       for (const k of [...this.chunks.keys()]) { const [i, j] = k.split(',').map(Number); if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) > R + 1) this.drop(k); } this.smogK = smogAround(ci, cj); }
     for (let n = 0, budget = this.chunks.size < 9 ? 9 : 1; n < budget && this.queue.length; n++) { const [i, j] = this.queue.pop(); if (!this.chunks.has(this.key(i, j))) this.buildChunk(i, j); }
     // windows glow at night, lamps warm up
-    this.mats.bldg.emissiveIntensity = Math.min(1, night * 1.4) * 0.95; this.mats.lamp.color.setRGB(0.75 + night * 0.25, 0.74 + night * 0.12, 0.7 - night * 0.1);
+    streetUniforms.uLamps.value = Math.min(1, night * 1.6); this.mats.bldg.emissiveIntensity = Math.min(1, night * 1.4) * 0.95; this.mats.lamp.color.setRGB(0.75 + night * 1.6, 0.74 + night * 1.2, 0.7 + night * 0.5);
     if (this.stacksDirty) { this.stacksDirty = false; this.stacks = []; for (const c of this.chunks.values()) for (const s of c.stacks) this.stacks.push(s); }
     // smog plumes
     const near = this.stacks.filter((s) => Math.abs(s[0] - pp.x) < 420 && Math.abs(s[2] - pp.z) < 420).slice(0, 24); let n = 0; const D = this.dummy, wx = 0.8, wz = 0.35;

@@ -4,50 +4,29 @@
 // Shoot it (head shots hurt most) or let the deckhand on the Seahaven yacht work the harpoon gun. Hurt it enough and it
 // dives and leaves you alone for a good while; kill it and the harbour pays a bounty and you keep a tooth.
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { onCreature, eyeSprite } from './creature.js';
 import { rand, clamp, wrapAngle, lerp } from '../core/utils.js';
+
+const _t = new THREE.Vector3(), _m = new THREE.Matrix4(), _o = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 
 const N = 24, NECK = 7, SP = 1.25;
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const dirName = (dx, dz) => DIRS[((Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) % 8) + 8) % 8];
 
-function build() {
-  const root = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: 0x2c5a5c, roughness: 0.55, metalness: 0.1 });
-  const belly = new THREE.MeshStandardMaterial({ color: 0x9fb8a4, roughness: 0.7 });
-  const fin = new THREE.MeshStandardMaterial({ color: 0x7a2a2a, roughness: 0.6, side: THREE.DoubleSide });
-  const bone = new THREE.MeshStandardMaterial({ color: 0xe8e4d2, roughness: 0.5 });
-  const eyeM = new THREE.MeshStandardMaterial({ color: 0xffd34a, emissive: 0xffa800, emissiveIntensity: 1.2 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x120a0c, roughness: 0.9 });
-  const geo = new THREE.SphereGeometry(1, 14, 10), cone = new THREE.ConeGeometry(0.16, 0.7, 5);
-  const segs = [];
-  for (let i = 0; i < N; i++) {
-    const m = new THREE.Mesh(geo, skin); m.castShadow = true; root.add(m);
-    const bl = new THREE.Mesh(geo, belly); bl.position.set(0, -0.35, 0.05); bl.scale.set(0.8, 0.6, 0.9); m.add(bl);
-    if (i >= 2) { const sp = new THREE.Mesh(cone, fin); sp.position.set(0, 0.95, 0); sp.scale.set(0.5, 1 + (i % 3) * 0.3, 1.8); m.add(sp); }
-    segs.push(m);
+// the sculpted body (assets/models/seamonster.glb): 25 free bones that ride on the swimming chain worked out in layout(), plus head and jaw
+class Serpent {
+  constructor() { this.group = new THREE.Group(); this.seg = []; this.ready = false; onCreature('seamonster', (g) => this.build(g)); }
+  build(gltf) {
+    this.gltf = gltf; const root = cloneSkinned(gltf.scene); this.group.add(root);
+    root.traverse((o) => { if (o.isBone) { if (o.name.startsWith('seg')) this.seg[+o.name.slice(3)] = o; else this[o.name] = o; } else if (o.isMesh) o.frustumCulled = false; });
+    this.glow = ['eyeL', 'eyeR'].map((k) => { const s = eyeSprite(0xffc23a); s.scale.setScalar(1.1); this[k].add(s); return s; }); this.ready = true;
   }
-  const head = new THREE.Group(); root.add(head);
-  const skull = new THREE.Mesh(geo, skin); skull.scale.set(0.8, 0.7, 1.35); skull.castShadow = true; head.add(skull);
-  const jaw = new THREE.Group(); jaw.position.set(0, -0.35, 0.1); head.add(jaw);
-  const jawM = new THREE.Mesh(geo, belly); jawM.scale.set(0.62, 0.22, 1.2); jawM.position.set(0, 0, 0.8); jaw.add(jawM);
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 1.7), dark); mouth.position.set(0, -0.28, 0.9); head.add(mouth);
-  const toothG = new THREE.ConeGeometry(0.05, 0.38, 5);
-  for (let i = 0; i < 9; i++) { const z = 0.2 + i * 0.17; for (const sd of [-1, 1]) { const up = new THREE.Mesh(toothG, bone); up.position.set(sd * 0.4, -0.26, z); up.rotation.x = Math.PI; head.add(up); const lo = new THREE.Mesh(toothG, bone); lo.position.set(sd * 0.34, 0.02, z + 0.06); jaw.add(lo); } }
-  for (const sd of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), eyeM); eye.position.set(sd * 0.62, 0.3, 0.55); head.add(eye);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, 0.3), skin); brow.position.set(sd * 0.62, 0.5, 0.55); brow.rotation.z = -sd * 0.4; head.add(brow);
-    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.1, 1.1, 6), bone); horn.position.set(sd * 0.55, 0.65, -0.35); horn.rotation.set(-1.1, 0, -sd * 0.5); head.add(horn);
-    const frill = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.5), fin); frill.position.set(sd * 0.85, 0.15, -0.4); frill.rotation.set(0, sd * 1.2, 0); head.add(frill);
-    const nos = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), dark); nos.position.set(sd * 0.14, 0.22, 1.5); head.add(nos);
-  }
-  const tailFin = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.8), fin); tailFin.rotation.x = -Math.PI / 2; root.add(tailFin);
-  root.userData = { segs, head, jaw, tailFin };
-  return root;
 }
 
 export class SeaMonster {
   constructor(game) {
-    this.game = game; this.group = build(); this.group.visible = false; game.scene.add(this.group);
+    this.game = game; this.body = new Serpent(); this.group = this.body.group; this.group.visible = false; game.scene.add(this.group);
     this.hp = 100; this.state = 'away'; this.cool = 110; this.expose = 0; this.exposeNeed = rand(25, 60); this.t = 0;
     this.head = new THREE.Vector3(); this.yaw = 0; this.neckUp = 0; this.swim = 0; this.sink = 0; this.bites = 0; this.stateT = 0;
     this.sp = []; for (let i = 0; i < N + 1; i++) this.sp.push(new THREE.Vector3()); this.rad = []; this.wl = 0; this.hurtT = 0;
@@ -74,7 +53,7 @@ export class SeaMonster {
     if (this.state === 'away') {
       this.cool -= dt; this.awayT += dt; if (this.awayT > 600 && this.grudge > 0) { this.grudge--; this.awayT = 0; }
       if (prey && this.inDeep(prey.pos.x, prey.pos.z)) this.expose += dt; else this.expose = Math.max(0, this.expose - dt * 2);
-      if (this.cool <= 0 && this.expose > this.exposeNeed && prey && !g.modal) this.spawn(prey);
+      if (this.body.ready && this.cool <= 0 && this.expose > this.exposeNeed && prey && !g.modal) this.spawn(prey);
       return;
     }
     this.stateT += dt; this.wl = T.waterLevelAt(this.head.x, this.head.z); if (!(this.wl > -1e8)) this.wl = 0;
@@ -144,7 +123,7 @@ export class SeaMonster {
     const v = prey.v;
     if (v) {
       const big = v.def.mass > 2500, yacht = v.def.style === 'yacht';
-      const hullHit = Math.round((big ? 11 : 24) * k * (yacht ? 0.7 : 1) * (1 + 0.2 * this.grudge)); v.cond = Math.max(0, v.cond - hullHit);
+      const hullHit = Math.round((big ? 11 : 24) * k * (yacht ? 0.7 : 1) * (1 + 0.2 * this.grudge)); v.cond = Math.max(Math.min(8, v.cond), v.cond - hullHit); // always enough left to limp home
       const ax = v.pos.x - this.head.x, az = v.pos.z - this.head.z, al = Math.hypot(ax, az) || 1; if (v.vel) { v.vel.x += ax / al * (big ? 2.5 : 6); v.vel.z += az / al * (big ? 2.5 : 6); }
       const hurt = (big ? 5 : 16) * k; g.survival?.damage(hurt * (1 + (diff === 'realistic' ? 0.5 : 0)), 'seamonster');
       g.ui.subtitle(big ? `WHAM! The jaws crash into the hull. ${v.def.name} condition ${Math.round(v.cond)}%.` : `CRUNCH! It rips a chunk out of your ${v.def.name.split(' ')[0]}! Condition ${Math.round(v.cond)}%.`, 4);
@@ -155,7 +134,7 @@ export class SeaMonster {
   }
 
   dive(msg) { if (this.state === 'flee' || this.state === 'dying') return; this.state = 'flee'; this.stateT = 0; if (msg) this.game.ui.subtitle(msg, 5); }
-  splash(x, z, s) { const g = this.game, y = this.wl || 0; g.wakes?.spawn(x, y, z, s * 0.4, s * 1.8, 2.4, 0.6); g.wakes?.spawn(x, y, z, s * 0.2, s * 1.1, 1.6, 0.5); }
+  splash(x, z, s) { const g = this.game, y = this.wl || 0; g.wakes?.spawn(x, y, z, s * 0.4, s * 1.8, 2.4, 0.6); g.wakes?.spawn(x, y, z, s * 0.25, s * 0.9, 3.2, 0.6, true); g.wakes?.burst(x, y, z, s * 0.6, 70); }
 
   // ---- being shot or harpooned
   hit(a, b) { // segment a->b against the visible body spheres; returns {t, point, head}
@@ -183,7 +162,7 @@ export class SeaMonster {
 
   // ---- body: neck rises from the water, body is a line of humps that rise and fall
   layout(dt) {
-    const U = this.group.userData, y0 = this.wl || 0, fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    const y0 = this.wl || 0, fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     const wave = (s, amp) => Math.sin(s * 0.5 - this.t * 2.4) * amp;
     const base = new THREE.Vector3(this.head.x - fwd.x * (NECK * SP * 0.55), y0 - 0.5 - this.sink, this.head.z - fwd.z * (NECK * SP * 0.55));
     const hy = y0 + 0.5 + this.neckUp * 6.2 - this.sink;
@@ -201,16 +180,14 @@ export class SeaMonster {
       p.set(base.x - fwd.x * s - fwd.z * lat, y0 - 1.0 + hump + 0.7 * this.swim - this.sink, base.z - fwd.z * s + fwd.x * lat);
       this.rad[i] = Math.max(0.35, 1.45 * (1 - Math.pow((i - NECK) / (N - NECK + 3), 1.4)));
     }
-    for (let i = 0; i < N; i++) {
-      const m = U.segs[i], a = this.sp[i + 1] ?? this.sp[i], b = this.sp[i]; m.position.copy(i < NECK ? this.sp[i + 1] : this.sp[i + 1] ?? this.sp[i]); const r = this.rad[i + 1] ?? this.rad[i]; m.scale.set(r, r * 0.9, r * 1.15);
-      m.lookAt(m.position.x + (i > 0 ? this.sp[i].x - this.sp[i + 1].x : fwd.x), m.position.y + (i > 0 ? this.sp[i].y - this.sp[i + 1].y : 0), m.position.z + (i > 0 ? this.sp[i].z - this.sp[i + 1].z : fwd.z));
-      m.visible = m.position.y > y0 - r * 1.1 - 0.5;
+    const B = this.body; if (B.ready) {
+      const S = this.sp; for (let i = 0; i <= N; i++) { const b = B.seg[i]; b.position.copy(S[i]); _t.subVectors(S[Math.max(0, i - 1)], S[Math.min(N, i + 1)]); b.quaternion.setFromRotationMatrix(_m.lookAt(_t, _o, _up)); }
+      const h = B.head, up = this.neckUp, lunge = this.state === 'lunge', nl = _t.subVectors(S[0], S[1]); h.position.copy(S[0]);
+      _t.set(fwd.x * 2 + nl.x * 0.4, nl.y * 0.15 - up * (lunge ? 1.6 : 0.4), fwd.z * 2 + nl.z * 0.4); h.quaternion.setFromRotationMatrix(_m.lookAt(_t, _o, _up)); B.seg[0].quaternion.slerp(h.quaternion, 0.6); h.position.addScaledVector(_t.set(0, 0, 0.15).applyQuaternion(h.quaternion), 1);
+      const open = this.state === 'strike' || lunge ? 0.62 + Math.sin(this.t * 8) * 0.06 : 0.06 + Math.max(0, Math.sin(this.t * 0.7)) * 0.08; this.jawA = lerp(this.jawA ?? 0, open, Math.min(1, dt * 7)); B.jaw.rotation.x = this.jawA;
+      const n = this.game.weather?.night || 0, un = B.gltf.uniforms; un.uGlow.value = 0.35 + n * 1.6; un.uLit.value = n * 0.05 + (this.hurtT > 0 ? 0.25 : 0); for (const g of B.glow) g.material.opacity = 0.15 + n * 0.6;
     }
-    const h = U.head; h.position.copy(this.sp[0]); const nk = this.sp[1], nl = new THREE.Vector3().subVectors(this.sp[0], nk);
-    h.lookAt(h.position.x + fwd.x * 2 + nl.x * 0.4, h.position.y + nl.y * 0.15 - this.neckUp * (this.state === 'lunge' ? 1.6 : 0.4), h.position.z + fwd.z * 2 + nl.z * 0.4); h.scale.setScalar(1.1);
-    U.jaw.rotation.x = (this.state === 'strike' || this.state === 'lunge' ? 0.55 + Math.sin(this.t * 8) * 0.06 : 0.12); h.visible = this.sp[0].y > y0 - 1.1;
-    const tail = this.sp[N]; U.tailFin.position.set(tail.x, Math.max(tail.y, y0 - 0.4), tail.z); U.tailFin.rotation.z = this.yaw; U.tailFin.visible = tail.y > y0 - 0.9;
     // wake behind the head and along the humps
-    this._wk = (this._wk || 0) - dt; if (this._wk <= 0 && this.swim > 0.2) { this._wk = 0.5; this.game.wakes?.spawn(this.head.x - fwd.x * 2, y0, this.head.z - fwd.z * 2, 1.2, 4.2, 2.4, 0.35); }
+    this._wk = (this._wk || 0) - dt; if (this._wk <= 0 && this.swim > 0.2) { this._wk = 0.22; const W = this.game.wakes, moving = this.state !== 'strike'; W?.spawn(this.head.x - fwd.x * 2, y0, this.head.z - fwd.z * 2, 1.2, moving ? 3.4 : 4.4, 2.4, 0.4, moving); if (this.sink < 1) for (let i = NECK; i < N; i++) { const p = this.sp[i], q = this.sp[i - 1]; if ((p.y > y0) !== (q.y > y0) && Math.random() < 0.6) W?.spawn(p.x, y0, p.z, 0.7, 2.1, 1.8, 0.45, true); } } // foam where each hump breaks the surface
   }
 }

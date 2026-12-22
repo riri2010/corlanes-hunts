@@ -30,7 +30,7 @@ export const Mats = {
   asphalt: () => M('asph', () => addSeason(new THREE.MeshStandardMaterial({ map: Tex.asphalt(), roughness: 0.95 }), { autumn: false, snowAmt: 0.5 })),
   gravel: () => M('grav', () => addSeason(new THREE.MeshStandardMaterial({ map: Tex.gravel(), roughness: 1 }), { autumn: false })),
   paint: (c) => M('paint' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })),
-  plain: (c, r = 0.8, m = 0) => M('plain' + c + r + m, () => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })),
+  plain: (c = 0xffffff, r = 0.8, m = 0) => M('plain' + c + r + m, () => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })),
   glass: () => M('glass', () => new THREE.MeshStandardMaterial({ color: 0x9fb8c4, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.28, depthWrite: false })),
   emissive: (c, i = 1.5) => M('emis' + c + i, () => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i })),
   wood: (c = 0x7a5534) => M('wood' + c, () => new THREE.MeshStandardMaterial({ map: Tex.planks(c), roughness: 0.75 })),

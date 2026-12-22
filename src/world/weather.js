@@ -7,12 +7,10 @@ import { FROSTBITE } from './layout.js';
 const SKY_VS = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`;
 const SKY_FS = `
 uniform vec3 uSunDir; uniform vec3 uMoonDir; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround; uniform vec3 uSunCol; uniform vec3 uCloudCol;
-uniform float uCloud; uniform float uNight; uniform float uSunVis; uniform float uFlash; uniform vec2 uWindOff;
+uniform sampler2D uNoise; uniform float uCloud; uniform float uNight; uniform float uSunVis; uniform float uFlash; uniform vec2 uWindOff;
 varying vec3 vDir;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
 float hash3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
-float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
-float fbm(vec2 p){ float s=0.0, a=0.5; for(int i=0;i<5;i++){ s+=a*noise(p); p*=2.03; a*=0.5; } return s; }
+float fbm(vec2 p){ return texture2D(uNoise, p * 0.125).r; } // ready-made cloud noise: a few lookups instead of 20 layers of maths per pixel
 void main(){
   vec3 d = normalize(vDir); float h = d.y;
   vec3 col = mix(uHorizon, uZenith, pow(clamp(h,0.0,1.0), 0.45));
@@ -29,7 +27,8 @@ void main(){
     vec2 uv = d.xz / (max(h, 0.0) + 0.12) * 0.9 + uWindOff;
     float n = fbm(uv * 0.55) * 0.7 + fbm(uv * 1.7 + 4.0) * 0.3;
     float c = smoothstep(1.0 - uCloud - 0.18, 1.0 - uCloud + 0.32, n);
-    vec3 cc = uCloudCol * (0.7 + 0.45 * fbm(uv * 1.1 + 9.0));
+    vec2 toSun = uSunDir.xz / (abs(uSunDir.y) + 0.35) * 0.30; float n2 = fbm((uv + toSun) * 0.55) * 0.7 + fbm((uv + toSun) * 1.7 + 4.0) * 0.3; // thinner towards the sun = lit edge, thicker = shaded belly
+    vec3 cc = uCloudCol * clamp(0.93 + (n - n2) * 1.9 * uSunVis - max(0.0, n - 0.62) * 0.9, 0.55, 1.28);
     cc += uSunCol * pow(sd, 5.0) * 0.4 * uSunVis;
     col = mix(col, cc, c * smoothstep(-0.02, 0.18, h) * 0.97);
   }
@@ -75,6 +74,15 @@ const SEASON_W = {
 };
 const MONTH_T = [-17, -13, -7, 3, 9, 13, 16, 15, 9, 3, -6, -14];
 
+// tileable layered noise, 256 x 256
+function cloudNoise() {
+  const S = 256, d = new Uint8Array(S * S), v = new Float32Array(S * S); let amp = 0.5;
+  for (let o = 0, n = 8; o < 5; o++, n *= 2, amp /= 2) { const g = Float32Array.from({ length: n * n }, (_, i) => { const q = Math.sin(i * 127.1 + o * 311.7) * 43758.5453; return q - Math.floor(q); }), st = n / S;
+    for (let y = 0; y < S; y++) { const fy = y * st, j = fy | 0; let ty = fy - j; ty *= ty * (3 - 2 * ty); const r0 = j * n, r1 = ((j + 1) % n) * n; for (let x = 0; x < S; x++) { const fx = x * st, i = fx | 0, i1 = (i + 1) % n; let tx = fx - i; tx *= tx * (3 - 2 * tx); const a = g[r0 + i] + (g[r0 + i1] - g[r0 + i]) * tx, b = g[r1 + i] + (g[r1 + i1] - g[r1 + i]) * tx; v[y * S + x] += amp * (a + (b - a) * ty); } } }
+  for (let i = 0; i < d.length; i++) d[i] = Math.min(255, v[i] * 255);
+  const t = new THREE.DataTexture(d, S, S, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+
 export class Weather {
   constructor(game) {
     this.game = game; const scene = game.scene;
@@ -85,13 +93,13 @@ export class Weather {
     this.skyU = {
       uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uMoonDir: { value: new THREE.Vector3(0, 1, 0) }, uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() },
       uGround: { value: new THREE.Color(0.08, 0.09, 0.08) }, uSunCol: { value: new THREE.Color(1, 0.9, 0.7) }, uCloudCol: { value: new THREE.Color(1, 1, 1) },
-      uCloud: { value: 0.3 }, uNight: { value: 0 }, uSunVis: { value: 1 }, uFlash: { value: 0 }, uWindOff: { value: this.windOff },
+      uCloud: { value: 0.3 }, uNight: { value: 0 }, uSunVis: { value: 1 }, uFlash: { value: 0 }, uWindOff: { value: this.windOff }, uNoise: { value: cloudNoise() },
     };
     const sky = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 16), new THREE.ShaderMaterial({ uniforms: this.skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false }));
     sky.frustumCulled = false; sky.renderOrder = -10; this.sky = sky; scene.add(sky);
 
     this.sun = new THREE.DirectionalLight(0xffffff, 2.5);
-    this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.castShadow = false;
     const sc = this.sun.shadow.camera; sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 5; sc.far = 340;
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.6;
     scene.add(this.sun); scene.add(this.sun.target);
@@ -158,6 +166,7 @@ export class Weather {
     this.windDir += (Math.sin(time.total * 0.013) * 0.02 + (Math.random() - 0.5) * 0.02) * dt;
     this.windSpeed = lerp(this.windSpeed, this.windTarget * (1 + 0.25 * Math.sin(performance.now() * 0.0007) * Math.sin(performance.now() * 0.0013)), k * 3);
     const wv = this.windVec();
+    seasonUniforms.uWind.value += dt * (0.7 + this.windSpeed * 0.045); seasonUniforms.uGust.value = clamp(0.18 + this.windSpeed * 0.022, 0.2, 1.3);
     this.windOff.x += wv.x * this.windSpeed * dt * 0.00012; this.windOff.y += wv.y * this.windSpeed * dt * 0.00012;
     this.temp = this.baseTemp() - this.cur.rain * 2 - this.cur.snow * 1 - zf * 22; // the basin sits around -10 °C even in July
 
@@ -195,7 +204,7 @@ export class Weather {
     hor.lerp(new THREE.Color(0.75, 0.77, 0.78), fogAmt);
     const nz = new THREE.Color(0.006, 0.01, 0.028), nh = new THREE.Color(0.02, 0.03, 0.055);
     zen.lerp(nz, night); hor.lerp(nh, night);
-    zen.multiplyScalar(lerp(1, 0.45, (1 - day) * (1 - night))); // dusk dim
+    zen.multiplyScalar(lerp(1, 0.45, (1 - day) * (1 - night))); hor.multiplyScalar(lerp(1, 0.55, (1 - day) * (1 - night))); // dusk dim
     this.skyU.uZenith.value.copy(zen); this.skyU.uHorizon.value.copy(hor);
     this.skyU.uCloud.value = cloud; this.skyU.uNight.value = night; this.skyU.uSunVis.value = smoothstep(-0.05, 0.05, sElev);
     const sunCol = new THREE.Color(1, 0.95, 0.85).lerp(new THREE.Color(1, 0.55, 0.25), golden);
@@ -209,14 +218,15 @@ export class Weather {
     this.sun.position.copy(camPos).addScaledVector(sElev > -0.05 ? sunDir : moonDir, 170);
     this.sun.target.position.copy(camPos);
     if (sElev > -0.05) { this.sun.color.copy(sunCol); this.sun.intensity = 2.9 * day * (1 - cloud * 0.78) * (1 - fogAmt * 0.5); }
-    else { this.sun.color.setRGB(0.6, 0.7, 1.0); this.sun.intensity = 0.22 * (1 - cloud * 0.8); }
-    this.sun.castShadow = this.sun.intensity > 0.15 && this.game.settings?.shadows !== false;
-    this.hemi.color.copy(zen).lerp(new THREE.Color(1, 1, 1), 0.35);
-    this.hemi.groundColor.setRGB(0.32, 0.28, 0.2).multiplyScalar(Math.max(0.15, day));
+    else { this.sun.color.setRGB(0.55, 0.7, 1.0); this.sun.intensity = 0.62 * smoothstep(-0.05, -0.16, sElev) * (1 - cloud * 0.7); } // moonlight
+    this.sun.castShadow = false;
+    this.hemi.color.copy(zen).lerp(new THREE.Color(1, 1, 1), 0.35).lerp(new THREE.Color(0.3, 0.42, 0.75), 1 - day); // the sky still glows blue after sunset
+    this.hemi.groundColor.setRGB(0.32, 0.28, 0.2).lerp(new THREE.Color(0.07, 0.09, 0.14), 1 - day);
     const ibl = !!this.game.scene.environment; // sky image-based lighting carries most of the ambient when on
     // (Lambert foliage/terrain props still rely on the hemisphere light; PBR materials also get the sky map)
-    this.hemi.intensity = lerp(0.12, ibl ? 0.78 : 1.05, day) * (1 - indoor * 0.35) + this.flash * 3;
+    this.hemi.intensity = lerp(lerp(0.75, 0.34, night), ibl ? 0.78 : 1.05, day) * (1 - indoor * 0.35) + this.flash * 3;
     this.game.scene.environmentIntensity = lerp(0.3, 0.6, day) * (1 - indoor * 0.6) + night * 0.3;
+    seasonUniforms.uAmb.value = lerp(1.3, 1.8, day);
     // fog
     const fog = this.game.scene.fog; fog.color.copy(hor).lerp(zen, 0.32 * (1 - cloud) * day);
     fog.density = this.cur.fog * (this.game.settings?.fogMul || 1);

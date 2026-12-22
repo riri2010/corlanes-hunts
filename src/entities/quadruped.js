@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Tex } from '../core/textures.js';
 import { clamp, lerp } from '../core/utils.js';
+import { mergeRig } from '../core/rig.js';
 
 const matCache = new Map();
 function furMat(seed = 1) {
@@ -69,8 +70,8 @@ const modelCache = new Map();
 export function buildQuadrupedCached(p) {
   const key = JSON.stringify(p);
   let src = modelCache.get(key);
-  if (!src) { src = buildQuadruped(p); modelCache.set(key, src); }
-  return cloneQuadruped(src);
+  if (!src) { src = makeQuadruped(p); modelCache.set(key, src); }
+  return mergeRig(cloneQuadruped(src), { key: 'q' + key });
 }
 export function cloneQuadruped(src) {
   const saved = new Map(); src.traverse((o) => { saved.set(o, o.userData); o.userData = {}; });
@@ -91,7 +92,8 @@ export function cloneQuadruped(src) {
 }
 
 // p: { len, height, girth, neck, head, leg, color, belly, legColor, tail, antlers, ears, hump, snout, mane, rump, seed, earLen, paw, bushy, whiteTail, bell, muzzle, tuck, grey }
-export function buildQuadruped(p) {
+export const buildQuadruped = (p) => mergeRig(makeQuadruped(p), { key: 'q' + JSON.stringify(p) });
+function makeQuadruped(p) {
   const root = new THREE.Group();
   const H = p.height, L = p.len, G = p.girth; const seed = p.seed || 1; const fm = furMat(seed);
   if (p.bear === undefined) p = { ...p, bear: p.ears === 'round' };

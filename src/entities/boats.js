@@ -198,14 +198,7 @@ export function boatModel(def, P) {
 }
 
 // ---------------------------------------------------------------- wake rings on the water
-export class Wakes {
-  constructor(scene) {
-    this.pool = []; this.i = 0; const geo = new THREE.RingGeometry(0.55, 1, 22); geo.rotateX(-Math.PI / 2);
-    for (let k = 0; k < 44; k++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; m.userData = { t: 0, life: 1, s0: 1, s1: 2 }; scene.add(m); this.pool.push(m); }
-  }
-  spawn(x, y, z, s0, s1, life, op = 0.5) { const m = this.pool[this.i++ % this.pool.length]; m.position.set(x, y + 0.04, z); m.userData = { t: life, life, s0, s1, op }; m.visible = true; }
-  update(dt) { for (const m of this.pool) if (m.visible) { const u = m.userData; u.t -= dt; if (u.t <= 0) { m.visible = false; continue; } const k = 1 - u.t / u.life; const s = u.s0 + (u.s1 - u.s0) * k; m.scale.set(s, 1, s); m.material.opacity = (1 - k) * (u.op ?? 0.5); } }
-}
+export { Wakes } from '../world/wakes.js';
 
 // ---------------------------------------------------------------- physics
 export function driveBoat(v, dt, ctrl) {
@@ -282,7 +275,7 @@ export function driveBoat(v, dt, ctrl) {
     v.engine?.set(v.rpm, thr, v.on);
   }
   // ---- wake and paddle drips
-  const w = g.wakes; if (w && spd > 0.8) { v._wk = (v._wk || 0) - dt * Math.min(spd, 12); if (v._wk <= 0) { v._wk = powered ? 1.1 : 0.7; const s = d.W; w.spawn(v.pos.x - fx * d.L * 0.42, gh, v.pos.z - fz * d.L * 0.42, s * 0.8, s * (powered ? 3.2 + spd * 0.25 : 2.2), powered ? 2.6 : 1.8, powered ? 0.45 : 0.28); } }
+  const w = g.wakes; if (w && spd > 0.8) { v._wk = (v._wk || 0) - dt * Math.min(spd, 12); if (v._wk <= 0) { v._wk = powered ? 1.1 : 0.7; const s = d.W; w.spawn(v.pos.x - fx * d.L * 0.42, gh, v.pos.z - fz * d.L * 0.42, s * 0.8, s * (powered ? 3.2 + spd * 0.25 : 2.2), powered ? 3.2 : 1.8, powered ? 0.55 : 0.28, powered); if (powered && spd > 6) for (const q of [-1, 1]) w.burst(v.pos.x + fx * d.L * 0.22 + rx * q * d.W * 0.5, gh, v.pos.z + fz * d.L * 0.22 + rz * q * d.W * 0.5, Math.min(1.1, spd * 0.045), 3); } }
   v.syncModel(dt);
 }
 

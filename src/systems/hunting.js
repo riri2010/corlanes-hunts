@@ -1,6 +1,7 @@
 // Hunting: weapon viewmodels, aiming/scopes/sway/breath, ballistics & hit zones, bows, binoculars & rangefinder,
 // calls, reading tracks and blood, headlamp, and hunting regulations (legal light, town, roads, seasons, tags).
 import * as THREE from 'three';
+import { PART_LAYER } from '../core/rig.js';
 import { ITEMS } from '../data/items.js';
 import { makeItemModel } from '../data/itemModels.js';
 import { clamp, lerp, damp, rand, fmtMoney, esc } from '../core/utils.js';
@@ -15,7 +16,7 @@ export class Hunting {
   constructor(game) {
     this.game = game; this.aiming = false; this.aimT = 0; this.scoped = false; this.zoomLevel = 1; this.binos = false; this.binoZoom = 8; this.breath = 1; this.holding = false;
     this.cycleT = 0; this.reloadT = 0; this.draw = 0; this.motion = 0; this.vm = null; this.vmId = null; this.activeCall = null; this.lastShot = null; this.headlamp = false;
-    this.ray = new THREE.Raycaster(); this.swayT = 0; this.flash = null;
+    this.ray = new THREE.Raycaster(); this.ray.layers.enable(PART_LAYER); this.swayT = 0; this.flash = null;
     this.lamp = new THREE.SpotLight(0xfff2dd, 0, 45, 0.5, 0.5, 1.3); this.lamp.castShadow = false; game.camera.add(this.lamp); this.lamp.position.set(0, 0.1, 0); this.lamp.target.position.set(0, 0, -5); game.camera.add(this.lamp.target);
     const fm = new THREE.SpriteMaterial({ color: 0xffd08a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }); this.flash = new THREE.Sprite(fm); this.flash.scale.set(0.25, 0.25, 1);
     this.puffs = []; const pm = new THREE.SpriteMaterial({ color: 0x9a8a70, transparent: true, opacity: 0.6, depthWrite: false }); for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(pm.clone()); s.visible = false; game.scene.add(s); this.puffs.push({ s, t: 0 }); }

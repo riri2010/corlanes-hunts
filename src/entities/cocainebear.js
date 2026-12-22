@@ -3,62 +3,34 @@
 // as soon as you come close (or look at it for long) it charges at a ridiculous speed, zig-zagging. It never kills you: it shakes you
 // like a chew toy, you wake up a few blocks away, and it has already forgotten. Shots and speed scare it off. Only lives in Edmonton.
 import * as THREE from 'three';
-import { buildQuadruped, animateRig } from './quadruped.js';
-import { SPECIES } from './animals.js';
+import { giveBody, poseMonster } from './monsterBody.js';
 import { rand, pick, wrapAngle } from '../core/utils.js';
 import { MONSTERS } from '../data/monsters.js';
 import { CX } from '../world/edmonton/layout.js';
 
-function eyeTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-  x.fillStyle = '#f4ece8'; x.fillRect(0, 0, 128, 128);
-  x.strokeStyle = 'rgba(210,20,20,.8)'; x.lineWidth = 2; for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, r0 = 24 + Math.random() * 14; x.beginPath(); x.moveTo(64 + Math.cos(a) * r0, 64 + Math.sin(a) * r0); let px = 64 + Math.cos(a) * r0, py = 64 + Math.sin(a) * r0; for (let k = 0; k < 4; k++) { px += Math.cos(a + (Math.random() - 0.5)) * 22; py += Math.sin(a + (Math.random() - 0.5)) * 22; x.lineTo(px, py); } x.stroke(); }
-  x.fillStyle = '#c01818'; x.beginPath(); x.arc(64, 64, 26, 0, 7); x.fill(); x.fillStyle = '#100808'; x.beginPath(); x.arc(64, 64, 15, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(70, 58, 4, 0, 7); x.fill();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-function buildBear(self) {
-  const q = { ...SPECIES.grizzly.q, color: 0x3a2a22, belly: 0x2c2018, legColor: 0x1c130e, snout: 0xcfc6b8, hump: 0.75 }; const m = buildQuadruped(q); m.scale.setScalar(1.6);
-  const r = m.userData.rig, head = r.head, G = r.G, hl = q.head * r.L; const tex = eyeTexture();
-  const white = new THREE.MeshStandardMaterial({ color: 0xf6f6f2, roughness: 0.95 });
-  self.eyeMats = [];
-  for (const sd of [-1, 1]) {
-    const mat = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xff1010, emissiveIntensity: 1.1, roughness: 0.3 }); self.eyeMats.push(mat);
-    const e = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat); e.position.set(sd * G * 0.3, G * 0.17, hl * 0.2); e.scale.setScalar(G * 0.16); e.rotation.y = -sd * (Math.PI / 2 - 0.35); head.add(e);
-  }
-  // powder: a white crust on the snout and nose
-  for (let i = 0; i < 14; i++) { const pw = new THREE.Mesh(new THREE.SphereGeometry(G * (0.03 + Math.random() * 0.04), 6, 5), white); pw.position.set((Math.random() - 0.5) * G * 0.34, -G * 0.04 + Math.random() * G * 0.12, hl * (0.45 + Math.random() * 0.32)); head.add(pw); }
-  // rabid: bared yellow fangs, ragged brow, hanging drool, and bald mangy patches along the spine
-  const fang = new THREE.MeshStandardMaterial({ color: 0xe8dfb8, roughness: 0.6 }), mouthM = new THREE.MeshStandardMaterial({ color: 0x4a0808, roughness: 0.7, emissive: 0x200000 });
-  const gum = new THREE.Mesh(new THREE.BoxGeometry(G * 0.34, G * 0.05, hl * 0.3), mouthM); gum.position.set(0, -G * 0.2, hl * 0.62); head.add(gum);
-  for (let i = 0; i < 10; i++) { const sd = i % 2 ? 1 : -1, k = Math.floor(i / 2); const f = new THREE.Mesh(new THREE.ConeGeometry(G * (k === 0 ? 0.035 : 0.022), G * (k === 0 ? 0.16 : 0.09), 5), fang); f.position.set(sd * G * (0.06 + k * 0.06), -G * 0.17, hl * (0.74 - k * 0.04)); f.rotation.x = Math.PI; head.add(f); const f2 = f.clone(); f2.position.y = -G * 0.23; f2.rotation.x = 0; head.add(f2); }
-  const drool = new THREE.MeshBasicMaterial({ color: 0xf2f2ee, transparent: true, opacity: 0.85 }); self.drool = [];
-  for (const sd of [-1, 1]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(G * 0.012, G * 0.02, G * 0.32, 5), drool); d.position.set(sd * G * 0.13, -G * 0.36, hl * 0.66); head.add(d); self.drool.push(d); }
-  for (let i = 0; i < 5; i++) { const brow = new THREE.Mesh(new THREE.BoxGeometry(G * 0.2, G * 0.04, G * 0.06), new THREE.MeshStandardMaterial({ color: 0x120c08, roughness: 1 })); const sd = i % 2 ? 1 : -1; brow.position.set(sd * G * 0.3, G * 0.33, hl * 0.2); brow.rotation.z = -sd * 0.55; if (i < 2) head.add(brow); }
-  const bald = new THREE.MeshStandardMaterial({ color: 0x8a6a5a, roughness: 1 }); const body = r.body;
-  for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(G * (0.12 + Math.random() * 0.1), 7, 5), bald); b.scale.set(1, 0.35, 1.3); b.position.set((Math.random() - 0.5) * G * 0.7, G * 0.55 + Math.random() * 0.04, (Math.random() - 0.5) * r.L * 0.7); body.add(b); }
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(G * 0.075, 8, 6), white); nose.position.set(0, -G * 0.03, hl * 0.8); head.add(nose);
-  self.puffs = []; for (let i = 0; i < 6; i++) { const pf = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false })); pf.visible = false; self.puffs.push({ m: pf, t: 99 }); head.add(pf); pf.userData.z0 = hl * 0.85; }
-  m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return m;
-}
+function puffTexture() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.5, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 
 export class CocaineBear {
   constructor(game) {
     this.game = game; this.pos = new THREE.Vector3(); this.yaw = 0; this.state = 'gone'; this.timer = rand(30, 55); this.chaseCool = 45; this.st = {}; this.lbl = 'Cocaine Bear'; this.seen = false; this.dir = 0; this.burst = 0;
-    this.model = buildBear(this); this.model.visible = false; game.scene.add(this.model);
+    giveBody(this, 'cocainebear'); this.flat = true;
+    // little clouds of powder it sneezes out
+    this.puffs = []; for (let i = 0; i < 6; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTexture(), color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false })); m.visible = false; game.scene.add(m); this.puffs.push({ m, t: 99 }); }
   }
   get stats() { const s = this.game.stats; s.cocainebear ||= { seen: 0, caught: 0, escaped: 0, chased: 0, hits: 0 }; return s.cocainebear; }
   get P() { return MONSTERS.cocainebear.p; }
   reset() { this.hide(); this.timer = rand(30, 55); this.chaseCool = 45; }
-  hide() { this.state = 'gone'; this.model.visible = false; }
+  hide() { this.state = 'gone'; this.model.visible = false; for (const q of this.puffs) { q.t = 99; q.m.visible = false; } }
+  // the shakes: the whole bear vibrates, harder when it runs
+  shake(dt, sp, k, opt) {
+    const t = performance.now() / 1000, m = this.model; poseMonster(this, dt, sp, opt);
+    m.position.x += Math.sin(t * 61) * 0.02 * k; m.position.y += Math.abs(Math.sin(t * 47)) * 0.015 * k; m.position.z += Math.cos(t * 53) * 0.02 * k; m.rotation.set(Math.sin(t * 43) * 0.012 * k, this.yaw + Math.sin(t * 37) * 0.03 * k, Math.sin(t * 57) * 0.02 * k);
+  }
   ghost(dt, x, y, z, yaw, sp) { // multiplayer: pose this never-updated copy where the other player's bear is
-    const t = performance.now() / 1000, k = sp > 5 ? 2.2 : 1.2; this.model.visible = true; this.pos.set(x, y, z); this.yaw = yaw;
-    this.model.position.set(x + Math.sin(t * 61) * 0.025 * k, y, z + Math.cos(t * 53) * 0.025 * k); this.model.rotation.set(Math.sin(t * 43) * 0.05 * k, yaw + Math.sin(t * 37) * 0.05 * k, Math.sin(t * 57) * 0.06 * k);
-    this.st.speed = sp; animateRig(this.model, this.st, dt);
+    this.model.visible = true; this.pos.set(x, y, z); this.yaw = yaw; this.shake(dt, sp, sp > 5 ? 2.2 : 1.2, { state: sp > 7 ? 'chase' : 'wander' });
   }
   open(x, z) { return this.game.regions?.C?.isOpen(x - CX, z); }
-  canAppear() { const g = this.game, p = g.player; return g.playing && !g.modal && g.regions?.inC && !p.interior && !g.tour?.active && !g.vehicles?.testDrive; }
+  canAppear() { const g = this.game, p = g.player; return this.body.ready && g.playing && !g.modal && g.regions?.inC && !p.interior && !g.tour?.active && !g.vehicles?.testDrive; }
   findSpot() {
     const p = this.game.player, pp = p.vehicle ? p.vehicle.pos : p.pos;
     for (let i = 0; i < 40; i++) { const a = rand(0, 6.28), d = rand(70, 140), x = pp.x + Math.sin(a) * d, z = pp.z + Math.cos(a) * d; if (this.open(x, z)) return new THREE.Vector3(x, 0, z); } return null;
@@ -70,7 +42,7 @@ export class CocaineBear {
     for (const [ax, az] of [[dx, dz], [dx, 0], [0, dz]]) { if (!ax && !az) continue; const nx = this.pos.x + ax, nz = this.pos.z + az; if (this.open(nx + Math.sign(ax) * 2.2, nz + Math.sign(az) * 2.2) && this.open(nx, nz)) { this.pos.x = nx; this.pos.z = nz; return true; } }
     return false;
   }
-  puff() { const f = this.puffs.find((q) => q.t > 1.2); if (f) { f.t = 0; f.m.visible = true; f.m.position.set((Math.random() - 0.5) * 0.2, 0.08, f.m.userData.z0 || 0.5); } }
+  puff() { const f = this.puffs.find((q) => q.t > 1.2); if (f) { f.t = 0; f.m.visible = true; this.body.headPos(f.m.position); f.m.position.x += Math.sin(this.yaw) * 0.5 + rand(-0.15, 0.15); f.m.position.z += Math.cos(this.yaw) * 0.5 + rand(-0.15, 0.15); f.m.position.y -= 0.1; } }
   update(dt) {
     const g = this.game, p = g.player; if (!g.playing) return;
     if (!g.regions?.inC) { if (this.state !== 'gone') this.hide(); return; }
@@ -100,14 +72,10 @@ export class CocaineBear {
       this.yaw += wrapAngle(this.dir - this.yaw) * Math.min(1, dt * 5); sp = 9; if (!this.step(this.yaw, sp, dt)) this.dir += 1.2; if (this.timer <= 0 || tp > 240) { this.hide(); this.timer = rand(this.P.away[0], this.P.away[1]); return; }
     }
     // the shakes
-    const k = this.state === 'chase' || this.state === 'run' ? 2.2 : 1.2; this.model.position.set(this.pos.x + Math.sin(t * 61) * 0.025 * k, 0 + Math.abs(Math.sin(t * 47)) * 0.03 * k, this.pos.z + Math.cos(t * 53) * 0.025 * k);
-    this.model.rotation.set(Math.sin(t * 43) * 0.05 * k, this.yaw + Math.sin(t * 37) * 0.05 * k, Math.sin(t * 57) * 0.06 * k);
-    this.st.speed = sp; animateRig(this.model, this.st, dt);
-    for (const q of this.puffs) { if (q.t < 1.2) { q.t += dt; q.m.position.y += dt * 0.5; q.m.position.z += dt * 0.3; q.m.scale.setScalar(1 + q.t * 3); q.m.material.opacity = 0.8 * (1 - q.t / 1.2); } else q.m.visible = false; }
-    this.roarT = (this.roarT ?? 3) - dt; if (this.roarT <= 0 && tp < 120) { this.roarT = this.state === 'chase' ? rand(1.8, 3) : rand(6, 12); g.audio?.animal('bearroar', this.pos, this.state === 'chase' ? 1.2 : 0.55); }
+    this.st.speed = sp; this.shake(dt, sp, this.state === 'chase' || this.state === 'run' ? 2.2 : 1.2, { roar: this.roarNow, jaw: this.state === 'chase' ? 0.7 : 0.15 + 0.15 * Math.sin(t * 9) }); this.roarNow = 0;
+    for (const q of this.puffs) { if (q.t < 1.2) { q.t += dt; q.m.position.y += dt * 0.5; q.m.scale.setScalar(0.25 + q.t * 0.9); q.m.material.opacity = 0.75 * (1 - q.t / 1.2); } else q.m.visible = false; }
+    this.roarT = (this.roarT ?? 3) - dt; if (this.roarT <= 0 && tp < 120) { this.roarT = this.state === 'chase' ? rand(1.8, 3) : rand(6, 12); this.roarNow = 0.9; g.audio?.animal('bearroar', this.pos, this.state === 'chase' ? 1.2 : 0.55); }
     if (this.state === 'chase' && tp < 30) g.audio?.animal('heartbeat', null, 0.5 * (1 - tp / 30));
-    for (const d of this.drool) d.scale.y = 1 + Math.sin(t * 6 + d.position.x * 40) * 0.25;
-    for (const m of this.eyeMats) m.emissiveIntensity = 0.9 + Math.abs(Math.sin(t * 11)) * 0.7;
   }
   startChase() {
     const g = this.game; this.state = 'chase'; this.timer = rand(28, 40); this.chaseCool = rand(60, 120); this.stats.chased++;

@@ -4,7 +4,6 @@
 // moments. Get close, stare through binoculars, or fire a shot and the skin slides off: a pale, hairless thing on all fours with
 // long limbs, glowing white eyes and a gaping mouth. From there it uses the Yeti's stalk-and-chase rules.
 import * as THREE from 'three';
-import { buildHuman } from './npc.js';
 import { HANK_CFG } from './npc.js';
 import { Yeti } from './yeti.js';
 import { buildQuadruped } from './quadruped.js';
@@ -13,35 +12,6 @@ import { rand, pick, wrapAngle } from '../core/utils.js';
 import { MONSTERS } from '../data/monsters.js';
 import { SPLIT, OX } from '../world/dunes/layout.js';
 
-const PALE = 0xd8d2c6, BONE = 0xece6d8, DARK = 0x080606;
-
-function buildSkinwalker(self) {
-  const m = buildHuman({ scale: 1.1, wide: 0.7, belly: 0, skin: PALE, shirt: PALE, pants: PALE, boots: PALE, hair: PALE, beard: PALE });
-  const h = m.userData.h;
-  const skin = new THREE.MeshStandardMaterial({ color: PALE, roughness: 0.85 }), bone = new THREE.MeshStandardMaterial({ color: BONE, roughness: 0.5 }), dark = new THREE.MeshBasicMaterial({ color: DARK });
-  for (const a of h.arms) a.sh.scale.set(0.8, 1.75, 0.8);
-  for (const l of h.legs) l.hip.scale.set(0.9, 0.95, 0.9);
-  // ribs and a knobbly spine
-  for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.4 - i * 0.02, 0.022, 0.05), bone); r.position.set(0, 0.7 - i * 0.1, 0.17); h.torso.add(r); }
-  for (let i = 0; i < 7; i++) { const v = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), bone); v.position.set(0, 0.8 - i * 0.1, -0.17); h.torso.add(v); }
-  // the head: bald, too big, a mouth that hinges open way past where it should
-  h.head.scale.set(1.05, 1.2, 1.05); for (const c of [...h.head.children]) c.visible = false;
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), skin); skull.scale.set(0.95, 1.12, 1.0); h.head.add(skull);
-  const maw = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.17, 0.05), dark); maw.position.set(0, -0.06, 0.125); h.head.add(maw);
-  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.1), skin); jaw.position.set(0, -0.22, 0.1); jaw.rotation.x = 0.35; h.head.add(jaw);
-  const tooth = new THREE.ConeGeometry(0.009, 0.05, 4);
-  for (let i = -3; i <= 3; i++) { const u = new THREE.Mesh(tooth, bone); u.position.set(i * 0.02, -0.0, 0.155); u.rotation.x = Math.PI; h.head.add(u); const l = new THREE.Mesh(tooth, bone); l.position.set(i * 0.02, -0.15, 0.15); h.head.add(l); }
-  // eyes: flat, white and lit from inside
-  self.eyes = new THREE.MeshBasicMaterial({ color: 0xffffff }); self.glows = [];
-  for (const sd of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), self.eyes); e.position.set(sd * 0.07, 0.06, 0.12); e.scale.set(1.1, 1.3, 0.6); h.head.add(e);
-    const g2 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.3, depthWrite: false })); g2.position.copy(e.position); h.head.add(g2); self.glows.push(g2);
-  }
-  // long clawed fingers
-  for (const a of h.arms) for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.28, 4), skin); f.position.set((k - 1.5) * 0.03, -0.62, 0.04); f.rotation.x = 0.2; a.el.add(f); }
-  m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return m;
-}
 
 // the hide it wore, left on the sand like a dropped coat
 function hideMesh(color, collar) {
@@ -70,7 +40,7 @@ const MIMIC = {
 
 export class Skinwalker extends Yeti {
   constructor(game) {
-    super(game); game.scene.remove(this.model); this.model = buildSkinwalker(this); this.model.visible = false; game.scene.add(this.model);
+    super(game, 'skinwalker');
     this.printMat.color.set(0x9a8a70);
     this.lbl = 'Skinwalker'; this.topMul = 1.0; this.stalkSp = 4.2; this.timer = rand(25, 50); this.howlT = rand(30, 70); this.chaseCool = 30;
     this.seenLines = ['The deer\'s skin hangs open like a coat. Underneath, something pale and hairless is crouched on all fours, and it is looking right at you.', 'It is not an animal. It never was. White eyes, a mouth that is far too wide, and arms that reach the ground.', 'It steps out of the hide like a man stepping out of a puddle, and it folds down onto all fours and starts to crawl.'];
@@ -150,19 +120,10 @@ export class Skinwalker extends Yeti {
       if (!this.inBasin(p.pos.x, p.pos.z, 25)) { this.hide(); this.timer = rand(14, 24); return; }
       this.updateDisguise(dt); return;
     }
-    super.update(dt); if (this.state === 'gone' || this.disg) return;
-    // revealed: all fours, jerky and long-limbed
-    const h = this.model.userData.h, t = performance.now() / 1000, chase = this.state === 'chase' || this.state === 'run';
-    h.torso.rotation.x = (chase ? 1.25 : 1.05) + Math.sin(t * 9) * 0.03; h.head.rotation.x = -0.9 + Math.sin(t * 3.1) * 0.2; h.head.rotation.z = Math.sin(t * 1.7) * 0.35;
-    for (const [i, a] of h.arms.entries()) a.sh.rotation.x = -1.0 + (chase ? Math.sin(t * 13 + i * 3.1) * 0.8 : Math.sin(t * 2 + i) * 0.08);
-    this.model.position.y -= 0.22;
+    super.update(dt);
   }
-
-  ghostPose(sp) { // all fours, jerky and long-limbed
-    const h = this.model.userData.h, t = performance.now() / 1000, chase = sp > 5; this.ghostLow = 0.22;
-    h.torso.rotation.x = (chase ? 1.25 : 1.05) + Math.sin(t * 9) * 0.03; h.head.rotation.x = -0.9 + Math.sin(t * 3.1) * 0.2; h.head.rotation.z = Math.sin(t * 1.7) * 0.35;
-    for (const [i, a] of h.arms.entries()) a.sh.rotation.x = -1.0 + (chase ? Math.sin(t * 13 + i * 3.1) * 0.8 : Math.sin(t * 2 + i) * 0.08);
-  }
+  // revealed: always on all fours, until it is close enough to stand up over you
+  pose(sp, d) { const near = this.state === 'chase' && d < 7; return near ? null : { quad: 1, crouch: 0 }; }
   startChase(why) {
     const g = this.game; super.startChase(why);
     g.ui.subtitle(why === 'stare' ? 'It lowers itself to the sand and comes at you on all fours, fast, joints clicking like someone cracking knuckles. RUN!' : 'It opens its mouth far wider than a mouth should open and the voice that comes out is YOURS. RUN!', 5); this.chaseSp = 4.3;
