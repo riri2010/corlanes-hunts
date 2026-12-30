@@ -1,5 +1,6 @@
 """Drives Firefox through its built-in Marionette port. Only the Python standard library is needed."""
-import base64, json, os, socket, subprocess, time
+import base64, json, os, signal, socket, subprocess, sys, time
+import heat
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, '.bench')
@@ -11,11 +12,12 @@ PREFS = {'marionette.port': PORT, 'browser.shell.checkDefaultBrowser': False, 'b
 
 def launch(novsync=False):
     """Starts a separate Firefox with its own throwaway profile; remembers its process id so stop() ends only that one."""
-    prof = os.path.join(OUT, 'profile'); os.makedirs(prof, exist_ok=True)
+    heat.wait_cool(rest=1); prof = os.path.join(OUT, 'profile'); os.makedirs(prof, exist_ok=True)
     with open(os.path.join(prof, 'user.js'), 'w') as f:
         for k, v in dict(PREFS, **{'layout.frame_rate': 0 if novsync else -1, 'browser.cache.check_doc_frequency': 1}).items(): f.write('user_pref(%s, %s);\n' % (json.dumps(k), json.dumps(v)))
     p = subprocess.Popen(['firefox', '--marionette', '--remote-allow-system-access', '--no-remote', '--profile', prof, 'about:blank'], stdout=open(os.path.join(OUT, 'ff.log'), 'w'), stderr=subprocess.STDOUT, start_new_session=True)
-    open(os.path.join(OUT, 'pid'), 'w').write(str(p.pid)); return p
+    open(os.path.join(OUT, 'pid'), 'w').write(str(p.pid))
+    subprocess.Popen([sys.executable, heat.__file__, 'watch', str(p.pid)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return p  # it ends when the browser does
 
 
 def stop():
@@ -23,7 +25,7 @@ def stop():
     except (OSError, ValueError): return
     try:
         if os.path.join(OUT, 'profile') not in open('/proc/%d/cmdline' % pid).read(): return
-        os.kill(pid, 15)
+        heat.send(pid, signal.SIGCONT); os.kill(pid, 15)
         for _ in range(60):
             if not os.path.exists('/proc/%d' % pid) or open('/proc/%d/stat' % pid).read().split()[2] == 'Z': break
             time.sleep(0.1)
@@ -35,7 +37,7 @@ class FF:
         end = time.time() + timeout
         while True:
             try:
-                self.s = socket.create_connection(('127.0.0.1', PORT), timeout=5); self.s.settimeout(150); self.buf = b''; self._recv(); break
+                self.s = socket.create_connection(('127.0.0.1', PORT), timeout=5); self.s.settimeout(900); self.buf = b''; self._recv(); break
             except OSError:
                 if time.time() > end: raise
                 time.sleep(0.3)

@@ -4,7 +4,7 @@ if (!g.playing) { document.querySelector('[data-sandbox]').click(); await wait(3
 g.ui.close?.(); g.modal = false; g.paused = false; g.input.requestLock = () => {};
 if (!window.__b) {
   const B = window.__b = { on: false, pend: [] }, T = ext?.TIME_ELAPSED_EXT || 0x88BF, raf = window.requestAnimationFrame.bind(window); B.clear = () => Object.assign(B, { cpu: [], gpu: [], ft: [], calls: [], tris: [], last: 0 }); B.clear();
-  window.requestAnimationFrame = (cb) => raf((t) => {
+  window.requestAnimationFrame = (cb) => cb.name === 'loop' && window.__hold ? (window.__kept = cb, 0) : raf((t) => {
     if (!B.on || cb.name !== 'loop') return cb(t);
     const q = gl.createQuery(); r.info.autoReset = false; r.info.reset(); gl.beginQuery(T, q); const t0 = performance.now(); cb(t); const t1 = performance.now(); gl.endQuery(T);
     B.cpu.push(t1 - t0); B.pend.push(q); B.calls.push(r.info.render.calls); B.tris.push(r.info.render.triangles); if (B.last) B.ft.push(t0 - B.last); B.last = t0; r.info.autoReset = true;

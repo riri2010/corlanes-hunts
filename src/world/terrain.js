@@ -335,7 +335,7 @@ export class Terrain {
       this.normalAt(x, z, tmp); nor[k * 3] = tmp.x; nor[k * 3 + 1] = tmp.y; nor[k * 3 + 2] = tmp.z;
       const c = this.colorAt(x, z, y, tmp.y); col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
     } }
-    const mat = addGround(addSeason(new THREE.MeshLambertMaterial({ vertexColors: true }), { snowTex: 'mix(vec3(0.74, 0.83, 1.0), vec3(1.06, 1.05, 1.03), smoothstep(0.2, 0.7, gFar.g))' }), 'land');
+    const mat = addGround(addSeason(new THREE.MeshLambertMaterial({ vertexColors: true }), { snowTex: 'vec3(0.95, 0.98, 1.02)' }), 'land');
     const TILE = 50, STEPS = [1, 2, 5], SKIRT = 18;
     const group = new THREE.Group(); group.name = 'terrain'; this.tiles = [];
     const tileGeo = (ti, tj, step) => {
