@@ -4,7 +4,7 @@
 //  · German Shorthaired Pointer: finds grouse and freezes on point so you can walk up for the flush. Retrieves too.
 // Every dog also smells big game before you can see it and growls when a bear is close.
 import * as THREE from 'three';
-import { buildQuadruped, animateRig } from './quadruped.js';
+import { buildQuadruped, animateRig, fitCollar } from './quadruped.js';
 import { markAnimal } from '../core/post.js';
 import { rand, pick, damp, clamp, lerp, wrapAngle, fmtMoney, esc } from '../core/utils.js';
 
@@ -13,21 +13,19 @@ export const BREEDS = {
     name: 'Basset Hound', role: 'Tracker', price: 1200, names: ['Buford', 'Elvis', 'Moose', 'Duke', 'Tater'],
     blurb: 'Low, slow, and the best nose in the valley. Puts his nose down on a blood trail and follows it all the way to your animal from up to 600 m out, then bays so you can find him. Smells big game nearby long before you see it.',
     track: 600, nose: 230, point: 0, retrieve: 0, walk: 1.5, run: 4.6, voice: 'bay', range: 2.5,
-    model: { len: 0.98, height: 0.33, girth: 0.23, neck: 0.3, head: 0.44, leg: 0.4, color: 0xa86a32, belly: 0xf4efe6, legColor: 0xf3ede3, snout: 0xf1e9dc, tail: 0.46, tailColor: 0xb27238, ears: 'floppy', earLen: 1.35, paw: true, hoof: 0x2a2018, tuck: 0.04, seed: 13 },
-    saddle: 0x1d1915,
+    model: { kind: 'basset', height: 0.33 },
   },
   lab: {
     name: 'Labrador Retriever', role: 'Retriever', price: 1800, names: ['Molly', 'Sadie', 'Pepper', 'Luna', 'Maggie'],
     blurb: 'Black Lab with a soft mouth. Brings back every duck, goose and grouse you knock down (out of the lake too), up to 150 m away. Will follow a fresh blood trail for a short way.',
     track: 150, nose: 90, point: 0, retrieve: 150, walk: 1.7, run: 7.5, voice: 'bark', range: 3,
-    model: { len: 0.92, height: 0.5, girth: 0.21, neck: 0.31, head: 0.36, leg: 0.31, color: 0x1b1917, belly: 0x1f1c1a, legColor: 0x1c1a18, snout: 0x22201d, tail: 0.46, tailColor: 0x1b1917, ears: 'floppy', earLen: 0.6, paw: true, hoof: 0x141210, seed: 9 },
+    model: { kind: 'hank', coat: 'black', height: 0.5 },
   },
   gsp: {
     name: 'German Shorthaired Pointer', role: 'Pointer', price: 2400, names: ['Kona', 'Dixie', 'Remi', 'Willow', 'Penny'],
     blurb: 'Fast and keen. Ranges out ahead, finds grouse in the timber and locks up on point so you can walk in for the flush. Retrieves what you drop and handles a short blood trail.',
     track: 220, nose: 130, point: 45, retrieve: 100, walk: 1.9, run: 8, voice: 'bark', range: 9,
-    model: { len: 0.96, height: 0.53, girth: 0.19, neck: 0.33, head: 0.37, leg: 0.27, color: 0x7d6e66, belly: 0xc8bfb6, legColor: 0x9a8e86, snout: 0x4a2a1e, tail: 0.24, tailColor: 0x5a3626, ears: 'floppy', earLen: 0.62, paw: true, hoof: 0x1a1410, tuck: 0.38, seed: 3 },
-    liver: 0x4e2c1f,
+    model: { kind: 'gsp', height: 0.53 },
   },
 };
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
@@ -40,13 +38,11 @@ class HuntingDog {
     this.breed = d.breed; this.B = BREEDS[d.breed]; this.name = d.name || this.B.names[0];
     const m = buildQuadruped(this.B.model); const r = m.userData.rig;
     const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
-    if (this.B.saddle) { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat(this.B.saddle)); s.scale.set(this.B.model.girth * 0.92, this.B.model.girth * 0.55, this.B.model.len * 0.3); s.position.set(0, this.B.model.girth * 0.42, -this.B.model.len * 0.05); r.body.add(s); }
-    if (this.B.liver) { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), mat(this.B.liver)); s.scale.set(this.B.model.girth * 0.75, this.B.model.girth * 0.4, this.B.model.len * 0.12); s.position.set(0, this.B.model.girth * 0.48, -this.B.model.len * 0.22); r.body.add(s); }
     // blaze-orange hunting collar with a little GPS box, so you can see them in the bush
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(this.B.model.girth * 0.48, 0.016, 6, 16), new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: 0.5 })); collar.position.set(0, 0.05, 0.05); collar.rotation.x = 1.0; r.neck.add(collar);
-    const gps = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.04), mat(0x1a1a1a)); gps.position.set(0, -0.06, 0.12); r.neck.add(gps);
+    const f = fitCollar(r, new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: 0.5 }), { w: 0.03, t: 0.006 }).userData.front;
+    const gps = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.032, 0.03), mat(0x1a1a1a)); gps.position.set(f.x, f.y, f.z + 0.008); r.neck.add(gps);
     m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); markAnimal(m); this.game.scene.add(m); this.model = m;
-    this.mouth = new THREE.Object3D(); this.mouth.position.set(0, -0.05, this.B.model.head * this.B.model.len * 0.7); r.head.add(this.mouth);
+    this.mouth = new THREE.Object3D(); this.mouth.position.set(r.info.nose[0], r.info.nose[1] - 0.03, r.info.nose[2]); r.head.add(this.mouth);
     this.pos = new THREE.Vector3(); this.yaw = 0; this.st = {}; this.sitAmt = 0; this.lieAmt = 0; this.state = 'home'; this.task = null; this.timer = rand(5, 15); this.voiceT = 0; this.noseT = rand(15, 30); this.happy = 0; this.pointAmt = 0;
     this.game.interact.add(m, {
       prompt: () => (!m.visible ? null : this.active ? `${this.name} · pet [E] · commands [G]` : `${this.name} (${this.B.name}) · pet [E] · take hunting [G]`),
@@ -166,17 +162,13 @@ class HuntingDog {
     const gh = g.physics.groundHeight(this.pos.x, this.pos.z, this.pos.y + 0.5); const wl = g.terrain.waterLevelAt(this.pos.x, this.pos.z);
     this.swim = wl > gh + 0.35; this.pos.y = this.swim ? wl - this.B.model.height * 0.75 : gh;
     this.lieAmt = damp(this.lieAmt, wantLie, wantLie > this.lieAmt ? 2 : 4, dt); this.sitAmt = damp(this.sitAmt, wantSit, 5, dt); this.pointAmt = damp(this.pointAmt, point, 6, dt);
-    st.speed = sp; st.lie = this.lieAmt; st.tailWag = this.happy > 0 || (sp > 0.5 && this.task?.type !== 'track');
+    st.speed = sp; st.lie = this.lieAmt; st.sit = this.sitAmt; st.tailWag = this.happy > 0 || (sp > 0.5 && this.task?.type !== 'track');
     animateRig(m, st, dt);
     const r = m.userData.rig;
-    if (this.sitAmt > 0.01) {
-      for (const leg of r.legs) if (!leg.front) { leg.hip.rotation.x = lerp(leg.hip.rotation.x, -1.0, this.sitAmt); leg.knee.rotation.x = lerp(leg.knee.rotation.x, 2.2, this.sitAmt); }
-      r.body.rotation.x = lerp(r.body.rotation.x, -0.5, this.sitAmt); r.body.position.y = lerp(r.body.position.y, r.baseY * 0.84, this.sitAmt); r.neck.rotation.x -= 0.35 * this.sitAmt;
-    }
     if (this.pointAmt > 0.01) { // the classic point: frozen, one front paw up, tail straight back, nose locked on the bird
       const k = this.pointAmt, fl = r.legs.find((l) => l.front && l.side > 0);
-      fl.hip.rotation.x = lerp(fl.hip.rotation.x, -0.55, k); fl.knee.rotation.x = lerp(fl.knee.rotation.x, 1.9, k);
-      r.tail.rotation.x = lerp(r.tail.rotation.x, -1.35, k); r.tail.rotation.y = 0; r.neck.rotation.x = lerp(r.neck.rotation.x, -0.15, k); r.body.rotation.x = lerp(r.body.rotation.x, 0.06, k);
+      fl.hip.rotation.x = lerp(fl.hip.rotation.x, -0.75, k); fl.knee.rotation.x = lerp(fl.knee.rotation.x, 1.75, k); fl.foot.rotation.x = lerp(fl.foot.rotation.x, 0.5, k);
+      r.tail.rotation.x = lerp(r.tail.rotation.x, 1.15, k); r.tail.rotation.z *= 1 - k; r.tail2.rotation.z *= 1 - k; r.neck.rotation.x = lerp(r.neck.rotation.x, 0.3, k); r.body.rotation.x = lerp(r.body.rotation.x, 0.06, k);
     }
     m.position.copy(this.pos); m.rotation.y = this.yaw;
   }

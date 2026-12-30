@@ -125,7 +125,7 @@ export class Property {
     for (let z = 0; z <= 14; z += 3.5) for (const x of [-1.1, 1.1]) dock.cyl(0.1, 0.1, 3, Mats.wood(0x4a3a2a), x, -1.2, z);
     this.dockEnd = dock.worldV(0, 0, 13);
     for (const k of this.upgrades) this.buildUpgrade(k);
-    // Rockit's corner: a round cushion by the stove and her food & water dishes
+    // Rocket's corner: a round cushion by the stove and her food & water dishes
     b.cyl(0.32, 0.34, 0.1, Mats.plain(0x6a3a5a, 0.95), 1.75, 0.05, -4.3, { seg: 14 }); b.cyl(0.24, 0.24, 0.04, Mats.plain(0x8a5a7a, 0.95), 1.75, 0.11, -4.3, { seg: 14 });
     for (const [x, c] of [[-1.75, 0x2a6ab8], [-1.45, 0xd8d8d0]]) b.cyl(0.08, 0.07, 0.05, Mats.plain(c, 0.4), x, 0.025, -4.55, { seg: 12 });
     g.rockit = new Cat(g, b, door);

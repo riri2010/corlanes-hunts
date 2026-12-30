@@ -80,9 +80,9 @@ export const VEHICLES = {
   sled_trail: { name: 'Ridge Runner 600 Trail Sled', type: 'sled', style: 'trail', logo: 'RIDGE', engine: 'sled', snow: true, two: 0x1a1a1a, price: 11900, color: 0xc8302a, mass: 215, power: 90, top: 36, grip: 1.0, steer: 0.65, wb: 1.8, L: 3.2, W: 1.1, cab: false, cargo: 45, fuelCap: 28, burn: 12, clear: 0.5, fourx: false, desc: 'Comfy trail sled with a big windshield and a smooth ride. Needs snow, like all of them.', wheel: 0.2 },
   sled_sport: { name: 'Viper 850 Turbo Sport Sled', type: 'sled', style: 'sport', logo: 'VIPER', num: '85', engine: 'sled', snow: true, two: 0xd8f020, price: 19900, color: 0x141416, mass: 225, power: 150, top: 43, grip: 1.0, steer: 0.7, wb: 1.75, L: 3.2, W: 1.1, cab: false, cargo: 35, fuelCap: 22, burn: 17, clear: 0.5, fourx: false, desc: 'Turbocharged, lowered and wicked fast. Neon graphics so they can see you coming. Barely.', wheel: 0.2 },
   sled_util: { name: 'Workhorse 600 Utility Sled', type: 'sled', style: 'util', logo: 'WORKHORSE', engine: 'sled', snow: true, two: 0x1a1a1a, price: 10900, color: 0x3f5a2f, mass: 265, power: 72, top: 27, grip: 1.05, steer: 0.55, wb: 2.0, L: 3.8, W: 1.2, cab: false, cargo: 170, fuelCap: 45, burn: 12, clear: 0.6, fourx: false, desc: 'Long track, rear rack and two-up seat. Hauls meat, firewood and the whole crew.', wheel: 0.2 },
-  horse_bay: { name: 'Quarter Horse, "Duke" (Bay)', type: 'horse', engine: null, price: 4500, color: 0x6a3a1e, mane: 0x1a1210, mass: 500, power: 0, top: 15, grip: 1.2, steer: 1.0, wb: 1.4, L: 2.4, W: 0.7, cab: false, cargo: 90, fuelCap: 0, burn: 0, clear: 1.1, desc: 'Calm, sure-footed ranch horse. Goes where no machine can and packs out an elk quarter. Needs a saddle, feed and grooming.' },
-  horse_paint: { name: 'Paint Horse, "Juniper"', type: 'horse', engine: null, price: 5200, color: 0xd8c8b0, mane: 0x3a2a1a, rump: 0x4a2a1a, mass: 470, power: 0, top: 16, grip: 1.2, steer: 1.0, wb: 1.4, L: 2.35, W: 0.7, cab: false, cargo: 80, fuelCap: 0, burn: 0, clear: 1.1, desc: 'Quick and smart, a little opinionated. Loves apples and hates muskeg.' },
-  horse_grey: { name: 'Appaloosa, "Smoke"', type: 'horse', engine: null, price: 4800, color: 0x9a9890, mane: 0x4a4a48, rump: 0xe8e4dc, mass: 480, power: 0, top: 15, grip: 1.25, steer: 1.0, wb: 1.4, L: 2.35, W: 0.7, cab: false, cargo: 85, fuelCap: 0, burn: 0, clear: 1.1, desc: 'Steady old mountain horse. Has packed more elk out of the Rockies than most outfitters.' },
+  horse_bay: { name: 'Quarter Horse, "Duke" (Bay)', type: 'horse', engine: null, price: 4500, color: 0x6a3a1e, mass: 500, power: 0, top: 15, grip: 1.2, steer: 1.0, wb: 1.4, L: 2.4, W: 0.7, cab: false, cargo: 90, fuelCap: 0, burn: 0, clear: 1.1, desc: 'Calm, sure-footed ranch horse. Goes where no machine can and packs out an elk quarter. Needs a saddle, feed and grooming.' },
+  horse_paint: { name: 'Paint Horse, "Juniper"', type: 'horse', engine: null, price: 5200, color: 0xd8c8b0, coat: 'paint', mass: 470, power: 0, top: 16, grip: 1.2, steer: 1.0, wb: 1.4, L: 2.35, W: 0.7, cab: false, cargo: 80, fuelCap: 0, burn: 0, clear: 1.1, desc: 'Quick and smart, a little opinionated. Loves apples and hates muskeg.' },
+  horse_grey: { name: 'Appaloosa, "Smoke"', type: 'horse', engine: null, price: 4800, color: 0x9a9890, coat: 'grey', mass: 480, power: 0, top: 15, grip: 1.25, steer: 1.0, wb: 1.4, L: 2.35, W: 0.7, cab: false, cargo: 85, fuelCap: 0, burn: 0, clear: 1.1, desc: 'Steady old mountain horse. Has packed more elk out of the Rockies than most outfitters.' },
 };
 Object.assign(VEHICLES, BOAT_DEFS);
 const ACCESSORIES = {
@@ -965,10 +965,15 @@ export function buildModel(def, paint) {
   } else if (def.type === 'boat') {
     const b = boatModel(def, P); g.add(b.g); seat.copy(b.seat); if (b.paddle) steer.push(b.paddle);
   } else if (def.type === 'horse') {
-    const h = buildQuadruped({ len: 2.2, height: 1.25, girth: 0.36, neck: 0.42, head: 0.28, leg: 0.22, color: def.color, belly: def.color, legColor: def.rump === 0xe8e4dc ? 0x5a5a58 : 0x2a1c14, tail: 0.32, ears: 'up', earLen: 0.5, snout: def.color, mane: def.mane, rump: def.rump, seed: 31, tailColor: def.mane, bushy: true, hoof: 0x1a1612 }); markAnimal(h);
+    const h = buildQuadruped({ kind: 'horse', coat: def.coat }); markAnimal(h);
     g.add(h); g.userData.horse = h;
     const r = h.userData.rig; const sad = new THREE.Group(); r.body.add(sad); sad.visible = false; g.userData.saddle = sad;
-    box(sad, 0.55, 0.12, 0.7, mat(0x6a3a1a, 0.55), 0, 0.36, 0.05); box(sad, 0.15, 0.18, 0.12, mat(0x6a3a1a, 0.55), 0, 0.46, 0.33); box(sad, 0.62, 0.04, 0.85, mat(0x8a2a22, 0.9), 0, 0.31, 0.05);
+    const top = r.info.back, lea = mat(0x6a3a1a, 0.55), dark = mat(0x4a2812, 0.6), wool = mat(0x8a2a22, 0.9);
+    const wrap = (ry, rx, len, z, m, y = 0) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, len, 20, 1, true, -1.5, 3).rotateX(Math.PI / 2).rotateZ(Math.PI), m); q.material.side = THREE.DoubleSide; q.scale.set(rx, ry, 1); q.position.set(0, top - ry + y, z); sad.add(q); return q; };
+    wrap(r.G * 1.02, r.W * 1.06, 0.82, 0.02, wool, 0.018); wrap(r.G * 0.8, r.W * 1.09, 0.52, 0.03, lea, 0.045); // blanket, saddle skirt
+    const st = (g2, x, y, z, sx, sy, sz, m, rx = 0) => { const q = new THREE.Mesh(g2, m); q.position.set(x, y, z); q.scale.set(sx, sy, sz); q.rotation.x = rx; sad.add(q); }, bl = new THREE.SphereGeometry(1, 14, 10), cyl = new THREE.CylinderGeometry(1, 1, 1, 10);
+    st(bl, 0, top + 0.055, 0.02, 0.17, 0.05, 0.24, dark); st(bl, 0, top + 0.12, -0.23, 0.18, 0.09, 0.05, lea, -0.3); st(bl, 0, top + 0.1, 0.25, 0.13, 0.07, 0.05, lea, 0.3); st(cyl, 0, top + 0.18, 0.27, 0.018, 0.09, 0.018, lea, 0.25); st(bl, 0, top + 0.225, 0.283, 0.035, 0.016, 0.035, lea, 0.25); // seat, cantle, pommel and horn
+    for (const sx of [-1, 1]) { st(cyl, sx * r.W * 1.08, top - r.G * 1.05, 0.08, 0.035, r.G * 1.1, 0.012, lea); st(new THREE.TorusGeometry(0.06, 0.012, 6, 14), sx * r.W * 1.1, top - r.G * 1.72, 0.08, 1, 1, 2.6, dark); } // fenders and stirrups
     seat.set(0, 2.35, 0.0);
   }
   g.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });

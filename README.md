@@ -25,3 +25,7 @@ Anything built the moment it is first seen makes the game stop for a beat, so `s
 - Never add a light while the game is running, and don't put one on something that gets hidden. All of them are made in `lamps()` in `src/core/warmup.js`; borrow one, or add it there.
 - After adding or removing a file in `src/`, run `node tools/preload.mjs`. It updates the list in `index.html` of files to download right away. (The game still works without it, it just loads a little slower.)
 - Work that takes more than a few milliseconds is done in small bites: see `paced()` and `beat()` in `src/world/regions.js`.
+
+## The animals
+
+All the animals live in one file, `assets/models/animals.bin`. `tools/creatures/animals.py` sculpts them (size, build, coat, antlers: one line each near the top of the file), and `src/entities/animalModels.js` loads them. How they walk, run, sit and graze is in `src/entities/quadruped.js`. To change one, edit its line and run `python animals.py whitetail` from `tools/creatures` (it needs Python with numpy, scipy, scikit-image and bpy).

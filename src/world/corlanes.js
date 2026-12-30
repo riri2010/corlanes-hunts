@@ -3,31 +3,13 @@ import * as THREE from 'three';
 import { Builder, Mats, SlidingDoor, HingedDoor, boxGeo } from './buildings.js';
 import { makeItemModel } from '../data/itemModels.js';
 import { Tex } from '../core/textures.js';
+import { buildHead } from '../entities/animalModels.js';
 import { buildTrophyWall } from './trophywall.js';
 
 export function buildMount(kind, scale = 1) { // wall trophy mount (head + antlers on a plaque), faces +z
   const g = new THREE.Group();
   const plaque = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * scale, 0.32 * scale, 0.06, 16), Mats.wood(0x5a3a22)); plaque.rotation.x = Math.PI / 2; g.add(plaque);
-  const furC = kind === 'moose' ? 0x3a2a1e : kind === 'elk' ? 0x7a5a3a : kind === 'bear' ? 0x1a1612 : 0x7a6248;
-  const fur = new THREE.MeshStandardMaterial({ map: Tex.fur(furC, 3), roughness: 0.95 });
-  const neck = new THREE.Mesh(new THREE.SphereGeometry(0.28 * scale, 12, 10), fur); neck.scale.set(1, 1.1, 1.3); neck.position.z = 0.2 * scale; g.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2 * scale, 12, 10), fur); head.scale.set(0.9, 0.9, kind === 'moose' ? 2.1 : 1.6); head.position.set(0, -0.08 * scale, 0.55 * scale); head.rotation.x = 0.35; g.add(head);
-  const eyeM = Mats.plain(0x050505, 0.1);
-  for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025 * scale, 6, 6), eyeM); eye.position.set(s * 0.15 * scale, 0.0, 0.6 * scale); g.add(eye);
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06 * scale, 0.18 * scale, 6), fur); ear.position.set(s * 0.17 * scale, 0.14 * scale, 0.45 * scale); ear.rotation.z = -s * 1.0; g.add(ear);
-  }
-  const am = Mats.plain(0xcbbd9c, 0.8);
-  if (kind === 'moose') for (const s of [-1, 1]) {
-    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.62 * scale, 0.05 * scale, 0.32 * scale), am); palm.position.set(s * 0.5 * scale, 0.22 * scale, 0.4 * scale); palm.rotation.set(0.1, s * 0.2, s * 0.35); g.add(palm);
-    for (let k = 0; k < 5; k++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.025 * scale, 0.16 * scale, 5), am); t.position.set(s * (0.3 + k * 0.1) * scale, 0.34 * scale + k * 0.02, 0.32 * scale); g.add(t); }
-  } else if (kind === 'elk' || kind === 'deer') {
-    const sz = kind === 'elk' ? 1 : 0.55;
-    for (const s of [-1, 1]) {
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * scale, 0.035 * scale, 1.0 * scale * sz, 6), am); beam.position.set(s * 0.25 * scale * sz, 0.5 * scale * sz, 0.25 * scale); beam.rotation.set(-0.5, 0, s * 0.45); g.add(beam);
-      for (let k = 0; k < (kind === 'elk' ? 6 : 4); k++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.008 * scale, 0.018 * scale, 0.3 * scale * sz, 5), am); t.position.set(s * (0.15 + k * 0.07) * scale * sz, (0.25 + k * 0.13) * scale * sz, (0.35 - k * 0.04) * scale); t.rotation.set(0.6, 0, s * -0.2); g.add(t); }
-    }
-  }
+  const k = { moose: 'moose', elk: 'elk', bear: 'blackbear', deer: 'whitetail' }[kind] || 'whitetail', m = buildHead(k); m.scale.setScalar(scale * { moose: 0.8, elk: 0.82, blackbear: 1.1, whitetail: 1.15 }[k]); g.add(m);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }

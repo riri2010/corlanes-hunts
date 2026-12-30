@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Tex } from '../core/textures.js';
 import { markAnimal } from '../core/post.js';
-import { buildQuadruped, animateRig } from './quadruped.js';
+import { buildQuadruped, animateRig, fitCollar } from './quadruped.js';
 import { findPath, nearestNode } from '../world/corlanes.js';
 import { buildHuman, animateHuman } from './human.js';
 import { clamp, lerp, rand, pick, angleTo, wrapAngle, damp } from '../core/utils.js';
@@ -152,7 +152,7 @@ export class Shopkeeper extends NPC {
 // ---------------------------------------------------------------- Hank the yellow dog
 export const HANK_CFG = {
   name: 'Hank', bedNode: 'bed', bedKey: 'bed', bowlNode: 'bowl', bowlKey: 'bowl', speed: 1.6, hurry: 2.6, stiff: 0, getUp: 3, bark: 'bark', statKey: 'hankPets',
-  model: { len: 0.9, height: 0.46, girth: 0.21, neck: 0.3, head: 0.36, leg: 0.32, color: 0xd9a54e, belly: 0xecd09a, legColor: 0xd8a85a, snout: 0xc89448, tail: 0.46, ears: 'floppy', earLen: 0.62, paw: true, hoof: 0x2a2018, seed: 7, tailColor: 0xd4a04c },
+  model: { kind: 'hank' },
   collar: 0xb8241a,
   pets: ['Hank leans into your hand, tail thumping against the floor.', 'Hank rolls his eyes up at you and sighs happily.', 'Hank sniffs your jacket for jerky. Finds none. Forgives you anyway.', 'Hank presses his big yellow head into your knee.', 'Hank wags so hard his whole back end wiggles.'],
   sleepPet: 'Hank thumps his tail twice without opening his eyes.',
@@ -160,19 +160,22 @@ export const HANK_CFG = {
 // Cash: Greg's old yellow Lab. Paler, creamier coat than Hank, white-grey face, stiff hips, sleeps by the woodstove, still the boss.
 const CASH_CFG = {
   name: 'Cash', bedNode: 'cashBed', bedKey: 'cashBed', bowlNode: 'cashBowl', bowlKey: 'cashBowl', speed: 0.75, hurry: 1.0, stiff: 1, getUp: 0.9, bark: 'woof', statKey: 'cashPets',
-  model: { len: 0.95, height: 0.45, girth: 0.23, neck: 0.29, head: 0.37, leg: 0.32, color: 0xe2c690, belly: 0xf0e2c2, legColor: 0xe6cfa0, snout: 0xd8c8a8, grey: 0.85, greyColor: 0xece6da, tuck: 0.1, tail: 0.44, ears: 'floppy', earLen: 0.64, paw: true, hoof: 0x2a2018, seed: 11, tailColor: 0xdcc088 },
+  model: { kind: 'cash' },
   collar: 0x2f5a3a,
   pets: ['Cash rests his white chin on your boot and lets out a long, happy groan.', 'Cash leans his whole weight against your leg. He\'s not getting up for this.', 'Cash\'s tail sweeps the floor, slow and steady.', 'Cash sniffs your hand, approves, and closes his cloudy eyes.', 'You scratch the grey patch behind Cash\'s ears. His back leg kicks once, very slowly.'],
   sleepPet: 'Cash opens one eye, sighs, and goes right back to sleep. He\'s earned it.',
 };
+
+export function dogCollar(rig, color) { // a leather collar with a brass tag under the chin
+  const c = fitCollar(rig, col(color, 0.5), { w: 0.026, t: 0.007 }), f = c.userData.front, tag = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.004, 12), col(0xd8c050, 0.3)); tag.position.set(f.x, f.y - 0.022, f.z + 0.004); tag.rotation.x = 1.4; rig.neck.add(tag);
+}
 
 export class Hank {
   constructor(game, greg, cfg = HANK_CFG) {
     this.game = game; this.greg = greg; this.C = game.corlanes; this.cfg = cfg; this.name = cfg.name;
     this.model = buildQuadruped(cfg.model); markAnimal(this.model);
     // collar + tag
-    const r = this.model.userData.rig; const collar = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.018, 6, 16), col(cfg.collar, 0.5)); collar.position.set(0, 0.06, 0.06); collar.rotation.x = 1.0; r.neck.add(collar);
-    const tag = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.004, 10), col(0xd8c050, 0.3)); tag.position.set(0, -0.03, 0.13); tag.rotation.x = 1.4; r.neck.add(tag);
+    dogCollar(this.model.userData.rig, cfg.collar);
     game.scene.add(this.model);
     this.home = this.C[cfg.bedKey];
     this.pos = this.home.clone(); this.yaw = cfg.stiff ? 2.2 : 0; this.path = []; this.st = { lie: 1, headDown: 0.6, stiff: cfg.stiff, wagSpeed: cfg.stiff ? 6 : 14 }; this.state = 'sleep'; this.timer = rand(20, 60); this.speed = cfg.speed;
@@ -246,16 +249,10 @@ export class Hank {
     g.physics.resolve(this.pos, 0.25, 0.6, { noTrees: true });
     this.pos.y = g.physics.groundHeight(this.pos.x, this.pos.z, this.pos.y + 0.4);
     this.lieAmt = damp(this.lieAmt, wantLie, wantLie > this.lieAmt ? 2.2 : cfg.getUp, dt); this.sitAmt = damp(this.sitAmt, wantSit, cfg.stiff ? 1.6 : 5, dt);
-    this.st.speed = sp; this.st.lie = this.lieAmt;
+    this.st.speed = sp; this.st.lie = this.lieAmt; this.st.sit = this.sitAmt;
     if (playerNear && this.state !== 'sleep') { const rel = wrapAngle(Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z) - this.yaw); this.st.look = clamp(rel, -0.9, 0.9); } else this.st.look = 0;
     animateRig(this.model, this.st, dt);
-    // sitting pose overrides
     const r = this.model.userData.rig;
-    if (this.sitAmt > 0.01) {
-      for (const leg of r.legs) if (!leg.front) { leg.hip.rotation.x = lerp(leg.hip.rotation.x, -1.0, this.sitAmt); leg.knee.rotation.x = lerp(leg.knee.rotation.x, 2.2, this.sitAmt); }
-      r.body.rotation.x = lerp(r.body.rotation.x, -0.55, this.sitAmt); r.body.position.y = lerp(r.body.position.y, r.baseY * 0.82, this.sitAmt);
-      r.neck.rotation.x -= 0.4 * this.sitAmt;
-    }
     if (this.state === 'sleep') { r.body.scale.y = 1 + Math.sin(performance.now() * 0.002) * 0.03; } else r.body.scale.y = 1;
     this.model.position.copy(this.pos); this.model.rotation.y = this.yaw;
   }

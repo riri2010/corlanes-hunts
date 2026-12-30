@@ -26,12 +26,9 @@ const MAX_HERD = 12;
 
 class Cow {
   constructor(farm, def, i) {
-    this.farm = farm; this.game = farm.game; this.def = def; this.name = def.name; const s = def.calf ? 0.58 : 1;
-    const m = buildQuadruped({ len: 2.15 * s, height: 1.12 * s, girth: 0.5 * s, neck: 0.2, head: 0.3, leg: 0.24, muzzle: 0.3, color: def.color, belly: def.belly ?? def.color, legColor: def.legColor ?? def.color, snout: def.snout, mane: def.mane, tail: 0.42, tailColor: def.tailColor ?? def.color, ears: 'up', earLen: 0.42, hoof: 0x1e1a16, tuck: 0.02, hump: 0.08, seed: 50 + i });
-    const r = m.userData.rig, G = r.G, L = r.L;
-    if (!def.calf) { const ud = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), Mats.plain(0xd9a39a, 0.8)); ud.scale.set(G * 0.32, G * 0.22, G * 0.38); ud.position.set(0, -G * 0.62, -L * 0.28); r.body.add(ud); }
-    const tuft = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), Mats.plain(def.calf || def.breed.includes('Angus') ? 0x141210 : 0xe8e2d6, 0.95)); tuft.scale.set(G * 0.09, G * 0.2, G * 0.09); tuft.position.set(0, -L * 0.42 * 0.95, -L * 0.42 * 0.52); r.tail.add(tuft);
-    if (!def.calf && i === 0) { const tag = new THREE.Mesh(boxGeo(0.06, 0.07, 0.01), Mats.plain(0xe8c21a, 0.5)); tag.position.set(G * 0.48, G * 0.36, -r.L * 0.3 * 0.1); r.head.add(tag); } // yellow ear tag
+    this.farm = farm; this.game = farm.game; this.def = def; this.name = def.name; 
+    const m = buildQuadruped(def.calf ? { kind: 'calf', coat: 'angus' } : { kind: def.breed === 'Highland' ? 'highland' : 'cow', coat: { 'Black Angus': 'angus', 'Red Angus': 'redangus' }[def.breed] });
+    if (!def.calf && i === 0) { const ear = m.userData.rig.ears[0], tag = new THREE.Mesh(boxGeo(0.055, 0.065, 0.006), Mats.plain(0xe8c21a, 0.5)); tag.position.set(0.1, -0.045, 0.03); ear.add(tag); } // yellow ear tag
     m.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
     this.game.scene.add(m); this.model = m; this.st = { headDown: 0.9 };
     this.lp = new THREE.Vector2(rand(-6, 6), rand(4, 12)); this.pos = new THREE.Vector3(); this.yaw = rand(-3, 3);

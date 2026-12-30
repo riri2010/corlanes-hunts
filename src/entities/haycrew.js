@@ -2,7 +2,7 @@
 // up and down the hay field south of town. The baler fills up, stops, pops out a round bale and carries on.
 // Bales stay in the field (the newest 36). While he is out, Hank rides along in the tractor. Talk to Greg on the tractor [E].
 import * as THREE from 'three';
-import { buildHuman, animateHuman, HANK_CFG } from './npc.js';
+import { buildHuman, animateHuman, HANK_CFG, dogCollar } from './npc.js';
 import { buildQuadruped, animateRig } from './quadruped.js';
 import { FIELDS } from '../world/layout.js';
 import { clamp, wrapAngle } from '../core/utils.js';
@@ -35,8 +35,8 @@ export class HayCrew {
     this.greg = buildHuman({ skin: 0xe2b394, shirt: 0xa3241f, shirt2: 0x1d1d1d, shirtTex: 'plaid', vest: 0x1f3a2a, pants: 0x34445e, beard: 0x6a5a48, hair: 0x5a4a3a, cap: 0x2c4a33, capLogo: 0xe8dcb8, wide: 1.12, belly: 1.25, glasses: true });
     this.greg.position.set(0, 0.8, -0.25); this.greg.rotation.y = 0; t.add(this.greg); this.gst = { sit: true, speed: 0, anim: 'drive' };
     // Hank rides along, sitting on the tractor deck beside Greg
-    this.hank = buildQuadruped(HANK_CFG.model); this.hank.position.set(0.32, 1.35, 0.55); t.add(this.hank); this.hst = { lie: 0, speed: 0, tailWag: true, wagSpeed: 14 };
-    const hr = this.hank.userData.rig, collar = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.018, 6, 16), mat(HANK_CFG.collar, 0.5)); collar.position.set(0, 0.06, 0.06); collar.rotation.x = 1.0; hr.neck.add(collar);
+    this.hank = buildQuadruped(HANK_CFG.model); this.hank.position.set(0.32, 1.35, 0.55); t.add(this.hank); this.hst = { lie: 0, sit: 1, speed: 0, tailWag: true, wagSpeed: 14 };
+    dogCollar(this.hank.userData.rig, HANK_CFG.collar);
     // round baler on a hitch
     const b = this.baler = new THREE.Group(); b.position.set(0, 0, -3.3); t.add(b);
     bx(b, 0.12, 0.12, 1.9, STEEL, 0, 0.6, 1.5); // hitch bar
@@ -83,8 +83,6 @@ export class HayCrew {
       }
       this.gst.speed = 0; animateHuman(this.greg, this.gst, dt);
       this.hst.look = Math.sin(this.game.time.total * 3 + 1) * 0.5; this.hst.headDown = 0; animateRig(this.hank, this.hst, dt); // Hank sits and watches the field go by
-      const r = this.hank.userData.rig; for (const leg of r.legs) if (!leg.front) { leg.hip.rotation.x = -1.0; leg.knee.rotation.x = 2.2; }
-      r.body.rotation.x = -0.55; r.body.position.y = r.baseY * 0.82; r.neck.rotation.x -= 0.4;
     }
     for (const wg of this.wheels) wg.rotation.x += this.speed * dt / wg.userData.r; this.place();
   }
