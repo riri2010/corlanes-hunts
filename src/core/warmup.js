@@ -10,7 +10,7 @@ import { unlist, trackLamps } from './lite.js';
 export function lamps(scene, camera) {
   const point = (c, d, k) => { const l = unlist(new THREE.PointLight(c, 0, d, k)); scene.add(l); return l; }, spot = (parent, ...a) => { const l = unlist(new THREE.SpotLight(...a)); parent.add(l, l.target); return l; };
   const L = { pool: Array.from({ length: 8 }, () => point(0xffffff, 20, 1.6)), fire: point(0xff8a3a, 14, 1.6), flash: point(0xffffff, 60, 1.2),
-    truck: spot(scene, 0xfff4dd, 0, 90, 0.55, 0.45, 1.2), jeep: spot(scene, 0xfff2cc, 0, 130, 0.55, 0.6, 1.1), head: spot(camera, 0xfff2dd, 0, 45, 0.5, 0.5, 1.3) }; trackLamps(Object.values(L).flat()); return L;
+    truck: spot(scene, 0xfff4dd, 0, 90, 0.55, 0.45, 1.2), jeep: spot(scene, 0xfff2cc, 0, 130, 0.55, 0.6, 1.1), head: spot(camera, 0xfff2dd, 0, 45, 0.5, 0.5, 1.3) }; trackLamps(Object.values(L).flat()); for (const l of [L.truck, L.jeep, L.head]) l.target._want = true; /* aimed at: has to be in its place too (core/flat.js) */ return L;
 }
 
 // the next frame, or a moment later if the tab is in the background (so loading carries on while you do something else)

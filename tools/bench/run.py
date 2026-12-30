@@ -1,6 +1,6 @@
 """Benchmarks and pictures of the running game. Serve the repo first:  python3 tools/serve.py
   python3 tools/bench/run.py load [novsync]      start Firefox and load the game
-  python3 tools/bench/run.py bench main|far|all  frame times at each place (cpu/gpu/frame: mean/median/95th percentile, ms)
+  python3 tools/bench/run.py bench main|far|all|quick  frame times at each place (cpu/gpu/frame: mean/median/95th percentile, ms)
   python3 tools/bench/run.py prof town forest    where the time goes
   python3 tools/bench/run.py shot town forest    pictures in .bench/
   python3 tools/bench/run.py js file.js          run a script in the page
@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 S = {'town': [40, 240, 0], 'store': [40, 195, 0], 'highway': [-300, 278, 1.57], 'forest': [-420, -420, 0], 'barn': [-385, -300, 0], 'lake': [-508, 60, 0],
      'hay': [575, 560, 0], 'swamp': [-880, 700, 0], 'mountain': [62, -1090, 0], 'driftwood': [1120, 1024, 0], 'whistle': [1290, 130, 0], 'bunkers': [-1221, 150, 0], 'airfield': [1060, -20, 0], 'woods': [-150, -350, 0]}
 SETS = {'main': ['town', 'store', 'highway', 'forest', 'barn', 'lake'], 'far': ['hay', 'swamp', 'mountain', 'driftwood', 'whistle', 'bunkers', 'airfield', 'woods']}
-SETS['all'] = SETS['main'] + SETS['far']
+SETS['all'] = SETS['main'] + SETS['far']; SETS['quick'] = ['town', 'store', 'forest', 'lake', 'hay', 'swamp']
 cmd, args = sys.argv[1], sys.argv[2:]
 src = lambda n: open(os.path.join(HERE, n)).read()
 names = [n for a in args for n in SETS.get(a, [a] if a in S else [])]
@@ -19,7 +19,7 @@ opt = dict(a.split('=', 1) for a in args if '=' in a and not a.startswith('?'))
 if cmd == 'stop': ff.stop(); sys.exit()
 if cmd == 'load':
     ff.stop(); ff.launch('novsync' in args); f = ff.FF(); q = next((a for a in args if a.startswith('?')), ''); t = time.time()
-    f.cmd('WebDriver:Navigate', {'url': 'http://localhost:8000/' + opt.get('path', '') + q}); f.cmd('WebDriver:FullscreenWindow')
+    f.cmd('WebDriver:Navigate', {'url': 'http://localhost:%s/' % os.environ.get('PORT8', '8000') + opt.get('path', '') + q}); f.cmd('WebDriver:FullscreenWindow')
     f.js("window.__err = []; addEventListener('error', e => __err.push(e.message + ' ' + e.filename + ':' + e.lineno)); addEventListener('unhandledrejection', e => __err.push(String(e.reason && e.reason.stack || e.reason))); for (const k of ['error','warn']) { const o = console[k]; console[k] = (...a) => { __err.push(k + ': ' + a.map(x => x && x.stack || String(x)).join(' ').slice(0, 900)); o.apply(console, a); }; }")
     f.js("const i=document.getElementById('gateIn'); i.value='riley'; i.form.requestSubmit();")
     while time.time() - t < 70:

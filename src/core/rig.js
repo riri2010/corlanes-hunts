@@ -3,12 +3,12 @@
 // act as the bones, so every animation, hidden hat and spinning wheel keeps working. They just aren't drawn one by one any more.
 import * as THREE from 'three';
 
-export const DRAW = { on: false, proj: false }; // on: the picture is being made. proj: positions are done, three.js is collecting what to draw
+export const DRAW = { on: false, proj: false, flat: false }, NONE = []; // on: the picture is being made. proj: positions are done, three.js is collecting what to draw
 // three.js looks at every object in the scene each frame. For groups where most children never get drawn, it is handed a short list instead (the real list is there at all other times)
 export function slim(root, pick, still = false) {
   let kids = root.children, few = null, n = -1; root._slimT = 0; root._slimStill = still;
   const list = () => { if (n !== kids.length || --root._slimT < 0) { few = kids.filter(pick); n = kids.length; root._slimT = 90 + (root.id % 40); } return few; }; root._short = list;
-  Object.defineProperty(root, 'children', { configurable: true, get() { return (still ? DRAW.on : DRAW.proj) ? list() : kids; }, set(v) { kids = v; n = -1; } });
+  Object.defineProperty(root, 'children', { configurable: true, get() { return DRAW.flat ? NONE : (still ? DRAW.on : DRAW.proj) ? list() : kids; }, set(v) { kids = v; n = -1; } });
 }
 export const hasOwnDraw = (c) => { let y = false; c.traverse((o) => { if ((o.isMesh || o.isSprite || o.isPoints || o.isLine || o.isLight === false) && !(o.userData.part && !o._loose) && o.layers.mask !== 1 << PART_LAYER) y = true; }); return y; };
 

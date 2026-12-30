@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { updateLamps } from './lite.js';
 import { DRAW } from '../world/batch.js';
 import { eye, mergeNew } from './rig.js';
+import { Flat } from './flat.js';
 
 export const ANIMAL_LAYER = 2;
 // tag a model so hunter vision highlights it
@@ -83,7 +84,7 @@ export class Post {
     const bg = scene.background, ov = scene.overrideMaterial, mask = cam.layers.mask, su = r.shadowMap.needsUpdate, au = r.shadowMap.autoUpdate;
     const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
     scene.background = null; scene.overrideMaterial = this.maskMat; cam.layers.set(ANIMAL_LAYER); r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false;
-    scene.matrixWorldAutoUpdate = false; r.setRenderTarget(this.maskRT); r.setClearColor(0x000000, 1); r.clear(); r.render(scene, cam); r.setRenderTarget(null); scene.matrixWorldAutoUpdate = true;
+    r.setRenderTarget(this.maskRT); r.setClearColor(0x000000, 1); r.clear(); r.render(scene, cam); r.setRenderTarget(null);
     scene.background = bg; scene.overrideMaterial = ov; cam.layers.mask = mask; r.shadowMap.autoUpdate = au; r.shadowMap.needsUpdate = su; r.setClearColor(cc, ca);
   }
   frame(dt) {
@@ -91,7 +92,10 @@ export class Post {
     // hunter vision fades in while crouched or prone on foot
     const p = g.player; const want = g.playing && !g.modal && p && !p.vehicle && (p.stance === 'crouch' || p.stance === 'prone') && g.settings.hunterVision !== false ? 1 : 0;
     this.sense += (want - this.sense) * Math.min(1, dt * 5); if (this.sense < 0.002) this.sense = 0;
-    U.uSense.value = this.sense; g.camera.updateMatrixWorld(); updateLamps(g.camera); eye.setFromMatrixPosition(g.camera.matrixWorld); mergeNew(); DRAW.on = true; r.render(g.scene, g.camera); if (this.sense > 0) this.vision(); DRAW.on = DRAW.proj = false;
+    U.uSense.value = this.sense; mergeNew(); const F = (this.flat ||= new Flat(g.scene, g.camera)); eye.setFromMatrixPosition(g.camera.matrixWorld);
+    try { if (g.noFlat) { g.camera.updateMatrixWorld(); updateLamps(g.camera); DRAW.on = true; r.render(g.scene, g.camera); return; } // the long way round, for comparing
+      F.prepare(dt); updateLamps(g.camera); DRAW.flat = true; g.scene.matrixWorldAutoUpdate = false; r.render(g.scene, g.camera); if (this.sense > 0) this.vision(); }
+    finally { DRAW.on = DRAW.proj = DRAW.flat = false; g.scene.matrixWorldAutoUpdate = true; }
   }
   vision() {
     const r = this.game.renderer, px = r.getDrawingBufferSize(new THREE.Vector2());

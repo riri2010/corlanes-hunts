@@ -6,7 +6,7 @@ OUT = os.path.join(ROOT, '.bench')
 PORT = 2828
 PREFS = {'marionette.port': PORT, 'browser.shell.checkDefaultBrowser': False, 'browser.startup.homepage_override.mstone': 'ignore', 'browser.aboutwelcome.enabled': False,
          'datareporting.policy.dataSubmissionEnabled': False, 'toolkit.telemetry.reportingpolicy.firstRun': False, 'browser.sessionstore.resume_from_crash': False,
-         'dom.max_script_run_time': 0, 'webgl.enable-privileged-extensions': True, 'dom.disable_beforeunload': True}
+         'dom.max_script_run_time': 0, 'webgl.enable-privileged-extensions': True, 'dom.disable_beforeunload': True, 'privacy.reduceTimerPrecision': False}
 
 
 def launch(novsync=False):

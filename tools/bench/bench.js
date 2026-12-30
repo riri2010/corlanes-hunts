@@ -16,7 +16,7 @@ g.weather.setType(A[2], true);
 const place = async (x, z, yaw) => { g.time.total = g.time.fromDate(9, 8, Math.floor(A[3]), 0); g.player.health = 100; g.player.teleport(x, z, yaw); g.player.yaw = yaw; g.player.pitch = 0; g.playing = true; g.modal = false; };
 const out = [];
 for (const [name, x, z, yaw] of A[0]) {
-  await place(x, z, yaw); await wait(1000); B.clear(); B.on = true; const t0 = performance.now(); let t; while ((t = performance.now() - t0) < A[1]) { g.player.yaw = yaw + t / A[1] * 6.283; await wait(16); } B.on = false;
+  await place(x, z, yaw); await wait(700); B.clear(); B.on = true; const t0 = performance.now(); let t; while ((t = performance.now() - t0) < A[1]) { g.player.yaw = yaw + t / A[1] * 6.283; await wait(16); } B.on = false;
   const late = B.ft.filter((v) => v > 20).length / B.ft.length * 100, worst = Math.max(...B.ft);
   out.push(`${name.padEnd(10)} cpu ${st(B.cpu)}  gpu ${st(B.gpu)}  frame ${st(B.ft)}  fps ${(1000 / mean(B.ft)).toFixed(0)}  late ${late.toFixed(0)}% worst ${worst.toFixed(0)}  calls ${mean(B.calls).toFixed(0)}  ktris ${(mean(B.tris) / 1000).toFixed(0)}`);
 }
