@@ -213,8 +213,8 @@ function makeTownsfolk(g) {
   const H = g.terrain.townH + 0.2; const V = (x, z) => new THREE.Vector3(x, H, z);
   const C = g.corlanes;
   return [
-    new Townsperson(g, 'Earl', { skin: 0xd8a888, shirt: 0x5a4a3a, pants: 0x3a3a3a, hair: 0xd8d8d0, beard: 0xd0d0c8, cap: 0x8a1a1a, wide: 1.05 }, [C.w(-8, 16.2)], { sit: true, yaw: Math.PI }),
-    new Townsperson(g, 'Marcy', { skin: 0xf0c8a8, shirt: 0x8a3a5a, pants: 0x34445e, hair: 0x6a3a1a }, [V(60, 230), V(110, 238), V(180, 236), V(230, 250), V(120, 262)]),
+    new Townsperson(g, 'Earl', { old: 1, skin: 0xd8a888, shirt: 0x5a4a3a, pants: 0x3a3a3a, hair: 0xd8d8d0, beard: 0xd0d0c8, cap: 0x8a1a1a, wide: 1.05 }, [C.w(-8, 16.2)], { sit: true, yaw: Math.PI }),
+    new Townsperson(g, 'Marcy', { fem: 1, style: 'long', skin: 0xf0c8a8, shirt: 0x8a3a5a, pants: 0x34445e, hair: 0x6a3a1a }, [V(60, 230), V(110, 238), V(180, 236), V(230, 250), V(120, 262)]),
     // Wes Lindqvist runs the counter at Fireweed Building Supply; John Dutton sells cattle and farm supplies by the livestock board
     new Shopkeeper(g, 'Wes', { skin: 0xc89870, shirt: 0xd8a02a, vest: 0xff6a00, pants: 0x4a4a3a, cap: 0xd8d8d0, beard: 0x3a2a1a, tag: 'WES', wide: 1.05 }, g.supplyCounter, 0, {
       action: () => g.property.openBoard('supply'), idle: ['type', 'wipe', null], hello: ['Come on in! Looking to put something up on your land?', 'Morning. Barns, sheds, coops, you name it. I\'ve got the catalogue right here.', 'Wes Lindqvist. We build it, you just pick it.'],
@@ -223,7 +223,7 @@ function makeTownsfolk(g) {
       action: () => g.farm.openDutton(), idle: ['reach', null, 'wipe'], greetRange: 7,
       hello: ['Morning. If you want good cattle, you came to the right man.', 'Cows, hay, feed. Take a look.', 'Land and livestock. That\'s all I know and all I need to.'],
       lines: ['Take care of your herd and they\'ll take care of you.', 'Feed them every day. A fat cow sells for a lot more.', 'Good grass, clean water, honest work. That\'s a ranch.'] }),
-    new Townsperson(g, 'Tyler', { skin: 0xe8c0a0, shirt: 0x2a5a8a, pants: 0x2a2a2a, cap: 0x2a5a8a }, [V(322, 222), V(338, 222)], { pump: true }),
+    new Townsperson(g, 'Tyler', { hair: 0x5a3a22, skin: 0xe8c0a0, shirt: 0x2a5a8a, pants: 0x2a2a2a, cap: 0x2a5a8a }, [V(322, 222), V(338, 222)], { pump: true }),
   ];
 }
 

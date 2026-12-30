@@ -53,7 +53,8 @@ export class Builder {
     const [x, z] = this.world(lx, lz);
     return this.phys.addBox({ x, z, hx: w / 2, hz: d / 2, rot: this.o.rot + ry, y0: this.o.y + ly - h / 2, y1: this.o.y + ly + h / 2 });
   }
-  box(w, h, d, mat, lx, ly, lz, { ry = 0, collide = true, cast = true, receive = true, tile = 2, parent = null } = {}) {
+  box(w, h, d, mat, lx, ly, lz, { ry = 0, collide = true, cast = true, receive = true, tile = 2, parent = null, walk = false } = {}) {
+    if (walk) { const [x, z] = this.world(lx, lz); this.phys.addFloor({ x, z, hx: w / 2, hz: d / 2, rot: this.o.rot + ry, top: this.o.y + ly + h / 2 }); } // pavement you stand on, instead of sinking to the ground below it
     const m = this.mesh(boxGeo(w, h, d, tile), mat, lx, ly, lz, { ry, cast, receive, parent });
     if (collide) m.userData.collider = this.collider(lx, ly, lz, w, h, d, ry);
     return m;

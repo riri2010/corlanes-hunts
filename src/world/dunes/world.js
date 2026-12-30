@@ -111,8 +111,8 @@ export function setupDunesWorld(R) {
       spin.push((dt) => { wheel.rotation.z += dt * 0.07; for (const gd of gond) gd.rotation.z = -wheel.rotation.z; }); }
     // townsfolk
     const walk = (name, look, pts) => g.townsfolk.push(new Townsperson(g, name, look, pts.map(([x, z]) => new THREE.Vector3(x, Y + 0.1, z)), {}));
-    walk('Pip', { skin: 0xd8a888, shirt: 0xe8587a, pants: 0xe0d8c0, hair: 0x5a3a1a }, [F.P(-40, 2), F.P(0, 8), F.P(38, 2), F.P(0, -12)]);
-    walk('Greta', { skin: 0xe8c0a0, shirt: 0x3a9ad8, pants: 0x3a3a3a, hair: 0xd8c8a0 }, [F.P(30, -64), F.P(-30, -64), F.P(-5, -76)]);
+    walk('Pip', { fem: 1, skin: 0xd8a888, shirt: 0xe8587a, pants: 0xe0d8c0, hair: 0x5a3a1a }, [F.P(-40, 2), F.P(0, 8), F.P(38, 2), F.P(0, -12)]);
+    walk('Greta', { fem: 1, style: 'long', skin: 0xe8c0a0, shirt: 0x3a9ad8, pants: 0x3a3a3a, hair: 0xd8c8a0 }, [F.P(30, -64), F.P(-30, -64), F.P(-5, -76)]);
     walk('Otto', { skin: 0xc89070, shirt: 0xc8a030, pants: 0x4a4a3a, hair: 0x2a2018, cap: 0x4a6a4a }, [F.P(-20, 8), F.P(12, 12), F.P(42, 6)]);
   }
 
@@ -163,6 +163,6 @@ export function setupDunesWorld(R) {
         R.colliders.push(g.physics.addCircle(x, z, 2.2, y, y + 64)); const ph = rnd() * 6, sp = 0.9 + rnd() * 0.5; spin.push((dt, ) => { rotor.rotation.x += dt * sp; beacon.visible = ((performance.now() / 1000 + ph) % 1.8) < 0.9; }); built++; } }
     const walk = (name, look, pts) => g.townsfolk.push(new Townsperson(g, name, look, pts.map(([x, z]) => new THREE.Vector3(x, Y + 0.1, z)), {}));
     walk('Lars W.', { skin: 0xd8a888, shirt: 0x2a6a9a, pants: 0x3a3a2a, hair: 0x5a3a1a, cap: 0x2a6a9a }, [F.P(-30, 3), F.P(0, 12), F.P(34, 3)]);
-    walk('Mina', { skin: 0xe8c0a0, shirt: 0xe8e8e8, pants: 0x3a4a5a, hair: 0x2a2018 }, [F.P(20, -10), F.P(-12, -6), F.P(-40, -12)]);
+    walk('Mina', { fem: 1, style: 'bun', skin: 0xe8c0a0, shirt: 0xe8e8e8, pants: 0x3a4a5a, hair: 0x2a2018 }, [F.P(20, -10), F.P(-12, -6), F.P(-40, -12)]);
   }
 }

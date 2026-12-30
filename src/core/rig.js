@@ -5,13 +5,13 @@ import * as THREE from 'three';
 
 export const PART_LAYER = 7; // the original parts live on this layer: no camera sees it, but bullets and the interact ray do
 const cache = new Map(), _inv = new THREE.Matrix4(), _m = new THREE.Matrix4(), _box = new THREE.Box3(), _b = new THREE.Box3(), _s = new THREE.Vector3();
-const solid = new THREE.MeshStandardMaterial({ vertexColors: true }); // colour and shine per vertex: all plain-coloured parts share this one material
+export const solid = new THREE.MeshStandardMaterial({ vertexColors: true }); // colour and shine per vertex: all plain-coloured parts share this one material
 solid.onBeforeCompile = (sh) => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aShine; varying vec2 vShine;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShine = aShine;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vShine;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vShine.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vShine.y;');
 };
 
-class PartSkeleton extends THREE.Skeleton {
+export class PartSkeleton extends THREE.Skeleton {
   constructor(parts, inverses, root) { super(parts, inverses); this.root = root; this.t = new Float32Array(parts.length * 16); }
   update() { // part positions relative to the model, sent to the GPU only when something moved
     const { bones, boneInverses, boneMatrices, t, root } = this; _inv.copy(root.matrixWorld).invert(); let moved = false;

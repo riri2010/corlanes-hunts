@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, wrapAngle, fmtMoney, esc, rand, pick } from '../core/utils.js';
 import { Container } from '../systems/inventory.js';
 import { buildQuadruped, animateRig } from './quadruped.js';
-import { buildHuman, animateHuman } from './npc.js';
+import { buildHuman, animateHuman } from './human.js';
+import { lookFor } from './playerBody.js';
 import { ITEMS } from '../data/items.js';
 import { mergeChildren } from '../world/batch.js';
 import { mergeRig } from '../core/rig.js';
@@ -1313,6 +1314,7 @@ export class Vehicles {
   }
   enter(v) {
     if (this.game.player.held) return; // up in the UFO
+    if (this.game.playerBody?.root) this.game.playerBody.root.visible = false; // you're in the driver's seat now, not standing beside it
     const g = this.game, p = g.player; if (p.vehicle) return; v.called = false;
     if (v.isHorse && !v.saddled) { if (g.inventory.has('saddle')) { g.inventory.remove('saddle'); v.saddled = true; v.model.userData.saddle.visible = true; g.ui.note('You saddle up.', 'good'); } else { g.ui.note('You need a saddle to ride. Dale sells tack.', 'bad'); return; } }
     if (v.isHorse && v.happy < 20 && Math.random() < 0.5) { g.ui.note('The horse sidesteps away from you. Brush and feed it first.', 'bad'); g.audio?.animal('snort', v.pos); return; }
@@ -1416,7 +1418,7 @@ export class Vehicles {
     const g = this.game, cam = g.camera, inp = g.input; const s = 0.0022 * (g.settings.sensitivity || 1);
     this.look.yaw = clamp(this.look.yaw - inp.mouse.dx * s, -2.2, 2.2); this.look.pitch = clamp(this.look.pitch - inp.mouse.dy * s, -1.0, 0.8);
     if (!inp.mouse.dx && Math.abs(v.speed) > 6) this.look.yaw = damp(this.look.yaw, 0, 0.6, dt);
-    const rig = this.riderModel; const open = !v.def.cab;
+    let rig = this.riderModel; const open = !v.def.cab;
     const mode = g.camMode || 0; g.camView = mode;
     if (mode) {
       const back = mode === 2 ? v.def.L * 0.9 + 3.5 : v.def.L * 1.3 + 3.2; const yaw = v.yaw + this.look.yaw + (mode === 2 ? 0 : Math.PI);
@@ -1424,7 +1426,8 @@ export class Vehicles {
       const pos = tgt.clone().add(new THREE.Vector3(Math.sin(yaw) * bk, 1.4 + bk * 0.25 - this.look.pitch * 3, Math.cos(yaw) * bk));
       const gh = g.terrain.heightAt(pos.x, pos.z) + 0.6; if (pos.y < gh) pos.y = gh;
       cam.position.lerp(pos, 1 - Math.exp(-dt * 10)); cam.lookAt(tgt);
-      rig.visible = open && !v.robot; if (open && !v.robot) { rig.position.copy(v.seat).applyEuler(v.model.rotation).add(v.pos); rig.position.y -= v.isHorse ? 1.45 : 1.25; rig.rotation.set(v.model.rotation.x, v.yaw, -v.roll * 0.5, 'YXZ'); const st = rig.userData.st ||= {}; st.sit = true; st.speed = 0; st.anim = 'pump'; animateHuman(rig, st, dt); }
+      const sig = g.playerBody?.outfitSig(); if (open && sig && sig !== this.riderSig) { this.riderSig = sig; g.scene.remove(rig); rig = this.riderModel = buildHuman(lookFor(g.inventory.slots)); g.scene.add(rig); } // the rider wears your clothes
+      rig.visible = open && !v.robot; if (open && !v.robot) { rig.position.copy(v.seat).applyEuler(v.model.rotation).add(v.pos); rig.position.y -= v.isHorse ? 1.45 : 1.25; rig.rotation.set(v.model.rotation.x, v.yaw, -v.roll * 0.5, 'YXZ'); const st = rig.userData.st ||= {}; st.sit = true; st.speed = 0; st.anim = 'drive'; animateHuman(rig, st, dt); }
     } else {
       rig.visible = false;
       const seat = v.seat.clone().applyEuler(new THREE.Euler(v.pitch, v.yaw, -v.roll, 'YXZ')).add(v.pos);

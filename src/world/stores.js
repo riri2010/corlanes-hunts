@@ -13,8 +13,8 @@ function lot(game, parent) {
   const b = new Builder(game, parent); const Y = game.terrain.townH + 0.2;
   // one continuous parking apron so neighbouring lots never z-fight
   b.begin(0, Y, 0, 0, 'town lot');
-  b.box(156, 0.1, 24.5, Mats.asphalt(), 46, -0.2, 293.4, { collide: false, cast: false }); b.noGrass(-32, 281, 124, 305.6);
-  b.box(36.6, 0.1, 33, Mats.asphalt(), 142.3, -0.2, 297, { collide: false, cast: false }); b.noGrass(125, 280.5, 160, 313.5);
+  b.box(156, 0.1, 24.5, Mats.asphalt(), 46, -0.2, 293.4, { collide: false, cast: false, walk: true }); b.noGrass(-32, 281, 124, 305.6);
+  b.box(36.6, 0.1, 33, Mats.asphalt(), 142.3, -0.2, 297, { collide: false, cast: false, walk: true }); b.noGrass(125, 280.5, 160, 313.5);
   // curb stripe + painted bays
   const line = Mats.plain(0xe8e4d0, 0.9);
   for (let x = -30; x <= 124; x += 3.2) b.box(0.12, 0.02, 4.2, line, x, -0.14, 302.6, { collide: false, cast: false });

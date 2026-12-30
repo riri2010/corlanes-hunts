@@ -57,7 +57,7 @@ export function buildDealership(game, parent) {
   b.plane(1.8, 2.5, new THREE.MeshStandardMaterial({ map: Tex.poster('BUILT FOR THE BACKCOUNTRY', 'Side-by-sides\nin stock now\nAsk Dale'), roughness: 0.7 }), -6, 3.2, -11.84);
   b.plane(1.8, 2.5, new THREE.MeshStandardMaterial({ map: Tex.poster('WINTER IS COMING', 'Snowmobiles\nPowder 850\nPre-season deals', { bg: '#22313f' }), roughness: 0.7 }), 3, 3.2, -11.84);
   // outdoor lot
-  b.box(80, 0.1, 34, Mats.asphalt(), -12, -0.2, 29, { collide: false, cast: false }); b.noGrass(-52.5, 11.5, 28.5, 46.5);
+  b.box(80, 0.1, 34, Mats.asphalt(), -12, -0.2, 29, { collide: false, cast: false, walk: true }); b.noGrass(-52.5, 11.5, 28.5, 46.5);
   for (const [lx, lz] of [[-30, 20], [-30, 40], [12, 40], [-8, 44]]) { b.cyl(0.12, 0.15, 8, Mats.plain(0x555555, 0.5, 0.5), lx, 4, lz, { collide: true }); b.box(1.2, 0.2, 0.5, Mats.emissive(0xfff4dd, 1.0), lx, 8, lz, { collide: false }); }
   // pennant flags
   const pts = []; for (let i = 0; i <= 20; i++) pts.push(b.worldV(-44 + i * 3, 4.5 - Math.sin(i / 20 * Math.PI) * 0.8 - 0.4 * (i % 2), 46));
@@ -188,7 +188,7 @@ export function buildMotel(game, parent) {
   for (let i = 0; i < 6; i++) b.box(1.0, 2.2, 0.08, Mats.paint([0x8a2a22, 0x2a4a6a][i % 2]), -16 + 3 + i * 4.5, 1.1, 4.56, { collide: false });
   b.roofGable(-16, -4.5, 16, 4.5, 3.2, 2.0, Mats.shingles(0x3b3633), { alongX: true, gableMat: ext });
   b.box(32, 0.12, 2.4, Mats.plain(0x5a4a3a), 0, 2.9, 5.8, { collide: false });
-  b.box(40, 0.1, 18, Mats.asphalt(), 0, -0.2, 13, { collide: false, cast: false }); b.noGrass(-20.5, 3.5, 20.5, 22.5);
+  b.box(40, 0.1, 18, Mats.asphalt(), 0, -0.2, 13, { collide: false, cast: false, walk: true }); b.noGrass(-20.5, 3.5, 20.5, 22.5);
   const office = b.box(0.08, 2.2, 1.0, Mats.paint(0xc8a84a), 16.05, 1.1, 2, { collide: false });
   game.interact?.add(office, { prompt: () => 'Spruce Motel office: rent a room ($89/night) [E]', action: () => game.survival?.rentMotel(), range: 2.6 });
   b.box(0.4, 6, 0.4, Mats.plain(0x444444), 18, 3, 12, {});

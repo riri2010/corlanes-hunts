@@ -74,7 +74,7 @@ export function buildCorlanes(game, parent) {
   // steps
   b.box(4, 0.14, 0.6, Mats.wood(0x6e5236), 0, -0.07, 17.7, { collide: false });
   // parking lot
-  b.box(56, 0.1, 36, Mats.asphalt(), 0, -0.2, 36, { collide: false, cast: false }); b.noGrass(-28.5, 17.5, 28.5, 54.5);
+  b.box(56, 0.1, 36, Mats.asphalt(), 0, -0.2, 36, { collide: false, cast: false, walk: true }); b.noGrass(-28.5, 17.5, 28.5, 54.5);
   for (let i = -5; i <= 5; i++) { if (i === 0) continue; b.box(0.12, 0.02, 5, Mats.plain(0xe8e8e0), i * 3.6, -0.24, 23, { collide: false, cast: false }); }
   b.box(0.12, 0.02, 5, Mats.plain(0x3a6ad8), -1.8, -0.24, 23, { collide: false, cast: false });
   // sliding doors

@@ -4,99 +4,18 @@ import { Tex } from '../core/textures.js';
 import { markAnimal } from '../core/post.js';
 import { buildQuadruped, animateRig } from './quadruped.js';
 import { findPath, nearestNode } from '../world/corlanes.js';
-import { mergeRig } from '../core/rig.js';
+import { buildHuman, animateHuman } from './human.js';
 import { clamp, lerp, rand, pick, angleTo, wrapAngle, damp } from '../core/utils.js';
 
 const mats = new Map();
 const M = (k, f) => { if (!mats.has(k)) mats.set(k, f()); return mats.get(k); };
 const col = (c, r = 0.8) => M('c' + c + r, () => new THREE.MeshStandardMaterial({ color: c, roughness: r }));
 
-// ---------------------------------------------------------------- humanoid
-export function buildHuman(o) {
-  const root = new THREE.Group(); const s = o.scale || 1; const wide = o.wide || 1;
-  const skin = col(o.skin || 0xe0b090, 0.7);
-  const shirt = o.shirtTex === 'plaid' ? M('plaid' + o.shirt, () => new THREE.MeshStandardMaterial({ map: Tex.plaid(o.shirt, o.shirt2 || 0x1d1d1d), roughness: 0.9 })) : o.shirtTex === 'camo' ? M('camo' + o.shirt, () => new THREE.MeshStandardMaterial({ map: Tex.camo(o.shirt), roughness: 0.9 })) : col(o.shirt || 0x3a5a7a, 0.85);
-  const pants = o.pantsTex === 'camo' ? M('camop' + o.pants, () => new THREE.MeshStandardMaterial({ map: Tex.camo(o.pants), roughness: 0.9 })) : col(o.pants || 0x2f3f5a, 0.9), boots = col(o.boots || 0x3a2a1a, 0.7);
-  const dark = (c, k = 0.62) => new THREE.Color(c).multiplyScalar(k).getHex(); const shirtDark = col(dark(o.shirt || 0x3a5a7a), 0.85), pantsDark = col(dark(o.pants || 0x2f3f5a, 0.75), 0.9), sole = col(0x141210, 0.95), bootTop = col(dark(o.boots ?? 0x3a2a1a, 0.8), 0.75);
-  const add = (geo, m, parent, x, y, z) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; parent.add(me); return me; };
-  const hips = new THREE.Group(); hips.position.y = 0.95 * s; root.add(hips);
-  const legs = [];
-  for (const sd of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(sd * 0.1 * wide * s, 0, 0); hips.add(hip);
-    add(new THREE.CapsuleGeometry(0.075 * s * wide, 0.36 * s, 4, 8), pants, hip, 0, -0.24 * s, 0);
-    const knee = new THREE.Group(); knee.position.y = -0.46 * s; hip.add(knee);
-    add(new THREE.CapsuleGeometry(0.065 * s, 0.36 * s, 4, 8), pants, knee, 0, -0.22 * s, 0);
-    add(new THREE.BoxGeometry(0.12 * s, 0.1 * s, 0.27 * s), boots, knee, 0, -0.44 * s, 0.05 * s);
-    add(new THREE.CylinderGeometry(0.068 * s, 0.074 * s, 0.13 * s, 10), boots, knee, 0, -0.39 * s, 0); // boot shaft
-    add(new THREE.TorusGeometry(0.069 * s, 0.011 * s, 5, 12), bootTop, knee, 0, -0.325 * s, 0).rotation.x = Math.PI / 2; // boot collar
-    add(new THREE.BoxGeometry(0.125 * s, 0.022 * s, 0.285 * s), sole, knee, 0, -0.495 * s, 0.05 * s); // sole
-    add(new THREE.CylinderGeometry(0.071 * s, 0.069 * s, 0.05 * s, 10), pantsDark, knee, 0, -0.29 * s, 0); // trouser cuff
-    legs.push({ hip, knee, sd });
-  }
-  const torso = new THREE.Group(); hips.add(torso);
-  add(new THREE.CapsuleGeometry(0.17 * s * wide, 0.36 * s, 4, 10), shirt, torso, 0, 0.3 * s, 0).scale.z = 0.72 * (o.belly || 1);
-  if (o.vest) { const v = add(new THREE.CapsuleGeometry(0.178 * s * wide, 0.3 * s, 4, 10), col(o.vest, 0.85), torso, 0, 0.32 * s, 0); v.scale.set(1, 1, 0.74 * (o.belly || 1)); }
-  if (o.tag) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.09 * s, 0.035 * s), M('tag' + o.tag, () => new THREE.MeshStandardMaterial({ map: Tex.sign(o.tag, { w: 256, h: 96, bg: '#f4ead0', fg: '#1e3a2a', border: '#1e3a2a' }) }))); t.position.set(0.08 * s, 0.46 * s, 0.13 * s * (o.belly || 1)); torso.add(t); }
-  { // belt, buckle, zip placket, chest pockets
-    const zf = 0.17 * s * 0.72 * (o.belly || 1), xw = 0.17 * s * wide;
-    const belt = add(new THREE.CylinderGeometry(xw * 1.02, xw * 1.02, 0.045 * s, 14), col(0x2a1c12, 0.6), torso, 0, 0.1 * s, 0); belt.scale.z = 0.72 * (o.belly || 1);
-    add(new THREE.BoxGeometry(0.045 * s, 0.035 * s, 0.01 * s), col(0xc9a24a, 0.3), torso, 0, 0.1 * s, zf * 1.03 + 0.004 * s);
-    if (!o.vest) { add(new THREE.BoxGeometry(0.012 * s, 0.34 * s, 0.006 * s), shirtDark, torso, 0, 0.3 * s, zf + 0.003 * s); for (const px of [-0.075, 0.075]) { add(new THREE.BoxGeometry(0.07 * s, 0.065 * s, 0.01 * s), shirtDark, torso, px * s * wide, 0.4 * s, zf * 0.97 + 0.004 * s); add(new THREE.BoxGeometry(0.074 * s, 0.014 * s, 0.012 * s), shirt, torso, px * s * wide, 0.428 * s, zf * 0.97 + 0.005 * s); } }
-    else add(new THREE.BoxGeometry(0.012 * s, 0.3 * s, 0.006 * s), col(dark(o.vest, 0.6), 0.8), torso, 0, 0.32 * s, zf * 1.03 + 0.003 * s); // vest zip
-  }
-  const neck = new THREE.Group(); neck.position.y = 0.62 * s; torso.add(neck);
-  add(new THREE.CylinderGeometry(0.055 * s, 0.065 * s, 0.1 * s, 8), skin, neck, 0, 0.03 * s, 0);
-  add(new THREE.TorusGeometry(0.078 * s * Math.min(wide, 1.08), 0.02 * s, 6, 14), shirtDark, neck, 0, -0.02 * s, 0).rotation.x = Math.PI / 2; // collar
-  const head = new THREE.Group(); head.position.y = 0.17 * s; neck.add(head);
-  add(new THREE.SphereGeometry(0.115 * s, 14, 12), skin, head, 0, 0, 0).scale.set(0.92, 1.08, 1);
-  add(new THREE.SphereGeometry(0.025 * s, 6, 5), skin, head, 0, -0.01 * s, 0.11 * s);
-  for (const sd of [-1, 1]) { add(new THREE.SphereGeometry(0.014 * s, 6, 5), col(0x1a1410, 0.2), head, sd * 0.042 * s, 0.025 * s, 0.1 * s); add(new THREE.SphereGeometry(0.03 * s, 6, 5), skin, head, sd * 0.11 * s, 0, 0); }
-  if (o.beard) { const b = add(new THREE.SphereGeometry(0.105 * s, 12, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), col(o.beard, 0.95), head, 0, -0.02 * s, 0.02 * s); b.scale.set(0.98, 1.1, 1.05); }
-  if (o.hair) add(new THREE.SphereGeometry(0.12 * s, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), col(o.hair, 0.95), head, 0, 0.012 * s, -0.008 * s);
-  if (o.cap) { add(new THREE.SphereGeometry(0.122 * s, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), col(o.cap, 0.8), head, 0, 0.03 * s, 0); add(new THREE.BoxGeometry(0.17 * s, 0.012 * s, 0.11 * s), col(o.cap, 0.8), head, 0, 0.035 * s, 0.13 * s); if (o.capLogo) add(new THREE.BoxGeometry(0.06 * s, 0.035 * s, 0.005 * s), col(o.capLogo, 0.6), head, 0, 0.08 * s, 0.115 * s); }
-  if (o.stache) { const m = add(new THREE.CapsuleGeometry(0.014 * s, 0.07 * s, 3, 6), col(o.stache, 0.95), head, 0, -0.045 * s, 0.108 * s); m.rotation.z = Math.PI / 2; m.scale.set(1, 1, 0.8); }
-  if (o.hat) { // western hat: wide curled brim, pinched crown, hat band
-    const hm = col(o.hat, 0.7), brim = add(new THREE.CylinderGeometry(0.215 * s, 0.215 * s, 0.014 * s, 22), hm, head, 0, 0.075 * s, 0.01 * s); brim.scale.set(1, 1, 1.12);
-    add(new THREE.CylinderGeometry(0.085 * s, 0.115 * s, 0.13 * s, 14), hm, head, 0, 0.14 * s, 0);
-    add(new THREE.CylinderGeometry(0.117 * s, 0.117 * s, 0.025 * s, 14), col(o.hatBand || 0x3a2a1a, 0.6), head, 0, 0.095 * s, 0);
-  }
-  if (o.glasses) { for (const sd of [-1, 1]) { const gl = add(new THREE.TorusGeometry(0.024 * s, 0.004 * s, 4, 10), col(0x222222, 0.3), head, sd * 0.043 * s, 0.025 * s, 0.112 * s); } }
-  const arms = [];
-  for (const sd of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(sd * 0.22 * s * wide, 0.53 * s, 0); torso.add(sh);
-    add(new THREE.CapsuleGeometry(0.055 * s, 0.24 * s, 4, 8), shirt, sh, 0, -0.16 * s, 0);
-    const el = new THREE.Group(); el.position.y = -0.31 * s; sh.add(el);
-    add(new THREE.CapsuleGeometry(0.048 * s, 0.22 * s, 4, 8), shirt, el, 0, -0.14 * s, 0);
-    add(new THREE.CylinderGeometry(0.052 * s, 0.05 * s, 0.045 * s, 10), shirtDark, el, 0, -0.255 * s, 0); // cuff
-    add(new THREE.SphereGeometry(0.05 * s, 8, 6), skin, el, 0, -0.3 * s, 0.01 * s);
-    sh.rotation.z = sd * 0.08; arms.push({ sh, el, sd });
-  }
-  root.userData.h = { hips, torso, head, neck, legs, arms, s };
-  return root;
-}
-export function animateHuman(root, st, dt) {
-  const h = root.userData.h; st.t = (st.t || 0) + dt; const sp = st.speed || 0;
-  st.phase = (st.phase || 0) + sp * dt * 1.6;
-  const a = clamp(sp / 1.4, 0, 1) * 0.55, ph = st.phase * Math.PI;
-  for (const l of h.legs) { const sw = Math.sin(ph + (l.sd > 0 ? Math.PI : 0)) * a; l.hip.rotation.x = st.sit ? -1.5 : sw; l.knee.rotation.x = st.sit ? 1.5 : Math.max(0, -Math.sin(ph + (l.sd > 0 ? Math.PI : 0))) * a * 1.4; }
-  h.hips.position.y = (st.sit ? 0.52 : 0.95) * h.s + Math.abs(Math.sin(ph)) * a * 0.04;
-  const breathe = Math.sin(st.t * 1.6) * 0.012; h.torso.scale.set(1, 1 + breathe, 1);
-  for (const ar of h.arms) {
-    let x = -Math.sin(ph + (ar.sd > 0 ? 0 : Math.PI)) * a * 0.8, el = -0.15 - a * 0.3, z = ar.sd * 0.08;
-    if (st.anim === 'talk') { x = -0.4 + Math.sin(st.t * 3 + ar.sd) * 0.25; el = -0.9 + Math.sin(st.t * 4.3 + ar.sd * 2) * 0.3; }
-    if (st.anim === 'wave' && ar.sd > 0) { x = -2.6; z = 0.3 + Math.sin(st.t * 10) * 0.35; el = -0.4; }
-    if (st.anim === 'wipe' && ar.sd > 0) { x = -0.9; el = -0.6; z = 0.2 + Math.sin(st.t * 3.5) * 0.25; }
-    if (st.anim === 'reach') { x = -1.3 - Math.sin(st.t * 1.5 + ar.sd) * 0.4; el = -0.5; }
-    if (st.anim === 'pump' && ar.sd > 0) { x = -0.9; el = -0.4; }
-    if (st.anim === 'type') { x = -0.7; el = -1.0 + Math.sin(st.t * 12 + ar.sd * 3) * 0.08; }
-    ar.sh.rotation.x = damp(ar.sh.rotation.x, x, 10, dt); ar.sh.rotation.z = damp(ar.sh.rotation.z, z, 10, dt); ar.el.rotation.x = damp(ar.el.rotation.x, el, 10, dt);
-  }
-  h.neck.rotation.y = damp(h.neck.rotation.y, st.look || 0, 6, dt); h.head.rotation.x = damp(h.head.rotation.x, st.lookDown || 0, 6, dt);
-}
+export { buildHuman, animateHuman };
 
 // ---------------------------------------------------------------- base NPC
 class NPC {
-  constructor(game, model, name) { mergeRig(model); this.game = game; this.model = model; this.name = name; this.pos = new THREE.Vector3(); this.yaw = 0; this.path = []; this.st = {}; this.speed = 1.3; this.visible = true; game.scene.add(model); }
+  constructor(game, model, name) { this.game = game; this.model = model; this.name = name; this.pos = new THREE.Vector3(); this.yaw = 0; this.path = []; this.st = {}; this.speed = 1.3; this.visible = true; game.scene.add(model); }
   place(p, yaw = this.yaw) { this.pos.copy(p); this.yaw = yaw; }
   goToNode(nodes, id) { const from = nearestNode(nodes, this.pos); this.path = findPath(nodes, from, id).map((k) => nodes[k].p.clone()); this.target = id; }
   goToPoint(p) { this.path = [p.clone()]; }

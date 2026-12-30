@@ -33,7 +33,7 @@ export class HayCrew {
     bx(t, 0.5, 0.08, 0.5, BLACK, 0, 1.78, 0.5); // steering wheel
     // Greg, seated
     this.greg = buildHuman({ skin: 0xe2b394, shirt: 0xa3241f, shirt2: 0x1d1d1d, shirtTex: 'plaid', vest: 0x1f3a2a, pants: 0x34445e, beard: 0x6a5a48, hair: 0x5a4a3a, cap: 0x2c4a33, capLogo: 0xe8dcb8, wide: 1.12, belly: 1.25, glasses: true });
-    this.greg.position.set(0, 0.8, -0.25); this.greg.rotation.y = 0; t.add(this.greg); this.gst = { sit: true, speed: 0 };
+    this.greg.position.set(0, 0.8, -0.25); this.greg.rotation.y = 0; t.add(this.greg); this.gst = { sit: true, speed: 0, anim: 'drive' };
     // Hank rides along, sitting on the tractor deck beside Greg
     this.hank = buildQuadruped(HANK_CFG.model); this.hank.position.set(0.32, 1.35, 0.55); t.add(this.hank); this.hst = { lie: 0, speed: 0, tailWag: true, wagSpeed: 14 };
     const hr = this.hank.userData.rig, collar = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.018, 6, 16), mat(HANK_CFG.collar, 0.5)); collar.position.set(0, 0.06, 0.06); collar.rotation.x = 1.0; hr.neck.add(collar);

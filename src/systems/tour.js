@@ -58,7 +58,7 @@ export class BigfootTour {
   constructor(game) {
     this.game = game; this.active = false; this.i = -1; this.timers = []; this.done = 0; this.floor = null;
     this.jeep = buildJeep(); game.scene.add(this.jeep);
-    this.driver = photoHead(buildHuman(RILEY_LOOK), 'riley_head', 542 / 665, 0.5); this.driver.visible = false; game.scene.add(this.driver); this.dst = { sit: true };
+    this.driver = photoHead(buildHuman(RILEY_LOOK), 'riley_head', 542 / 665, 0.5); this.driver.visible = false; game.scene.add(this.driver); this.dst = { sit: true, anim: 'drive' };
     this.spot = game.lights.jeep; this.spot.position.set(0, 2.5, 1.0); this.spot.target.position.set(0, 1.4, 45); // headlights that actually light the way
     // Riley's pictures: in the camp chair beside the parked Jeep, and behind the big camera while a tour is out
     this.chair = cutout('riley_chair', 443 / 787, 1.42); game.scene.add(this.chair);

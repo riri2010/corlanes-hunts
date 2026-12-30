@@ -29,11 +29,8 @@ export class Ranch {
 
   // ---------------------------------------------------------------- Wade
   buildWade() {
-    const g = this.game, F = g.farm; const m = buildHuman({ skin: 0xd8a07a, shirt: 0x8a2a22, shirtTex: 'plaid', shirt2: 0x2a1a14, pants: 0x2f3f5a, boots: 0x4a2e1a, hair: 0x6a5a48, beard: 0x7a6a58 });
-    const h = m.userData.h, felt = Mats.plain(0x6a4e32, 0.9);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.015, 18), felt); brim.position.set(0, 0.13, 0.01); h.head.add(brim);
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.115, 0.12, 14), felt); crown.position.set(0, 0.2, 0.01); h.head.add(crown);
-    m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.scene.add(m); this.wade = m; this.st = {};
+    const g = this.game, F = g.farm; const m = buildHuman({ skin: 0xd8a07a, shirt: 0x8a2a22, shirtTex: 'plaid', shirt2: 0x2a1a14, pants: 0x2f3f5a, boots: 0x4a2e1a, hair: 0x6a5a48, beard: 0x7a6a58, hat: 0x6a4e32 });
+    g.scene.add(m); this.wade = m; this.st = {};
     this.spots = [F.C.worldV(-10.2, 0.3, 7.5), F.C.worldV(-2, 0.3, -1.2), F.C.worldV(-10.5, 0.3, 11)]; this.wPos = this.spots[0].clone(); this.wTarget = 0; this.wT = 5;
     g.interact.add(m, { prompt: () => (this.hired ? 'Wade, your ranch hand · talk [E]' : 'Wade, a ranch hand looking for work · talk [E]'), action: () => this.talk(), range: 3, size: 1.8 });
   }

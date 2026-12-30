@@ -1,38 +1,37 @@
 // The hunter's own body, seen in 2nd- and 3rd-person views. Dressed from the worn clothing slots,
 // holds the equipped weapon, and poses for walking, crouching, prone, aiming and sitting.
 import * as THREE from 'three';
-import { buildHuman, animateHuman } from './npc.js';
+import { buildHuman, animateHuman, reachTo } from './human.js';
 import { makeItemModel } from '../data/itemModels.js';
 import { ITEMS } from '../data/items.js';
 import { damp, clamp } from '../core/utils.js';
 
+const _g = new THREE.Vector3(), _f = new THREE.Vector3(), _v = new THREE.Vector3(), _p1 = new THREE.Vector3(-0.75, -0.6, -0.35), _p2 = new THREE.Vector3(0.65, -0.8, 0.1);
+export const SLOTS = ['jacket', 'vest', 'pants', 'hat', 'boots', 'gloves'];
 export const CAM_MODES = ['1st person', '3rd person', '2nd person'];
+
+// what somebody looks like in these clothes (also used for the rider on a quad or horse, and for friends in multiplayer)
+export function lookFor(slots) {
+  const J = ITEMS[slots.jacket], V = ITEMS[slots.vest], P = ITEMS[slots.pants], H = ITEMS[slots.hat], B = ITEMS[slots.boots], L = ITEMS[slots.gloves];
+  const o = { skin: 0xd9a88a, shirt: J ? J.color : 0x5a6a4a, pants: P ? P.color : 0x4a4a3a, boots: B ? B.color ?? 0x3a2a1a : 0x3a2a1a, hair: 0x4a3222, eyes: 0x4a6a3a };
+  if (J?.tex === 'plaid') { o.shirtTex = 'plaid'; o.shirt2 = 0x1d1d1d; } else if (J?.tex === 'camo') o.shirtTex = 'camo';
+  if (P?.tex === 'camo') o.pantsTex = 'camo'; if (V) o.vest = V.color; if (L) o.gloves = L.color ?? 0x3a2a1a;
+  if (H?.model === 'cowboy') { o.hat = H.color; o.hatBand = H.band ?? 0x2a1c12; } else if (H?.model === 'cap') { o.cap = H.color; o.capLogo = 0xe8dcb8; } else if (H) { o.toque = H.color; if (slots.hat === 'hat_trapper') o.flaps = 1; }
+  return o;
+}
 
 export class PlayerBody {
   constructor(game) { this.game = game; this.root = null; this.sig = ''; this.st = {}; this.gunId = null; this.gun = null; }
 
   outfitSig() {
     const s = this.game.inventory?.slots || {};
-    return ['jacket', 'vest', 'pants', 'hat', 'boots'].map((k) => s[k] || '-').join('|');
+    return SLOTS.map((k) => s[k] || '-').join('|');
   }
 
   rebuild() {
-    const g = this.game, slots = g.inventory?.slots || {};
+    const g = this.game, o = lookFor(g.inventory?.slots || {}), J = ITEMS[g.inventory?.slots?.jacket];
     if (this.root) { g.scene.remove(this.root); this.root = null; }
-    const J = ITEMS[slots.jacket], V = ITEMS[slots.vest], P = ITEMS[slots.pants], H = ITEMS[slots.hat], B = ITEMS[slots.boots];
-    const o = { skin: 0xd9a88a, shirt: J ? J.color : 0x5a6a4a, pants: P ? P.color : 0x4a4a3a, boots: B ? B.color ?? 0x3a2a1a : 0x3a2a1a, hair: 0x4a3222 };
-    if (J?.tex === 'plaid') { o.shirtTex = 'plaid'; o.shirt2 = 0x1d1d1d; } else if (J?.tex === 'camo') o.shirtTex = 'camo';
-    if (P?.tex === 'camo') o.pantsTex = 'camo';
-    if (V) o.vest = V.color;
     const root = buildHuman(o); root.name = 'playerBody';
-    const h = root.userData.h;
-    if (H) { // the actual hat model, sized to the head
-      const hat = makeItemModel(slots.hat); const isCowboy = H.model === 'cowboy';
-      hat.scale.setScalar(isCowboy ? 1.5 : 1.25); hat.position.set(0, isCowboy ? 0.045 : 0.03, 0); h.head.add(hat);
-    }
-    // a hand anchor on the right forearm for the weapon
-    this.hand = new THREE.Group(); h.arms.find((a) => a.sd < 0).el.add(this.hand); this.hand.position.set(0, -0.3, 0.02);
-    root.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     root.visible = false; g.scene.add(root);
     // first-person crawling arms: sleeves and hands that reach into view hand over hand
     if (this.fp) g.camera.remove(this.fp);
@@ -56,10 +55,12 @@ export class PlayerBody {
     if (this.gunId === id) return; this.gunId = id;
     if (this.gun) { this.gun.parent?.remove(this.gun); this.gun = null; }
     if (!id || !this.root) return;
-    const m = makeItemModel(id); m.traverse((c) => { if (c.isMesh) c.castShadow = true; });
+    const m = makeItemModel(id);
     const wrap = new THREE.Group(); wrap.add(m);
     // carried in the torso frame so it points where the body points
     this.root.userData.h.torso.add(wrap); this.gun = wrap; this.gunBow = ITEMS[id]?.wtype === 'bow';
+    // where the hands go, from the size of the gun: behind the trigger, and out under the fore-end
+    const b = new THREE.Box3().setFromObject(m), len = b.max.z - b.min.z; this.grip = new THREE.Vector3(0, -0.035, 0.035); this.fore = new THREE.Vector3(0, -0.02, Math.max(b.min.z * 0.52, -0.42)); if (len < 0.4) this.fore.set(0.03, -0.05, 0.04); // a handgun: both hands on the grip
   }
 
   // view: 0 first person (body hidden), 1 third, 2 second
@@ -77,15 +78,8 @@ export class PlayerBody {
     R.position.copy(p.pos); R.rotation.set(0, p.yaw + Math.PI, 0, 'YXZ');
     st.speed = p.speed; st.sit = false; st.anim = null; st.look = 0;
     st.lookDown = clamp(-p.pitch * 0.6, -0.5, 0.6);
-    animateHuman(R, st, dt);
-    // stance overrides
-    this.pr = damp(this.pr || 0, prone ? 1 : 0, 8, dt); this.cr = damp(this.cr || 0, crouch ? 1 : 0, 10, dt);
-    if (this.cr > 0.01) {
-      const k = this.cr; h.hips.position.y -= 0.36 * h.s * k;
-      for (const l of h.legs) { l.hip.rotation.x = l.hip.rotation.x * (1 - k) - 1.35 * k + (l.sd > 0 ? 0.25 : -0.1) * k; l.knee.rotation.x = l.knee.rotation.x * (1 - k) + 2.0 * k; }
-      h.torso.rotation.x = 0.25 * k;
-    } else h.torso.rotation.x = 0;
-    for (const l of h.legs) { l.hip.rotation.z = 0; l.knee.rotation.z = 0; } h.hips.rotation.y = 0; h.hips.rotation.z = 0;
+    st.crouch = damp(st.crouch || 0, crouch ? 1 : 0, 10, dt); animateHuman(R, st, dt);
+    this.pr = damp(this.pr || 0, prone ? 1 : 0, 8, dt);
     if (this.pr > 0.01) {
       // lie face down: tip the whole body forward around the feet, then slide it back so the head is at the player's spot.
       // In this frame the body's +y points the way you crawl and +z points into the ground.
@@ -94,7 +88,7 @@ export class PlayerBody {
       const ph = p.crawlPh || 0, cr = this.cw = damp(this.cw || 0, p.speed > 0.12 ? 1 : 0, 6, dt); // how much we're crawling
       const surge = Math.sin(ph * 2) * 0.05 * cr; // the body lurches forward with each pull
       R.position.x -= fx * (1.25 - surge) * k; R.position.z -= fz * (1.25 - surge) * k; R.position.y += 0.12 * k;
-      h.hips.position.y = 0.95 * h.s;
+      h.hips.position.y = 0.95 * h.s; h.hips.position.x = 0;
       h.hips.rotation.y = Math.sin(ph) * 0.14 * cr * k; h.hips.rotation.z = Math.sin(ph) * 0.06 * cr * k; // hips roll side to side
       // leopard crawl legs: one knee draws up and out to the side, then pushes back straight, alternating
       for (const l of h.legs) {
@@ -102,28 +96,22 @@ export class PlayerBody {
         const thigh = l.sd * (0.12 + 1.15 * lift), shin = -l.sd * 1.25 * lift;
         l.hip.rotation.x = l.hip.rotation.x * (1 - k); l.knee.rotation.x = l.knee.rotation.x * (1 - k) + 0.12 * k; // toes dug in
         l.hip.rotation.z = thigh * k; l.knee.rotation.z = shin * k;
-        const boot = l.knee.children[1]; if (boot) { boot.rotation.x = 1.35 * k; boot.position.y = (-0.44 - 0.08 * k) * h.s; boot.position.z = 0.05 * (1 - k) * h.s; } // feet laid flat, soles up
+        l.foot.rotation.x = l.foot.rotation.x * (1 - k) + 1.2 * k; l.foot.rotation.z = 0; // feet laid flat, soles up
       }
       h.torso.rotation.x = -0.32 * k * (1 - cr * 0.55); // chest up on the elbows; flatter while moving
       h.torso.rotation.y = -Math.sin(ph) * 0.1 * cr * k;
       h.head.rotation.x = (-1.0 - clamp(p.pitch, -0.4, 0.6) * 0.7) * k + st.lookDown * (1 - k);
       this._prone = { k, cr, ph };
-    } else this._prone = null; h.torso.rotation.y = this._prone ? h.torso.rotation.y : 0;
-    // arms: carry the weapon at the hip, shoulder it when aiming
+    } else this._prone = null;
+    // arms: carry the weapon across the body, shoulder it when aiming; both hands are put on it wherever it is
     if (this.gun) {
-      const a = this.ai = damp(this.ai || 0, aiming ? 1 : 0, 10, dt);
-      const R1 = h.arms.find((x) => x.sd < 0), L1 = h.arms.find((x) => x.sd > 0);
-      const pitchUp = clamp(p.pitch, -0.8, 0.8) * a;
-      // right hand on the grip, left hand out under the fore-end; both angle in toward the gun
-      R1.sh.rotation.x = -0.45 - 0.8 * a - pitchUp; R1.sh.rotation.z = 0.3; R1.el.rotation.x = -0.95 - 0.35 * a;
-      L1.sh.rotation.x = -0.85 - 0.6 * a - pitchUp; L1.sh.rotation.z = -0.4; L1.el.rotation.x = -0.45 + 0.15 * a;
-      const s = h.s;
-      if (this.gunBow) { this.gun.position.set(0.12 * s, 0.32 * s + 0.2 * a, 0.42 * s); this.gun.rotation.set(-pitchUp, Math.PI, -0.25 * (1 - a)); }
-      else { // muzzle forward and a bit down at the ready, up on the shoulder when aiming
-        this.gun.position.set(-0.07 * s, 0.24 * s + 0.24 * a, 0.3 * s - 0.05 * a);
-        this.gun.rotation.set(0.35 * (1 - a) - pitchUp, Math.PI, 0);
-      }
-      if (hunt?.reloadT > 0) this.gun.rotation.x += 0.5;
+      const a = this.ai = damp(this.ai || 0, aiming ? 1 : 0, 10, dt), L = (x, y) => x + (y - x) * a, R1 = h.arms[0], L1 = h.arms[1], up = clamp(p.pitch, -0.9, 0.9) * a, s = h.s, G = this.gun, bob = Math.sin((st.ph || 0) * Math.PI * 4) * 0.012 * clamp(p.speed / 2, 0, 1) * (1 - a);
+      h.torso.rotation.y = h.torso.rotation.y * (1 - a) - (this.gunBow ? 0.5 : 0.34) * a; h.neck.rotation.y -= h.torso.rotation.y * a * 0.8; // side-on to the target, cheek on the stock
+      if (this.gunBow) { G.position.set(L(0.2, 0.16) * s, L(0.2, 0.6) * s + bob, L(0.3, 0.46) * s); G.rotation.set(-up, Math.PI - h.torso.rotation.y * a, -0.35 * (1 - a), 'YXZ'); }
+      else { G.position.set(L(-0.1, -0.05) * s, L(0.2, 0.655) * s + bob + Math.max(0, up) * 0.05, L(0.24, 0.27) * s); G.rotation.set(L(0.38, 0) - up, Math.PI + L(0.62, 0) - h.torso.rotation.y * a, L(-0.25, 0), 'YXZ'); if (a > 0.3) h.head.rotation.z = -0.14 * a; }
+      if (hunt?.reloadT > 0) G.rotation.x += 0.35;
+      G.updateMatrix(); const grip = this.grip, fore = this.fore; _g.copy(this.gunBow ? _v.set(0.02, 0.0, 0.3 + 0.32 * a) : grip).applyMatrix4(G.matrix); _f.copy(this.gunBow ? _v.set(0, 0, 0.02) : fore).applyMatrix4(G.matrix); const k = 1 - (this._prone?.k || 0);
+      reachTo(R, R1, _g, _p1, k); reachTo(R, L1, _f, _p2, k); R1.hand.rotation.set(-0.25 * a, 0, 0); L1.hand.rotation.set(-0.3, 0, 0);
     }
     if (this._prone) this.proneArms(h, this._prone, aiming, p);
   }
