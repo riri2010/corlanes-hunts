@@ -33,7 +33,7 @@ export class MachineShed {
     const rise = 1.7, half = 6.5;
     for (const s of [-1, 1]) { const L = Math.hypot(half, rise); const m = b.box(20.8, 0.12, L + 0.1, roofM, 0, H + rise / 2 + 0.05, s * half / 2, { collide: false }); m.rotation.x = s * Math.atan2(rise, half); }
     b.box(20.8, 0.12, 0.3, roofM, 0, H + rise + 0.07, 0, { collide: false });
-    const gm = new THREE.MeshStandardMaterial({ map: Tex.metalRib(0x4f5f4a), roughness: 0.55, metalness: 0.3, side: THREE.DoubleSide });
+    const gm = Mats.metal2(0x4f5f4a);
     const tg = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-half, 0), new THREE.Vector2(half, 0), new THREE.Vector2(0, rise)]));
     for (const x of [-10.08, 10.08]) b.mesh(tg, gm, x, H, 0, { ry: Math.PI / 2 });
     b.sign('GARAGE & SHOP', 3.4, 0.5, 0, 4.1, 6.13, { w: 768, h: 112, bg: '#f0ece2', fg: '#2a3a28', border: '#2a3a28' });

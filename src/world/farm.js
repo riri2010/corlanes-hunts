@@ -183,7 +183,7 @@ export class Farm {
     const rise = 1.4, ridgeZ = -1.05, fz = 2.45, bz = -4.5;
     for (const [z0, z1] of [[ridgeZ, fz], [ridgeZ, bz]]) { const run = Math.abs(z1 - z0), L = Math.hypot(run, rise); const m = b.box(14.8, 0.12, L + 0.1, roofM, 1, H + rise / 2 + 0.05, (z0 + z1) / 2, { collide: false }); m.rotation.x = (z1 > z0 ? 1 : -1) * Math.atan2(rise, run); }
     b.box(0.3, 0.12, 14.8, roofM, 1, H + rise + 0.07, ridgeZ, { collide: false, ry: Math.PI / 2 });
-    const gm = new THREE.MeshStandardMaterial({ map: Tex.barnBoards(0x9a2a1e), roughness: 0.82, side: THREE.DoubleSide });
+    const gm = Mats.barn2(0x9a2a1e);
     const tri = new THREE.Shape([new THREE.Vector2(-fz, 0), new THREE.Vector2(-bz, 0), new THREE.Vector2(-ridgeZ, rise)]); const tg = new THREE.ShapeGeometry(tri);
     for (const x of [-6.05, 8.05]) { const m = b.mesh(tg, gm, x, H, 0, { ry: Math.PI / 2 }); m.castShadow = true; }
     b.sign('STABLE', 2.2, 0.5, 1, H + 0.45, 2.42, { w: 512, h: 120, bg: '#9a2a1e', fg: '#f4efe1', border: '#f0ece2' });

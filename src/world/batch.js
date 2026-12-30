@@ -27,10 +27,10 @@ export function mergeChildren(root, skip = []) {
 function mergeGeos(geos, mats) {
   const parts = geos.map((g, i) => { const c = g.index ? g.toNonIndexed() : g.clone(); c.applyMatrix4(mats[i]); return c; });
   const total = parts.reduce((a, g) => a + g.attributes.position.count, 0);
-  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2); let off = 0;
-  for (const g of parts) { const n = g.attributes.position.count; pos.set(g.attributes.position.array, off * 3); nor.set(g.attributes.normal.array, off * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array.subarray(0, n * 2), off * 2); off += n; g.dispose(); }
+  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2), col = parts.some((g) => g.attributes.color) ? new Float32Array(total * 3).fill(1) : null; let off = 0;
+  for (const g of parts) { if (col && g.attributes.color) col.set(g.attributes.color.array, off * 3); const n = g.attributes.position.count; pos.set(g.attributes.position.array, off * 3); nor.set(g.attributes.normal.array, off * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array.subarray(0, n * 2), off * 2); off += n; g.dispose(); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.computeBoundingSphere(); return geo;
+  if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeBoundingSphere(); return geo;
 }
 
 export function batchStatic(root, exclude) { const it = batchSteps(root, exclude); let r; do r = it.next(); while (!r.done); return r.value; }

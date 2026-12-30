@@ -34,7 +34,7 @@ const files = new Map(), waits = [], loader = new THREE.TextureLoader();
 export function worldTex(name) {
   if (files.has(name)) return files.get(name); let done; waits.push(new Promise((r) => (done = r)));
   const t = loader.load('assets/textures/' + name + '.webp', done, undefined, () => { console.warn('texture missing', name); done(); });
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = texQ.aniso; if (name !== 'turf' && name !== 'dirt') t.colorSpace = THREE.SRGBColorSpace; files.set(name, t); return t;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = texQ.aniso; if (name !== 'turf' && name !== 'dirt' && !name.endsWith('_n')) t.colorSpace = THREE.SRGBColorSpace; files.set(name, t); return t;
 }
 export const worldTexReady = () => Promise.all(waits);
 

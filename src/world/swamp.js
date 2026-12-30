@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mulberry32, smoothstep, clamp, rand, pick, damp } from '../core/utils.js';
 import { Tex } from '../core/textures.js';
+import { Mats } from './buildings.js';
 import { addSeason } from '../core/shaders.js';
 
 function canvasTex(w, h, draw, repeat = false) {
@@ -96,7 +97,7 @@ export class SwampLife {
     // start where the trail ends, walk toward the middle until the ground meets the water, and build out from there
     const trailEnd = new THREE.Vector3(-1060, 0, 640), dir = new THREE.Vector3(S.x - trailEnd.x, 0, S.z - trailEnd.z).normalize(); const len = 90, segL = 2.4, w = 1.5;
     const start = trailEnd.clone(); for (let i = 0; i < 60 && T.heightAt(start.x, start.z) > S.level + 0.9; i++) start.addScaledVector(dir, 2);
-    const yaw = Math.atan2(dir.x, dir.z); const plank = new THREE.MeshStandardMaterial({ map: Tex.planks ? Tex.planks() : null, color: Tex.planks ? 0x9a8468 : 0x7a6448, roughness: 0.95 }); const post = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 });
+    const yaw = Math.atan2(dir.x, dir.z); const plank = Mats.planks(0x6e5a42); const post = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 });
     const deck = S.level + 0.55; const grp = new THREE.Group();
     const top0 = T.heightAt(start.x, start.z) + 0.12;
     for (let i = 0; i * segL < len; i++) {

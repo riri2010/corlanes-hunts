@@ -393,7 +393,7 @@ export class Terrain {
   buildRoads() {
     const group = new THREE.Group(); group.name = 'roads';
     const dirt = worldTex('dirt'), gravelMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: dirt, color: 0x9d9486, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { autumn: false, snowAmt: 0.6 }), 'gravel', dirt, dirt);
-    const pavedMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: Tex.road(), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), { autumn: false, snowAmt: 0.25 }), 'paved', dirt, dirt);
+    const pavedMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: worldTex('road'), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), { autumn: false, snowAmt: 0.25 }), 'paved', dirt, dirt);
     const trailMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: dirt, color: 0x82745c, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { autumn: false }), 'gravel', dirt, dirt);
     for (const R of this.roads) {
       const ss = R.samples; const paved = R.def.type === 'paved';

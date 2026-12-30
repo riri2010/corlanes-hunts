@@ -1,39 +1,48 @@
 // Building toolkit: walls with openings, floors, roofs, doors, signs and furniture, all with colliders.
 import * as THREE from 'three';
-import { Tex } from '../core/textures.js';
+import { Tex, worldTex, texQ } from '../core/textures.js';
 import { addSeason } from '../core/shaders.js';
 
 const geoCache = new Map();
-export function boxGeo(w, h, d, tile = 2) {
-  const key = [w, h, d, tile].map((v) => v.toFixed(3)).join(',');
+export function boxGeo(w, h, d, tile = 2, grain = false) { // grain: turn the picture so timber runs along the longer side of each face
+  const key = [w, h, d, tile].map((v) => v.toFixed(3)).join(',') + (grain ? 'g' : '');
   if (geoCache.has(key)) return geoCache.get(key);
   const g = new THREE.BoxGeometry(w, h, d);
   if (tile) {
     const uv = g.attributes.uv; const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
-    for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * dims[f][0] / tile, uv.getY(i) * dims[f][1] / tile); }
+    for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v, a = uv.getX(i) * dims[f][0] / tile, b = uv.getY(i) * dims[f][1] / tile; if (grain && dims[f][0] > dims[f][1]) uv.setXY(i, b + w * 0.37, a + d * 0.53); else uv.setXY(i, a + (grain ? d * 0.37 : 0), b); }
   }
   geoCache.set(key, g); return g;
 }
 
 const matCache = new Map();
 export function M(key, make) { if (!matCache.has(key)) matCache.set(key, make()); return matCache.get(key); }
+// A painted surface from assets/textures (tools/surfaces/make.py). The pictures average 0.5 grey, so the paint colour goes in doubled and every colour shares one picture.
+function surf(name, c, { rough = 0.85, metal = 0, bump = 1, side = THREE.FrontSide } = {}) {
+  const m = new THREE.MeshStandardMaterial({ map: worldTex(name), roughness: rough, metalness: metal, side }); m.color.set(c).multiplyScalar(2);
+  if (bump && texQ.scale === 1) { m.normalMap = worldTex(name + '_n'); m.normalScale.set(bump, bump); }
+  return m;
+}
 export const Mats = {
-  siding: (c = 0x8a6a48) => M('siding' + c, () => addSeason(new THREE.MeshStandardMaterial({ map: Tex.woodSiding(c), roughness: 0.85 }), { autumn: false, snowMin: 0.9, snowMax: 0.99 })),
-  logs: () => M('logs', () => new THREE.MeshStandardMaterial({ map: Tex.logs(), roughness: 0.9 })),
-  barn: (c = 0x9a2a1e) => M('barn' + c, () => addSeason(new THREE.MeshStandardMaterial({ map: Tex.barnBoards(c), roughness: 0.82 }), { autumn: false, snowMin: 0.9, snowMax: 0.99 })),
-  metal: (c = 0x5d6b5f) => M('metal' + c, () => addSeason(new THREE.MeshStandardMaterial({ map: Tex.metalRib(c), roughness: 0.55, metalness: 0.3 }), { autumn: false, snowMin: 0.6, snowMax: 0.9 })),
-  shingles: (c = 0x3b3633) => M('shing' + c, () => addSeason(new THREE.MeshStandardMaterial({ map: Tex.shingles(c), roughness: 0.9 }), { autumn: false, snowMin: 0.3, snowMax: 0.7 })),
-  planks: (c = 0x9c7650) => M('planks' + c, () => new THREE.MeshStandardMaterial({ map: Tex.planks(c), roughness: 0.8 })),
+  siding: (c = 0x8a6a48) => M('siding' + c, () => addSeason(surf('siding', c), { autumn: false, snowMin: 0.9, snowMax: 0.99 })),
+  logs: (c = 0x9a6c40) => M('logs' + c, () => surf('logs', c, { rough: 0.9 })),
+  barn: (c = 0x9a2a1e) => M('barn' + c, () => addSeason(surf('battens', c, { rough: 0.82 }), { autumn: false, snowMin: 0.9, snowMax: 0.99 })),
+  barn2: (c = 0x9a2a1e) => M('barn2' + c, () => surf('battens', c, { rough: 0.82, side: THREE.DoubleSide })),
+  metal: (c = 0x5d6b5f) => M('metal' + c, () => addSeason(surf('rib', c, { rough: 0.5, metal: 0.25 }), { autumn: false, snowMin: 0.6, snowMax: 0.9 })),
+  metal2: (c = 0x5d6b5f) => M('metal2' + c, () => surf('rib', c, { rough: 0.5, metal: 0.25, side: THREE.DoubleSide })),
+  shingles: (c = 0x3b3633) => M('shing' + c, () => addSeason(surf('shingles', c, { rough: 0.92 }), { autumn: false, snowMin: 0.3, snowMax: 0.7 })),
+  planks: (c = 0x9c7650) => M('planks' + c, () => surf('planks', c, { rough: 0.62, bump: 0.7 })),
   tiles: () => M('tiles', () => new THREE.MeshStandardMaterial({ map: Tex.tiles(), roughness: 0.35 })),
   showroom: () => M('showroom', () => new THREE.MeshStandardMaterial({ map: Tex.tiles(0xe8e6e0, 0xd6d3cc), roughness: 0.15, metalness: 0.05 })),
-  concrete: (c = 0x9a9893) => M('conc' + c, () => addSeason(new THREE.MeshStandardMaterial({ map: Tex.concrete(c), roughness: 0.9 }), { autumn: false, snowAmt: 0.7 })),
-  asphalt: () => M('asph', () => addSeason(new THREE.MeshStandardMaterial({ map: Tex.asphalt(), roughness: 0.95 }), { autumn: false, snowAmt: 0.5 })),
+  concrete: (c = 0x9a9893) => M('conc' + c, () => addSeason(surf('concrete', c, { rough: 0.9, bump: 0 }), { autumn: false, snowAmt: 0.7 })),
+  brick: (c = 0x8a4a38) => M('brick' + c, () => addSeason(surf('brick', c, { rough: 0.9 }), { autumn: false, snowMin: 0.9, snowMax: 0.99 })),
+  asphalt: () => M('asph', () => { const t = worldTex('asphalt'); t.repeat.set(0.25, 0.25); return addSeason(new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }), { autumn: false, snowAmt: 0.5 }); }), // the picture is 8 m wide, boxes count in 2 m
   gravel: () => M('grav', () => addSeason(new THREE.MeshStandardMaterial({ map: Tex.gravel(), roughness: 1 }), { autumn: false })),
   paint: (c) => M('paint' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })),
   plain: (c = 0xffffff, r = 0.8, m = 0) => M('plain' + c + r + m, () => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })),
   glass: () => M('glass', () => new THREE.MeshStandardMaterial({ color: 0x9fb8c4, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.28, depthWrite: false })),
   emissive: (c, i = 1.5) => M('emis' + c + i, () => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i })),
-  wood: (c = 0x7a5534) => M('wood' + c, () => new THREE.MeshStandardMaterial({ map: Tex.planks(c), roughness: 0.75 })),
+  wood: (c = 0x7a5534) => M('wood' + c, () => { const m = surf('wood', c, { rough: 0.7, bump: 0.6 }); m.userData.grain = true; return m; }),
 };
 
 export class Builder {
@@ -55,7 +64,7 @@ export class Builder {
   }
   box(w, h, d, mat, lx, ly, lz, { ry = 0, collide = true, cast = true, receive = true, tile = 2, parent = null, walk = false } = {}) {
     if (walk) { const [x, z] = this.world(lx, lz); this.phys.addFloor({ x, z, hx: w / 2, hz: d / 2, rot: this.o.rot + ry, top: this.o.y + ly + h / 2 }); } // pavement you stand on, instead of sinking to the ground below it
-    const m = this.mesh(boxGeo(w, h, d, tile), mat, lx, ly, lz, { ry, cast, receive, parent });
+    const m = this.mesh(boxGeo(w, h, d, tile, !!mat.userData?.grain), mat, lx, ly, lz, { ry, cast, receive, parent });
     if (collide) m.userData.collider = this.collider(lx, ly, lz, w, h, d, ry);
     return m;
   }
