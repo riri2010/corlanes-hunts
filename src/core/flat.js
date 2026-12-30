@@ -1,14 +1,14 @@
 // The drawing list. three.js walks every object in the scene each frame (some 7,000 here) to find the 60 or so worth drawing. This keeps that answer ready instead:
 // the scene is cut into records (one per model, building or patch of land), each remembers what it has to draw and which of its joints lead there, and only
-// a slice of the records is looked at again each frame, so all of them within REFRESH seconds. A moving model that is shown or hidden is noticed at once.
+// a slice of the records is looked at again each frame, so all of them within REFRESH seconds (SLOW for things that belong to a place: buildings, furniture, land). A moving model that is shown or hidden is noticed at once.
 // Between looks only the things on the list are moved, and only if they did move.
 import * as THREE from 'three';
 import { DRAW } from './rig.js';
 
-const REFRESH = 0.12, HOLD = 24, EMPTY = [];
-const eyeMask = new THREE.Layers();
+const REFRESH = 0.12, SLOW = 0.3, HOLD = 24, EMPTY = [];
+const eyeMask = new THREE.Layers(); let made = 0;
 
-class Rec { constructor(root) { this.root = root; this.hold = null; this.vis = false; this.live = false; this.objs = EMPTY; this.nodes = EMPTY; this.stamp = 0; this.at = -1; } }
+class Rec { constructor(root) { this.root = root; this.hold = null; this.vis = false; this.live = false; this.objs = EMPTY; this.nodes = EMPTY; this.busy = true; this.n = made++; this.stamp = 0; this.at = -1; } }
 class Node { constructor(o) { this.o = o; this.up = null; this.moved = false; this.x = this.y = this.z = this.a = this.b = this.c = this.d = this.i = this.j = this.k = NaN; } }
 const nodeOf = (o) => o._fn || (o._fn = new Node(o));
 
@@ -51,7 +51,7 @@ function inView(o) {
 
 export class Flat {
   constructor(scene, camera) {
-    this.scene = scene; this.camera = camera; this.list = []; this.recs = []; this.top = []; this.active = []; this.fresh = true; this.holds = []; this.byRoot = new Map(); this.stamp = 0; this.at = 0; this.n = 0; this.age = 1e9; this.kids = -1;
+    this.scene = scene; this.camera = camera; this.list = []; this.recs = []; this.top = []; this.rest = []; this.a = { i: 0 }; this.b = { i: 0 }; this.active = []; this.fresh = true; this.holds = []; this.byRoot = new Map(); this.stamp = 0; this.at = 0; this.n = 0; this.age = 1e9; this.kids = -1;
     let kids = scene.children; const me = this; // three.js asks the scene for its children: while drawing it gets the list
     Object.defineProperty(scene, 'children', { configurable: true, get() { return DRAW.flat ? me.list : kids; }, set(v) { kids = v; } });
     eyeMask.mask = camera.layers.mask;
@@ -63,8 +63,11 @@ export class Flat {
       if (c !== this.camera && (c._hold || (c.children.length > HOLD && !c._lazy && !c.isMesh && !c.userData.mergedRig && !c.isBone))) { c._hold = true; const h = c._fh || (c._fh = { o: c, hold: null, vis: false, moved: false, len: 0, node: nodeOf(c) }); h.hold = hold; h.len = c._short ? -1 : c.children.length; holds.push(h); visit(c, h); continue; }
       let r = byRoot.get(c); if (!r) byRoot.set(c, (r = new Rec(c))); r.hold = hold; r.stamp = st; recs.push(r);
     } };
-    visit(this.scene, null); this.recs = recs; this.top = recs.filter((r) => r.hold === null || r.hold.o.children.length < 200); this.fresh = true; this.holds = holds; this.kids = this.scene.children.length; this.age = 0;
+    visit(this.scene, null); this.recs = recs; this.top = recs.filter((r) => r.hold === null); this.rest = recs.filter((r) => r.hold !== null); this.fresh = true; this.holds = holds; this.kids = this.scene.children.length; this.age = 0;
     if (byRoot.size > recs.length + 40) for (const [k, r] of byRoot) if (r.stamp !== st) byRoot.delete(k);
+  }
+  some(L, at, share) { // look at the next few
+    const N = L.length; let again = false; for (let k = Math.min(N, Math.ceil(N * Math.min(1, share))); k > 0; k--) { if (at.i >= N) at.i = 0; const r = L[at.i++], had = r.live; this.peek(r); if (r.live !== had) again = true; } return again;
   }
   peek(r) { r.vis = r.root.visible; r.at = this.n; if (r.vis && (r.hold === null || r.hold.vis)) { this.look(r); r.live = r.objs.length > 0 || r.nodes.length > 0; } else r.live = false; }
   look(r) {
@@ -81,13 +84,12 @@ export class Flat {
     DRAW.on = true; if (this.stale()) this.sync();
     cam.updateMatrix(); cam.matrixWorld.copy(cam.matrix); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); aim(cam);
     for (const h of this.holds) { h.vis = h.o.visible && (!h.hold || h.hold.vis); h.moved = h.vis ? settle(h.node, !!h.hold?.moved) : h.moved; }
-    const recs = this.recs, N = recs.length, share = Math.min(N, Math.ceil(N * Math.min(1, dt / REFRESH))), list = this.list, now = this.n; let m = 0, again = false;
-    for (let k = 0, i = this.at % N; k < share; k++, i = i + 1 === N ? 0 : i + 1) { const r = recs[i], had = r.live; this.peek(r); if (r.live !== had) again = true; this.at = i + 1; }
+    const list = this.list, now = this.n; let m = 0, again = this.some(this.top, this.a, dt / REFRESH); again = this.some(this.rest, this.b, dt / SLOW) || again; const recs = this.recs, N = recs.length;
     for (const r of this.top) if (r.root.visible !== r.vis && r.at !== now) { this.peek(r); again = true; }
     if (again || this.fresh) { this.fresh = false; let n = 0; const A = this.active; for (let k = 0; k < N; k++) if (recs[k].live) A[n++] = recs[k]; A.length = n; }
     for (const r of this.active) {
       if (r.hold !== null && !r.hold.vis || !r.root.visible) continue;
-      if (r.at !== now) { const L = r.nodes, H = r.hold !== null && r.hold.moved; for (let i = 0; i < L.length; i++) { const q = L[i]; settle(q, q.up === null ? H || q.o === cam : q.up.moved); } }
+      if (r.at !== now && (r.hold === null || r.busy || (now + r.n & 3) === 0)) { const L = r.nodes, H = r.hold !== null && r.hold.moved; let go = false; for (let i = 0; i < L.length; i++) { const q = L[i]; if (settle(q, q.up === null ? H || q.o === cam : q.up.moved)) go = true; } if (r.hold !== null) r.busy = go; } // furniture that stands still is only asked now and then; a door that starts to move is followed from then on
       const O = r.objs; for (let i = 0; i < O.length; i++) if (!O[i].frustumCulled || inView(O[i])) list[m++] = O[i];
     }
     list.length = m;

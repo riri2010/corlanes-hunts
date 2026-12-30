@@ -239,14 +239,14 @@ export class UI {
   drawMinimap() {
     const g = this.game, c = $('minimap'); if (!c) return; { const v = g.player.vehicle, q = v ? v.pos : g.player.pos, k = Math.round(q.x * 1.5) + ',' + Math.round(q.z * 1.5) + ',' + Math.round((v ? v.yaw : g.player.yaw) * 25) + g.modal + g.settings.minimap, now = performance.now(); if (k === this._mmK && now - this._mmT < 1000) return; this._mmK = k; this._mmT = now; }
     const show = g.settings.minimap !== false && !g.modal; this.setStyle(c, 'display', show ? '' : 'none'); if (!show) return;
-    if (g.regions?.inC) { const p = g.player, pl = p.vehicle ? p.vehicle.pos : p.pos, yaw = p.vehicle ? p.vehicle.yaw + Math.PI : p.yaw, now = performance.now(); const W = c.width, R = W / 2, x = c.getContext('2d');
+    if (g.regions?.inC) { const p = g.player, pl = p.vehicle ? p.vehicle.pos : p.pos, yaw = p.vehicle ? p.vehicle.yaw + Math.PI : p.yaw, now = performance.now(); const W = 320, R = W / 2, x = c.getContext('2d'); x.setTransform(c.width / 320, 0, 0, c.width / 320, 0, 0);
       if (!this._cmm || now - this._cmmT > 400 || Math.hypot(pl.x - this._cmmP.x, pl.z - this._cmmP.z) > 25) { this._cmm = this.cityCanvas(pl.x, pl.z, 600, 150); this._cmmT = now; this._cmmP = { x: pl.x, z: pl.z }; }
       const off = ((pl.x - this._cmmP.x) / 600) * W, offz = ((pl.z - this._cmmP.z) / 600) * W;
       x.save(); x.beginPath(); x.arc(R, R, R, 0, 7); x.clip(); x.fillStyle = '#3c4636'; x.fillRect(0, 0, W, W); x.imageSmoothingEnabled = false; x.drawImage(this._cmm, off * 150 / W, offz * 150 / W, 150, 150, 0, 0, W, W);
       this.drawPeers(x, (v) => ({ x: R + (v.x - pl.x) / 600 * W, y: R + (v.z - pl.z) / 600 * W }), 1.5);
       x.translate(R, R); x.rotate(-yaw); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(0, -20); x.lineTo(13, 14); x.lineTo(0, 7); x.lineTo(-13, 14); x.closePath(); x.fill(); x.stroke(); x.restore();
       x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(R, 20, 15, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '800 20px Barlow Condensed, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText('N', R, 21); x.textBaseline = 'alphabetic'; return; }
-    const rg = g.regions, inB = !!(rg?.inB && rg.B), T = inB ? rg.B : g.terrain, ox = inB ? OX : 0, pois = inB ? (rg.pois || []) : POIS; const img = inB ? (this._mmImgB ||= T.mapCanvas(800)) : (this._mmImg ||= T.mapCanvas(800)); const x = c.getContext('2d'); const W = c.width, R = W / 2;
+    const rg = g.regions, inB = !!(rg?.inB && rg.B), T = inB ? rg.B : g.terrain, ox = inB ? OX : 0, pois = inB ? (rg.pois || []) : POIS; const img = inB ? (this._mmImgB ||= T.mapCanvas(800)) : (this._mmImg ||= T.mapCanvas(800)); const x = c.getContext('2d'); x.setTransform(c.width / 320, 0, 0, c.width / 320, 0, 0); const W = 320, R = W / 2;
     const p = g.player; const pl = p.vehicle ? p.vehicle.pos : p.pos; const yaw = p.vehicle ? p.vehicle.yaw + Math.PI : p.yaw;
     const span = 600; const k = 800 / T.size; const sw = span * k;
     x.save(); x.beginPath(); x.arc(R, R, R, 0, 7); x.clip(); x.fillStyle = '#3c4636'; x.fillRect(0, 0, W, W);
