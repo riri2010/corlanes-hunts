@@ -17,7 +17,7 @@ export function isOldPC({ low, strong, gpu = '', reasons = [] }) {
 
 export class ViewLimit {
   constructor(g) {
-    this.g = g; this.q = new URLSearchParams(location.search).get('fog'); this.old = isOldPC(g.spec); this.k = this.on ? 1 : 0; this.slow = 0; this.n = 0; this.t = 0; this.cap = OPEN; this.update(0);
+    this.g = g; this.q = new URLSearchParams(location.search).get('fog'); this.old = true; /* this branch: always */ this.k = this.on ? 1 : 0; this.slow = 0; this.n = 0; this.t = 0; this.cap = OPEN; this.update(0);
     if (this.on) console.info('short view: fog at', NEAR, 'm');
   }
   get on() { const s = this.g.settings.shortView; return this.q === '1' || (this.q !== '0' && (s ?? this.old)); }

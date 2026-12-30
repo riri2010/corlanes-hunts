@@ -46,7 +46,7 @@ else:
         for n in names:
             f.ajs(src('bench.js') + "await place(A[4], A[5], A[6]); g.player.pitch = A[7]; await wait(1300);", [], 0, opt.get('wx', 'partly'), float(opt.get('hour', 13)), S[n][0], S[n][1], float(opt.get('yaw', S[n][2])), float(opt.get('pitch', 0))); f.shot(n + opt.get('tag', '') + '.png')
     elif cmd == 'js':
-        r = f.ajs(src('bench.js') + open(args[0]).read(), [], 0, 'partly', 13) if 'bench' in args else f.ajs(open(args[0]).read(), *[a for a in args[1:] if not a.startswith('shot=')]); print(r if isinstance(r, str) else json.dumps(r, indent=1))
+        r = f.ajs(src('bench.js') + open(args[0]).read(), [], 0, opt.get('wx', 'partly'), float(opt.get('hour', 13)), [[n] + S[n] for n in names] or None) if 'bench' in args else f.ajs(open(args[0]).read(), *[a for a in args[1:] if not a.startswith('shot=')]); print(r if isinstance(r, str) else json.dumps(r, indent=1))
         if opt.get('shot'): f.shot(opt['shot'])
     e = f.js('const e = (window.__err || []).splice(0); return e.slice(0, 8)')
     if e: print('ERRORS', '\n'.join(e))

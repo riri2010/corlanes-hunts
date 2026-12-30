@@ -108,9 +108,9 @@ export function addGround(m, kind) {
 #ifdef USE_COLOR
  vGreen = smoothstep(0.004, 0.035, vColor.g - max(vColor.r * 0.93, vColor.b)) * smoothstep(0.62, 0.8, vUp);
 #endif`);
-    const land = 'vec2 gFar = texture2D(uGround, vGw.yx * 0.021).rg; { vec2 a = texture2D(uGround, vGw * 0.31).rg; diffuseColor.rgb *= 2.0 * mix(a.g, a.r, vGreen) * (0.5 + 1.0 * gFar.g); }';
-    const gravel = `{ float u = abs(vMapUv.x - 0.5), rut = smoothstep(0.13, 0.05, abs(u - 0.19)); float b = texture2D(uGround, vGw * 0.37).g, f = texture2D(uGround, vGw.yx * 0.031).g;
- diffuseColor.rgb *= mix(b, 0.44, rut * 0.45) * 2.0 * (0.62 + 0.76 * f) * (1.0 - 0.18 * rut) * mix(0.8, 1.0, smoothstep(0.5, 0.4, u)); }`;
+    const land = '{ vec2 a = texture2D(uGround, vGw * 0.27).rg; diffuseColor.rgb *= 1.9 * mix(a.g, a.r, vGreen); }';
+    const gravel = `{ float u = abs(vMapUv.x - 0.5), rut = smoothstep(0.13, 0.05, abs(u - 0.19)); float b = texture2D(uGround, vGw * 0.37).g;
+ diffuseColor.rgb *= mix(b, 0.44, rut * 0.45) * 2.0 * (1.0 - 0.18 * rut) * mix(0.8, 1.0, smoothstep(0.5, 0.4, u)); }`;
     const paved = 'diffuseColor *= texture2D(map, vMapUv); diffuseColor.rgb *= 0.62 + 0.76 * texture2D(uGround, vGw.yx * 0.06).g;';
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGw; varying float vGreen; uniform sampler2D uGround;').replace('#include <map_fragment>', kind === 'land' ? land : kind === 'gravel' ? gravel : paved);
   });
@@ -124,7 +124,7 @@ export function addStreet(m) {
  vBl = transformed.xz; { vec3 w = (modelMatrix * vec4(transformed, 1.0)).xyz, n = abs(normal); w.xz = mod(w.xz, 4096.0); vSt = vec3(n.y > 0.6 ? w.xz : n.x > n.z ? w.zy : w.xy, w.y); vWall = 1.0 - step(0.6, n.y); vGreen = smoothstep(0.004, 0.03, vColor.g - max(vColor.r, vColor.b)) * (1.0 - vWall); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying vec2 vBl; varying float vGreen, vWall; uniform sampler2D uGround; uniform float uLamps;')
       .replace('#include <emissivemap_fragment>', 'if (uLamps > 0.0) { vec3 L = vec3(26.0, 58.0, 90.0) - 48.0, q = abs(mod(vBl.x - L, 96.0) - 48.0), w = abs(mod(vBl.y - L, 96.0) - 48.0); float a = min(q.x, min(q.y, q.z)), b = min(w.x, min(w.y, w.z)), h = vSt.z * 0.6; vec2 e = mod(vBl + 38.5, 96.0) - 48.0; float d = min(a * a + e.y * e.y, b * b + e.x * e.x) + h * h; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.72, 0.38) * uLamps * 1.7 / (1.0 + d * 0.06); }')
-      .replace('#include <map_fragment>', `{ vec2 a = texture2D(uGround, vSt.xy * 0.6).rg; float f = texture2D(uGround, vSt.yx * 0.043).g; diffuseColor.rgb *= mix((0.5 + a.g) * (0.62 + 0.76 * f), a.r * 2.2 * (0.6 + 0.8 * f), vGreen) * (1.0 - vWall * 0.38 * (1.0 - clamp(vSt.z * 0.2, 0.0, 1.0))); }`);
+      .replace('#include <map_fragment>', `{ vec2 a = texture2D(uGround, vSt.xy * 0.6).rg; diffuseColor.rgb *= mix(0.5 + a.g, a.r * 2.2, vGreen) * (1.0 - vWall * 0.38 * (1.0 - clamp(vSt.z * 0.2, 0.0, 1.0))); }`);
   });
 }
 // Water: its own colour looking down, the sky's colour looking across, broken up by one moving ripple picture

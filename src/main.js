@@ -122,7 +122,7 @@ async function boot() {
   // made by hand because three.js always asks for a see-through canvas, which the browser then has to blend over the page every frame
   const context = canvas.getContext('webgl2', { alpha: false, antialias: !cheap, depth: true, stencil: false, powerPreference: 'high-performance' }) || undefined;
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: !cheap, powerPreference: 'high-performance', stencil: false });
-  game.sharp = new Sharpness(game, renderer, cheap ? [0.8, 0.72, 0.64] : [1, 0.85, 0.7]); renderer.setSize(innerWidth, innerHeight);
+  game.sharp = new Sharpness(game, renderer, cheap ? [0.6, 0.55, 0.5] : [0.8, 0.7, 0.6]); renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = false; // trees, animals and vehicles bring their own soft ground shadows
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(); fastScene(scene); const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 6000);
@@ -345,7 +345,12 @@ function handleKeys() {
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && game.ui?.isOpen()) game._escClosed = true; });
 
 // ---------------------------------------------------------------- loop
-let accHours = 0, stTick = 0;
+let accHours = 0, stTick = 0, slowHours = 0;
+// turn(): how much time has passed for one part of the world if it is its turn, or 0. No more than `hz` turns a second
+const waited = [0, 0.008, 0.02, 0, 0.02, 0.04, 0.01, 0];
+function turn(i, dt, hz) { const t = (waited[i] += dt); if (t < 1 / hz - 0.0025) return 0; waited[i] = 0; return Math.min(t, 0.1); }
+// people far away are only thought about now and then
+function folk(g, dt) { const c = g.camera.position; for (const t of g.townsfolk) { const d = t.pos ? t.pos.distanceToSquared(c) : 0, w = (t._w = (t._w || 0) + dt); if (w < (d > 25600 ? 0.4 : d > 3600 ? 0.045 : 0)) continue; t._w = 0; t.update(Math.min(w, 0.4)); } }
 function loop() {
   requestAnimationFrame(loop);
   const g = game, real = g.clock.getDelta(), dt = Math.min(real, 0.05); const { player, camera } = g;
@@ -359,12 +364,22 @@ function loop() {
       player.update(dt);
       g.hunting.update(dt);
     } else if (!player.vehicle) player.updateCamera(dt);
-    g.vehicles.update(dt); if (live) { g.fishing?.update(dt); g.spearfish?.update(dt); } g.business?.update(dt);
-    g.greg.update(dt); g.haycrew?.update(dt); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); g.bigfoot.update(dt); g.yeti?.update(dt); g.wendigo?.update(dt); g.skinwalker?.update(dt); g.cocainebear?.update(dt); g.mp?.update(dt); g.jumpscare?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.ufo?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); g.cryptids.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
-    const agents = [player.vehicle ? player.vehicle.pos : player.pos, g.greg.visible ? g.greg.pos : null, g.hank.agentPos, g.cash.agentPos, g.rockit?.agentPos, ...g.dogs.agents, g.bigfoot.agentPos, g.yeti?.agentPos, g.wendigo?.agentPos, g.rougarou?.agentPos, g.elilbon?.agentPos, g.dale.visible ? g.dale.pos : null];
-    for (const d of g.slidingDoors || []) d.update(dt, agents);
-    for (const d of g.doors || []) d.update(dt);
-    if (live) { g.animals.update(dt); g.survival.update(dt, gameHours); g.camp.update(dt, gameHours); g.shop.update(); }
+    // The camera, your hands and whatever you drive move in every picture. Everybody else moves at most 60 times a second: when the pictures come faster than that,
+    // one half of the world moves in one picture and the other half in the next
+    const riding = !!player.vehicle, wa = turn(0, dt, 60), wb = turn(1, dt, 60), ws = turn(2, dt, 12);
+    if (riding) g.vehicles.update(dt); else if (wa) g.vehicles.update(wa);
+    if (live) { g.fishing?.update(dt); g.spearfish?.update(dt); } g.photos?.update(dt);
+    if (wa) {
+      g.greg.update(wa); g.hank.update(wa); g.cash.update(wa); g.dale.update(wa); g.rockit?.update(wa); folk(g, wa); g.haycrew?.update(wa); g.farm?.update(wa); g.ranch?.update(wa); g.business?.update(wa);
+      const agents = [riding ? player.vehicle.pos : player.pos, g.greg.visible ? g.greg.pos : null, g.hank.agentPos, g.cash.agentPos, g.rockit?.agentPos, ...g.dogs.agents, g.bigfoot.agentPos, g.yeti?.agentPos, g.wendigo?.agentPos, g.rougarou?.agentPos, g.elilbon?.agentPos, g.dale.visible ? g.dale.pos : null];
+      for (const d of g.slidingDoors || []) d.update(wa, agents);
+      for (const d of g.doors || []) d.update(wa);
+    }
+    if (wb) {
+      g.dogs.update(wb); g.bigfoot.update(wb); g.yeti?.update(wb); g.wendigo?.update(wb); g.skinwalker?.update(wb); g.cocainebear?.update(wb); g.mp?.update(wb); g.jumpscare?.update(wb); g.rougarou?.update(wb); g.elilbon?.update(wb); g.ufo?.update(wb); g.cryptids.update(wb); g.yachting?.update(wb); g.swamps?.update(wb); g.tour?.update(wb); g.plains?.update?.(wb); g.airfield?.update(wb); g.trophywall?.update(wb);
+      if (live) { g.animals.update(wb); g.weatherfauna?.update(wb); g.seamonster?.update(wb); }
+    }
+    slowHours += gameHours; if (ws && live) { g.survival.update(ws, slowHours); g.camp.update(ws, slowHours); g.shop.update(); slowHours = 0; }
     else if (g.modal) g.hunting.update(dt);
     accHours += gameHours; stTick -= dt; if (stTick <= 0) { stTick = 1; g.storage.tick(accHours); accHours = 0; }
     // jobs board refresh on new day
@@ -375,7 +390,7 @@ function loop() {
     else if (v && v.on && v.radioOn && !v.isHorse) { route = 'store'; rpos = v.pos; }
     else if (g.storeRadio && g.greg.visible && camera.position.distanceTo(g.storeRadio.pos) < 30) { route = 'store'; rpos = g.storeRadio.pos; }
     if (g.radio.out && (route !== g.radio.route || route === 'store')) g.radio.setRoute(route, rpos);
-    if ((g._hudN = (g._hudN || 0) + 1) % 3 === 0 || g.modal) g.ui.updateHUD(); // 20 times a second, all at once: a picture frame that leaves the page alone is much cheaper for the browser
+    if (g.modal || turn(3, dt, 10)) g.ui.updateHUD(); // 10 times a second, all at once: a picture that leaves the page alone is much cheaper for the browser
     // mouse-capture hint (hidden after a while in drag-to-look mode so it doesn't nag)
     const inp = g.input; const fallback = inp.dragLook || inp.freeLook;
     if (inp.locked || g.modal) g._dragSince = 0; else if (fallback && !g._dragSince) g._dragSince = performance.now();
@@ -390,13 +405,13 @@ function loop() {
     g.greg.update(dt); g.hank.update(dt); g.cash.update(dt);
     g.vehicles.traffic?.update(dt);
   }
-  updateLights(g, dt); lightCutouts(g.weather.daylight); turnHeads(g.camera);
-  g.weather.update(dt, camera.position); g.terrain.update(dt); g.wakes?.update(dt, g.weather.daylight, innerHeight * 0.9);
+  const wl = turn(4, dt, 30); if (wl) { updateLights(g, wl); lightCutouts(g.weather.daylight); turnHeads(g.camera); g.terrain.update(wl); }
+  const wet = g.weather.precip > 0.02 || !g.playing, ww = wet ? dt : turn(5, dt, 30); if (ww) g.weather.update(ww, camera.position); g.wakes?.update(dt, g.weather.daylight, innerHeight * 0.9);
   g.viewLimit.update(dt); const cap = g.viewCap || 1e9, viewDist = Math.min(VIEW, g.regionCap || 1e9, cap); // cap: the fog wall on really old PCs
   g.vegetation.update(camera.position, cap); g.backdrop.visible = cap > 1500 && (g.regions?.at || 'A') === 'A';
   g.terrain.updateTiles(camera.position, viewDist, g.viewCap ? 130 : 320, cap);
   updateDistanceCulling(g, dt, viewDist);
-  g.regions?.update(dt); if (g.playing) g.groundShade.update();
+  g.regions?.update(dt); if (g.playing && turn(6, dt, 60)) g.groundShade.update();
   g.grass.update(player.vehicle ? player.vehicle.pos : player.pos);
   g.audio.update(dt);
   g.viewLimit.apply();

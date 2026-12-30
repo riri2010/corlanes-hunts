@@ -155,7 +155,7 @@ class TreeShade {
 // Grass, dry grass and ferns around the player. The patches sit on a wrapping grid: walking only works out the strip that comes into view
 export class GrassField {
   constructor(game, count = 0) {
-    this.game = game; this.sp = 1.15; this.n = 46; this.R = this.n * this.sp / 2 - 1; const N = this.n * this.n; this.key = new Int32Array(N * 2).fill(1e9); this.at = [1e9, 1e9];
+    this.game = game; this.sp = 1.3; this.n = 32; this.R = this.n * this.sp / 2 - 1; const N = this.n * this.n; this.key = new Int32Array(N * 2).fill(1e9); this.at = [1e9, 1e9];
     const g = new THREE.InstancedBufferGeometry(), pos = [], uv = [], idx = []; for (let k = 0; k < 2; k++) { const a = k * Math.PI / 2 + 0.4, c = Math.cos(a) / 2, s = Math.sin(a) / 2, o = k * 4; pos.push(-c, 0, -s, c, 0, s, c, 1, s, -c, 1, -s); uv.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(8).fill([0, 1, 0]).flat(), 3)); g.setIndex(idx);
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); this.b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aPos', this.a); g.setAttribute('aTint', this.b); g.instanceCount = N;
@@ -164,11 +164,11 @@ export class GrassField {
   }
   cell(k, i, j) {
     const T = this.game.terrain, sp = this.sp, A = this.a.array, B = this.b.array, o = k * 4, hx = hash2(i, j), hz = hash2(j + 7, i - 3), x = (i + hx) * sp, z = (j + hz) * sp; A[o + 3] = 0;
-    const field = T.inField(x, z), fd = T.forestDensity(x, z), pl = smoothstep(PLAINS.r + 50, PLAINS.r * 0.6, Math.hypot(x - PLAINS.x, z - PLAINS.z)), roll = hash2(i * 3, j * 5); if (roll > (field ? 0.97 : fd > 0.6 ? 0.62 : 0.88)) return;
+    const field = T.inField(x, z), fd = T.forestDensity(x, z), pl = smoothstep(PLAINS.r + 50, PLAINS.r * 0.6, Math.hypot(x - PLAINS.x, z - PLAINS.z)), roll = hash2(i * 3, j * 5); if (roll > (field ? 0.6 : fd > 0.6 ? 0.5 : 0.7)) return;
     if (T.inTown(x, z, -40)) return; const rn = T.roadNear(x, z); if (rn && rn.d < rn.s.half + 1) return; if (T.rawDepth(x, z) > 0.02 || T.sandAt(x, z) || (x > 540 && x < 610 && cropFlat(x, z))) return;
     const G = this.game; if (G.physics && G.physics.insideInterior(x, z)) return; if (G.noGrass && G.noGrass.some((r) => { const dx = x - r.x, dz = z - r.z; return Math.abs(dx * r.c - dz * r.s) < r.hx && Math.abs(dx * r.s + dz * r.c) < r.hz; })) return; // building slabs
     const y = T.heightAt(x, z), nr = T.normalAt(x, z, _n) || _n; if (nr.y < 0.72) return; const c = T.colorAt(x, z, y, nr.y), g = c[1] - Math.max(c[0], c[2]); if (y > 300 && g < 0.01) return;
-    const kind = field || (pl > 0.2 && hz < 0.75) || hash2(i >> 3, j >> 3) < 0.16 ? 1 : fd > 0.5 && hash2(i >> 2, j >> 2) < 0.4 ? 2 : 0, s = (field ? 1.25 : 0.56 + pl * 0.4 + (kind === 2 ? 0.25 : 0)) * (0.7 + hash2(i, j * 9) * 0.65);
+    const kind = field || (pl > 0.2 && hz < 0.75) || hash2(i >> 3, j >> 3) < 0.16 ? 1 : fd > 0.5 && hash2(i >> 2, j >> 2) < 0.4 ? 2 : 0, s = (field ? 0.95 : 0.56 + pl * 0.4 + (kind === 2 ? 0.25 : 0)) * (0.7 + hash2(i, j * 9) * 0.65);
     // take on the colour of the ground it grows from, so a meadow reads as one thing instead of a lawn with dots on it
     const M = MEAN[kind], own = kind === 2 ? 0.7 : 0.35, v = (0.95 + hx * 0.4) * 1.25; A[o] = x; A[o + 1] = y - 0.04; A[o + 2] = z; A[o + 3] = s; for (let q = 0; q < 3; q++) B[o + q] = v * (own + (1 - own) * Math.min(3, c[q] / M[q])) * (q === 0 ? 0.94 + hz * 0.12 : 1); B[o + 3] = kind + hx * 0.9;
   }

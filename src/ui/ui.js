@@ -75,9 +75,9 @@ export class UI {
     const wa = Math.round(windTo - deg); if (wa !== this._wa) { this._wa = wa; $('windArrow').setAttribute('transform', `rotate(${wa} 20 20)`); }
     const h = g.hunting;
     this.setStyle($('crosshair'), 'display', (h?.aiming && h.scoped) || h?.binos ? 'none' : '');
-    this._radioShow = (this._radioShow || 0) - 1 / 20;
-    if ((this._mmF = (this._mmF || 0) + 1) % 3 === 0) this.drawMinimap();
-    this._hudT = (this._hudT || 0) - 1; if (this._hudT > 0) return; this._hudT = 3;
+    this._radioShow = (this._radioShow || 0) - 1 / 10;
+    if ((this._mmF = (this._mmF || 0) + 1) % 2 === 0) { this.drawMinimap(); return; } // one or the other, never both in one picture
+    this._hudT = (this._hudT || 0) - 1; if (this._hudT > 0) return; this._hudT = 2;
     this.setText('clock', t.clock());
     this.setText('wx', `${t.dateStr()} · ${W.label()} · ${Math.round(W.tempAt(p.pos.y))}°C`);
     this.setText('windTxt', `${Math.round(W.windSpeed)} km/h`);

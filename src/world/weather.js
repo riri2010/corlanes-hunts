@@ -8,7 +8,7 @@ const SKY_VS = `uniform vec3 uSunDir, uZenith, uHorizon, uGround, uSunCol; unifo
 void main(){ vDir = position; vec3 d = normalize(position); float h = d.y, sd = max(dot(d, uSunDir), 0.0);
   vSky = mix(mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.45)), uGround, smoothstep(0.0, -0.2, h)) + uSunCol * (pow(sd, 10.0) * 0.35 + pow(sd, 3.0) * 0.08) * uSunVis * (1.0 - uCloud * 0.85); vGlow = pow(sd, 5.0) * 0.4 * uSunVis;
   vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`;
-// The gradient and the sun's glow are worked out per corner of the dome; only the sun's disc, the stars and three cloud lookups are per pixel
+// The gradient and the sun's glow are worked out per corner of the dome; only the sun's disc, the stars and one cloud lookup are per pixel
 const SKY_FS = `
 uniform vec3 uSunDir, uMoonDir, uSunCol, uCloudCol, uWallCol; uniform sampler2D uNoise; uniform float uCloud, uNight, uSunVis, uFlash, uWall; uniform vec2 uWindOff;
 varying vec3 vDir, vSky; varying float vGlow;
@@ -22,9 +22,9 @@ void main(){
   }
   if (h > -0.02) {
     vec2 uv = (d.xz / (max(h, 0.0) + 0.12) * 0.9 + uWindOff) * 0.06875;
-    float a = texture2D(uNoise, uv).r, n = a * 0.7 + texture2D(uNoise, uv * 3.09 + 0.5).r * 0.3, n2 = texture2D(uNoise, uv + uSunDir.xz * 0.02).r;
+    float n = texture2D(uNoise, uv * 1.6).r;
     float c = smoothstep(0.82 - uCloud, 1.32 - uCloud, n);
-    vec3 cc = uCloudCol * clamp(0.93 + (a - n2) * 1.6 * uSunVis - max(0.0, n - 0.62) * 0.9, 0.55, 1.28) + uSunCol * vGlow;
+    vec3 cc = uCloudCol * (0.98 - max(0.0, n - 0.6) * 0.9) + uSunCol * vGlow;
     col = mix(col, cc, c * smoothstep(-0.02, 0.18, h) * 0.97);
   }
   gl_FragColor = vec4(col + uFlash, 1.0);
