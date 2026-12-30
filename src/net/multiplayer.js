@@ -49,7 +49,7 @@ class Remote {
     this.human.visible = true;
     if (!kind) return;
     let m = null; try { if (kind === 'plane') { const P = buildPlaneModel(); m = { g: P.root, wheels: [], seat: new THREE.Vector3(0.28, 0.1, -0.04), plane: true }; P.ring && (P.ring.visible = false); if (P.cabin) P.cabin.visible = true; } else if (VEHICLES[kind]) m = buildModel(VEHICLES[kind], paint ?? VEHICLES[kind].color); } catch (e) { m = null; }
-    if (!m) return; m.cab = !!VEHICLES[kind]?.cab || kind === 'plane'; this.veh = m; this.group.add(m.g); this.human.visible = !m.cab;
+    if (!m) return; m.cab = !!VEHICLES[kind]?.cab || kind === 'plane'; m.drop = VEHICLES[kind]?.type === 'horse' ? 1.34 : 1.25; this.veh = m; this.group.add(m.g); this.human.visible = !m.cab;
   }
   // the cars this player has left parked, so everyone sees them
   setParked(list) {
@@ -93,7 +93,7 @@ class Remote {
     if (this.rd) { // riding as a passenger in somebody's car: sit in the other seat (hidden inside closed cabs)
       const dr = this.mp.driverOf(this.rd); const d = dr ? dr.pos.distanceTo(cam.position) : 1e9; this.group.visible = !!dr && !dr.cab && d < 600 && d > 0.01; if (!this.group.visible) return;
       this.group.position.copy(dr.pos); this.group.rotation.set(0, 0, 0); const sp = passSeat(dr.seat).applyEuler(new THREE.Euler(0, dr.yaw, 0));
-      this.human.visible = true; this.human.position.set(sp.x, sp.y - 0.55, sp.z); this.human.rotation.y = dr.yaw; this.st.sit = true; this.st.speed = 0; this.st.anim = this.rd ? null : 'drive'; animateHuman(this.human, this.st, dt); this.tag.visible = d < 160; this.tag.position.set(sp.x, sp.y + 0.7, sp.z); if (this.veh) { this.group.remove(this.veh.g); this.veh = null; this.vkey = null; } return;
+      this.human.visible = true; this.human.position.set(sp.x, sp.y - 1.25, sp.z); this.human.rotation.y = dr.yaw; this.st.sit = true; this.st.speed = 0; this.st.anim = this.rd ? null : 'drive'; animateHuman(this.human, this.st, dt); this.tag.visible = d < 160; this.tag.position.set(sp.x, sp.y + 0.7, sp.z); if (this.veh) { this.group.remove(this.veh.g); this.veh = null; this.vkey = null; } return;
     }
     const k = Math.min(1, dt * 12); const d = this.pos.distanceTo(cam.position); if (performance.now() - this.lastT < 400) this.want.addScaledVector(this.vel, dt); this.pos.lerp(this.want, k); // keeps gliding between 10 Hz updates
     let dy = this.wantYaw - this.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; this.yaw += dy * k;
@@ -102,7 +102,7 @@ class Remote {
     if (this.veh) {
       const m = this.veh.g; if (this.veh.plane) { this.q.slerp(this.wantQ, k); m.position.set(0, 0, 0); m.quaternion.copy(this.q); this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); this.tag.position.y = 3; }
       else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); m.rotation.y = this.yaw; for (const w of this.veh.wheels) { w.spin.rotation.x += (this.speed / w.r) * dt; } const u = m.userData.tf; if (u) this.strideRobot(u, dt); }
-      if (!this.veh.cab) { const sp = this.veh.seat.clone().applyEuler(new THREE.Euler(0, this.yaw, 0)); this.human.position.set(sp.x, sp.y - 0.55, sp.z); this.human.rotation.y = this.yaw; this.st.sit = true; this.st.speed = 0; this.st.anim = this.rd ? null : 'drive'; animateHuman(this.human, this.st, dt); }
+      if (!this.veh.cab) { const sp = this.veh.seat.clone().applyEuler(new THREE.Euler(0, this.yaw, 0)); this.human.position.set(sp.x, sp.y - this.veh.drop, sp.z); this.human.rotation.y = this.yaw; this.st.sit = true; this.st.speed = 0; this.st.anim = this.rd ? null : 'drive'; animateHuman(this.human, this.st, dt); }
     } else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); this.human.position.set(0, 0, 0); this.human.rotation.y = this.yaw; this.st.sit = false; this.st.anim = null; this.st.crouch = damp(this.st.crouch || 0, this.low ? 1 : 0, 10, dt); this.st.speed = this.speed; animateHuman(this.human, this.st, dt); }
   }
   // a friend's Transformer: unfold into the robot when they do, and stride along with them

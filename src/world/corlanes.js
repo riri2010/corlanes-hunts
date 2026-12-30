@@ -71,6 +71,9 @@ export function buildCorlanes(game, parent) {
   b.box(40.6, 0.6, 3.2, Mats.concrete(0x8c8a85), 0, -0.5, 15.8, { collide: false, cast: false });
   for (let x = -20; x <= 20; x += 5) b.box(0.22, 3.4, 0.22, Mats.wood(0x5a3a22), x, 1.7, 17.2);
   const awn = b.box(41, 0.15, 3.6, Mats.metal(0x2c4a33), 0, 3.5, 15.7, { collide: false }); awn.rotation.x = 0.08;
+  // Earl's bench, looking out over the lot
+  for (const [w, h, d, y, z] of [[1.6, 0.06, 0.2, 0.42, 16.02], [1.6, 0.06, 0.2, 0.42, 16.25], [1.6, 0.12, 0.05, 0.66, 15.86], [1.6, 0.12, 0.05, 0.84, 15.83]]) b.box(w, h, d, Mats.wood(0x7a5230), -8, y, z, { collide: false });
+  for (const x of [-8.65, -7.35]) { b.box(0.07, 0.4, 0.42, Mats.metal(0x26282a), x, 0.2, 16.12, { collide: false }); b.box(0.07, 0.5, 0.05, Mats.metal(0x26282a), x, 0.66, 15.9, { collide: false }); }
   // steps
   b.box(4, 0.14, 0.6, Mats.wood(0x6e5236), 0, -0.07, 17.7, { collide: false });
   // parking lot

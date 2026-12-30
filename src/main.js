@@ -74,6 +74,7 @@ import { SaveSystem } from './systems/save.js';
 import { esc } from './core/utils.js';
 import { fastScene } from './core/rig.js';
 import { GroundShade } from './world/groundShade.js';
+import { ViewLimit } from './core/viewLimit.js';
 import { Warmup, lamps, nextFrame } from './core/warmup.js';
 import { setTexQuality, worldTexReady } from './core/textures.js';
 
@@ -105,7 +106,7 @@ function detectLowSpec() {
   let low = reasons.includes('integrated graphics') || reasons.includes('no WebGL2') || (mem && mem <= 4);
   // manual override from the address bar: ...?lowspec=1 forces the old-laptop path, ?lowspec=0 turns it off
   const q = new URLSearchParams(location.search).get('lowspec'); if (q === '1') { low = true; reasons.push('forced by ?lowspec=1'); } else if (q === '0') low = false;
-  return { low, reasons, gpu };
+  return { low, reasons, gpu, strong: q === '0' };
 }
 
 const MONSTERS = ['bigfoot', 'yeti', 'wendigo', 'rougarou', 'elilbon', 'skinwalker', 'cocainebear', 'seamonster'];
@@ -127,14 +128,14 @@ async function boot() {
   await setLoad('Shaping the land…', 0.04);
   game.terrain = new Terrain(); game.terrain.generate();
   await setLoad('Laying gravel roads and lease roads…', 0.18);
-  scene.add(game.terrain.buildMesh()); scene.add(game.terrain.buildRoads()); scene.add(game.terrain.buildWater()); scene.add(game.terrain.buildBackdrop());
+  scene.add(game.terrain.buildMesh()); scene.add(game.terrain.buildRoads()); scene.add(game.terrain.buildWater()); scene.add(game.backdrop = game.terrain.buildBackdrop());
   game.physics = new Physics(game); game.wakes = new Wakes(scene);
   await setLoad('Growing spruce, pine and aspen…', 0.32);
   game.vegetation = new Vegetation(game); game.vegetation.generate(game.physics); scene.add(game.vegetation.group);
   game.grass = new GrassField(game); scene.add(game.grass.mesh);
   game.swamps = new SwampLife(game);
   game.time = new GameTime(); game.weather = new Weather(game); game.weather.setType('partly', true);
-  game.post = new Post(game); game.warm = new Warmup(game);
+  game.post = new Post(game); game.warm = new Warmup(game); game.viewLimit = new ViewLimit(game);
   game.weather.update(0.01, camera.position); game.post.updateEnv(0, true); game.warm.begin(scene); // the sky must light things before their shaders are made, or they're all made twice
 
   await setLoad('Opening up Corlanes…', 0.5);
@@ -213,7 +214,7 @@ function makeTownsfolk(g) {
   const H = g.terrain.townH + 0.2; const V = (x, z) => new THREE.Vector3(x, H, z);
   const C = g.corlanes;
   return [
-    new Townsperson(g, 'Earl', { old: 1, skin: 0xd8a888, shirt: 0x5a4a3a, pants: 0x3a3a3a, hair: 0xd8d8d0, beard: 0xd0d0c8, cap: 0x8a1a1a, wide: 1.05 }, [C.w(-8, 16.2)], { sit: true, yaw: Math.PI }),
+    new Townsperson(g, 'Earl', { old: 1, skin: 0xd8a888, shirt: 0x5a4a3a, pants: 0x3a3a3a, hair: 0xd8d8d0, beard: 0xd0d0c8, cap: 0x8a1a1a, wide: 1.05 }, [C.w(-8, 16.2)], { sit: true, yaw: 0 }),
     new Townsperson(g, 'Marcy', { fem: 1, style: 'long', skin: 0xf0c8a8, shirt: 0x8a3a5a, pants: 0x34445e, hair: 0x6a3a1a }, [V(60, 230), V(110, 238), V(180, 236), V(230, 250), V(120, 262)]),
     // Wes Lindqvist runs the counter at Fireweed Building Supply; John Dutton sells cattle and farm supplies by the livestock board
     new Shopkeeper(g, 'Wes', { skin: 0xc89870, shirt: 0xd8a02a, vest: 0xff6a00, pants: 0x4a4a3a, cap: 0xd8d8d0, beard: 0x3a2a1a, tag: 'WES', wide: 1.05 }, g.supplyCounter, 0, {
@@ -358,8 +359,8 @@ addEventListener('keydown', (e) => { if (e.code === 'Escape' && game.ui?.isOpen(
 let accHours = 0, stTick = 0;
 function loop() {
   requestAnimationFrame(loop);
-  const g = game; const dt = Math.min(g.clock.getDelta(), 0.05); const { player, camera } = g;
-  const live = g.playing && !g.modal;
+  const g = game, real = g.clock.getDelta(), dt = Math.min(real, 0.05); const { player, camera } = g;
+  const live = g.playing && !g.modal; g.viewLimit.watch(real * 1000, live);
   if (g.playing) {
     if (live) { g.time.update(dt); g.input.beginFrame(dt); }
     const gameHours = live ? dt * g.time.scale / 3600 : 0;
@@ -402,15 +403,14 @@ function loop() {
   }
   updateLights(g, dt); lightCutouts(g.weather.daylight); turnHeads(g.camera);
   g.weather.update(dt, camera.position); g.terrain.update(dt); g.wakes?.update(dt, g.weather.daylight, innerHeight * 0.9);
-  const viewDist = Math.min(VIEW, g.regionCap || 1e9);
-  g.vegetation.update(camera.position, viewDist);
-  g.terrain.updateTiles(camera.position, viewDist, 320);
+  g.viewLimit.update(dt); const cap = g.viewCap || 1e9, viewDist = Math.min(VIEW, g.regionCap || 1e9, cap); // cap: the fog wall on really old PCs
+  g.vegetation.update(camera.position, cap); g.backdrop.visible = cap > 1500 && (g.regions?.at || 'A') === 'A';
+  g.terrain.updateTiles(camera.position, viewDist, g.viewCap ? 130 : 320, cap);
   updateDistanceCulling(g, dt, viewDist);
   g.regions?.update(dt); if (g.playing) g.groundShade.update();
   g.grass.update(player.vehicle ? player.vehicle.pos : player.pos);
   g.audio.update(dt);
-  const far = g.regionCap ? viewDist * 4 : 5200; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
-  g.post.updateEnv(dt);
+  g.viewLimit.apply(); g.post.updateEnv(dt);
   g.post.frame(dt);
   g.input.endFrame();
 }

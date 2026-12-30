@@ -133,7 +133,7 @@ export class Regions {
     }
     if (at === 'B' && this.B) {
       this.B.update(dt);
-      this.B.updateTiles(new THREE.Vector3(cam.x - OX, cam.y, cam.z), 700, 320);
+      this.B.updateTiles(new THREE.Vector3(cam.x - OX, cam.y, cam.z), 700, g.viewCap ? 130 : 320, g.viewCap || 1e9); this.parts.back.visible = !g.viewCap || g.viewCap > 1500;
       this.tickParts?.forEach((fn) => fn(dt, this));
     } else if (at === 'C' && this.city && this.at === 'C') {
       const W = g.weather, night = W?.night || 0, day = W?.daylight ?? 1;

@@ -380,13 +380,13 @@ export class Terrain {
     return group;
   }
   // Pick each tile's detail level from its distance to the camera (called every frame; cheap).
-  updateTiles(camPos, viewDist, nearDist = 450) {
+  updateTiles(camPos, viewDist, nearDist = 450, cap = 1e9) {
     if (!this.tiles) return;
     for (const t of this.tiles) {
       const d = Math.max(0, Math.hypot(t.cx - camPos.x, t.cz - camPos.z) - t.r);
-      const lvl = d < nearDist ? 0 : d < nearDist * 2.2 ? 1 : 2; // far tiles stay drawn (the backdrop needs a horizon)
+      const lvl = d > cap ? -1 : d < nearDist ? 0 : d < nearDist * 2.2 ? 1 : 2; // far tiles stay drawn (the backdrop needs a horizon), unless fog hides them (cap)
       if (lvl === t.cur) continue;
-      if (t.cur >= 0) t.lods[t.cur].visible = false; t.lods[lvl].visible = true; t.cur = lvl;
+      if (t.cur >= 0) t.lods[t.cur].visible = false; if (lvl >= 0) t.lods[lvl].visible = true; t.cur = lvl;
     }
   }
 

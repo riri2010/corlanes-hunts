@@ -88,10 +88,10 @@ export class Post {
     const key = `${(W.daylight * 20) | 0}_${(W.cur.cloud * 10) | 0}_${(W.night * 10) | 0}`;
     if (!force && this.envT > 0 && key === this.envKey) return;
     this.envT = 20; this.envKey = key;
-    const sky = W.sky; const parent = sky.parent; const pos = sky.position.clone();
+    const wall = W.skyU.uWall.value; W.skyU.uWall.value = 0; const sky = W.sky; const parent = sky.parent; const pos = sky.position.clone();
     this.envScene.add(sky); sky.position.set(0, 0, 0);
     const prevFog = this.envScene.fog; const rt = this.pmrem.fromScene(this.envScene, 0, 1, 6000);
-    parent.add(sky); sky.position.copy(pos); this.envScene.fog = prevFog;
+    parent.add(sky); sky.position.copy(pos); this.envScene.fog = prevFog; W.skyU.uWall.value = wall;
     this.envRT = rt; g.scene.environment = rt.texture;
   }
   frame(dt) {

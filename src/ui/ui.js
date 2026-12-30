@@ -316,6 +316,7 @@ export class UI {
         <span>Minimap</span><label><input type="checkbox" id="setMm" ${s.minimap !== false ? 'checked' : ''}> show where you are, top right</label>
         <span>Bigfoot chases</span><label><input type="checkbox" id="setBf" ${s.bigfootChase !== false ? 'checked' : ''}> sometimes he charges at you</label>
         <span>Hunter vision when crouching</span><label><input type="checkbox" id="setHv" ${s.hunterVision !== false ? 'checked' : ''}> grey world, yellow animals</label>
+        <span>Short view for old PCs</span><label><input type="checkbox" id="setFog" ${g.viewLimit.on ? 'checked' : ''}> thick fog in the distance, runs faster</label>
       </div></div>
       <div class="pfoot"><button data-cabin title="Shortcut: K">🏠 Go to barn</button><button data-store title="Shortcut: J">🏪 Go to Corlanes</button><button data-dealer title="Shortcut: U">🚙 Go to dealership</button><button data-feed title="Shortcut: L">🐄 Go to cow store</button><button data-supply>🔨 Go to building store</button><button data-frost>❄️ Go to Frostbite Basin</button>${g.regions && g.regions.at !== 'A' ? `<button data-leave>🚪 Leave ${g.regions.at === 'C' ? 'Edmonton' : 'the Dunes'}</button>` : ''}<button data-town>🛍 Town shops & casino</button><button data-warp title="Shortcut: F2">🌀 Teleport</button><button data-mp>🌐 Multiplayer</button><button data-controls>Controls</button><button data-title>Quit to title</button><button class="primary" data-close>Resume</button></div></div>`, (el) => {
       el.querySelector('[data-cabin]').onclick = () => g.property.goHome();
@@ -330,7 +331,7 @@ export class UI {
       bindR('#setSens', 'sensitivity'); bindR('#setMus', 'musicVol', () => g.audio.applyVolumes()); bindR('#setSfx', 'sfxVol', () => g.audio.applyVolumes());
       el.querySelector('#setDiff').onchange = (e) => { s.difficulty = e.target.value; g.saveSettings(); g.ui.note('Hunting difficulty: ' + e.target.selectedOptions[0].textContent.split(':')[0], 'info'); };
       el.querySelector('#setTrans').onchange = (e) => { s.manual = e.target.value === 'manual'; g.saveSettings(); const v = g.player.vehicle; if (v && s.manual) v.mGear = v.fitGear(); };
-      bindR('#setHv', 'hunterVision'); bindR('#setMm', 'minimap'); bindR('#setBf', 'bigfootChase');
+      bindR('#setHv', 'hunterVision'); bindR('#setMm', 'minimap'); bindR('#setFog', 'shortView'); bindR('#setBf', 'bigfootChase');
       el.querySelector('[data-controls]').onclick = () => this.openControls();
       el.querySelector('[data-title]').onclick = () => { this.close(); g.toTitle(); };
     });

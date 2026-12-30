@@ -7,7 +7,7 @@ import { FROSTBITE } from './layout.js';
 const SKY_VS = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`;
 const SKY_FS = `
 uniform vec3 uSunDir; uniform vec3 uMoonDir; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround; uniform vec3 uSunCol; uniform vec3 uCloudCol;
-uniform sampler2D uNoise; uniform float uCloud; uniform float uNight; uniform float uSunVis; uniform float uFlash; uniform vec2 uWindOff;
+uniform sampler2D uNoise; uniform float uCloud; uniform float uNight; uniform float uSunVis; uniform float uFlash; uniform vec2 uWindOff; uniform float uWall; uniform vec3 uWallCol;
 varying vec3 vDir;
 float hash3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
 float fbm(vec2 p){ return texture2D(uNoise, p * 0.125).r; } // ready-made cloud noise: a few lookups instead of 20 layers of maths per pixel
@@ -36,6 +36,7 @@ void main(){
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, uWallCol, uWall * (1.0 - smoothstep(0.1, 0.5, h))); // short view: the foot of the sky is the same fog that hides the land
 }`;
 
 const PRECIP_VS = `
@@ -93,7 +94,7 @@ export class Weather {
     this.skyU = {
       uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uMoonDir: { value: new THREE.Vector3(0, 1, 0) }, uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() },
       uGround: { value: new THREE.Color(0.08, 0.09, 0.08) }, uSunCol: { value: new THREE.Color(1, 0.9, 0.7) }, uCloudCol: { value: new THREE.Color(1, 1, 1) },
-      uCloud: { value: 0.3 }, uNight: { value: 0 }, uSunVis: { value: 1 }, uFlash: { value: 0 }, uWindOff: { value: this.windOff }, uNoise: { value: cloudNoise() },
+      uCloud: { value: 0.3 }, uNight: { value: 0 }, uSunVis: { value: 1 }, uFlash: { value: 0 }, uWindOff: { value: this.windOff }, uNoise: { value: cloudNoise() }, uWall: { value: 0 }, uWallCol: { value: new THREE.Color() },
     };
     const sky = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 16), new THREE.ShaderMaterial({ uniforms: this.skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false }));
     sky.frustumCulled = false; sky.renderOrder = -10; this.sky = sky; scene.add(sky);

@@ -1,7 +1,7 @@
 // A highway tunnel: a lit concrete tube that follows the ground, a portal facade at the mouth and a dark end wall.
 // Used on both sides of the Hollow Dunes crossing. Cheap: ~15 boxes per 4 m segment pair, no per-frame work.
 import * as THREE from 'three';
-import { Builder, Mats } from '../buildings.js';
+import { Builder, Mats, boxGeo } from '../buildings.js';
 
 // o: { name, mouth:{x,z}, end:{x,z}, hAt(x,z), sign, sub, colliders[] (out) }
 export function buildTunnel(game, parent, o) {
@@ -21,6 +21,9 @@ export function buildTunnel(game, parent, o) {
     }
     b.mesh(new THREE.BoxGeometry(len, 0.9, HW * 2 + 1.6), dark, lx, y + HT + 0.5, 0, { rz: pitch }); // roof slab
     b.mesh(new THREE.BoxGeometry(len, 0.4, HW * 2 + 1.6), conc, lx, y + HT + 1.15, 0, { rz: pitch, cast: false }); // cap
+    const roll = Math.atan2(o.hAt(...b.world(lx, -HW)) - o.hAt(...b.world(lx, HW)), HW * 2); // the road, tipped with the ground under it
+    b.mesh(boxGeo(len, 0.1, HW * 2 + 0.2, 4), roadMat, lx, y + 0.06, 0, { rx: roll, rz: pitch, cast: false });
+    if (i % 2 === 0) b.mesh(new THREE.BoxGeometry(2.4, 0.1, 0.16), Mats.plain(0xd8b030, 0.8), lx, y + 0.07, 0, { rz: pitch, cast: false });
     if (i % 2 === 0) { for (const s of [-1, 1]) b.mesh(new THREE.BoxGeometry(2.2, 0.12, 0.5), lamp, lx, y + HT - 0.15, s * 2.6, { rz: pitch, cast: false }); }
     if (i % 3 === 1) for (const s of [-1, 1]) b.mesh(new THREE.BoxGeometry(0.5, 0.3, 0.12), Mats.emissive(0xff9a1a, 1.4), lx, y + 1.1, s * (HW - 0.05), { rz: pitch, cast: false }); // amber wall reflectors
   }

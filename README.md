@@ -16,6 +16,8 @@ then open http://localhost:8000.
 
 There is one graphics setting, tuned to run on ordinary laptops. On weak hardware the game draws a slightly softer picture; it decides once, at start-up. To force that, add `?lowspec=1` to the address.
 
+**Really old PCs** (4 GB of memory or less, two processor threads, or graphics from around 2015 and before) also get the short view: a wall of fog about 200 m out, with nothing drawn behind it (`src/core/viewLimit.js`). A weak PC that can't keep up switches it on by itself after a minute or so. There's a tick box in the pause menu, and `?fog=1` or `?fog=0` in the address forces it. Anything new that can be seen from far away should respect `game.viewCap` (0 = no limit).
+
 ## Keeping it smooth
 
 Anything built the moment it is first seen makes the game stop for a beat, so `src/core/warmup.js` gets it all ready behind the loading bar. Three rules keep it that way:

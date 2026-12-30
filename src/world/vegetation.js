@@ -101,8 +101,8 @@ export class Vegetation {
   setSeasonLeaves(month) { this.bare = month >= 11 || month <= 4; farUniforms.uBare.value = this.bare ? 1 : 0; this.stamp = -1; }
   // refill the nearby models when the camera has moved a few steps
   update(cam, drawDist) {
-    farUniforms.uFar.value = 2300; const dx = cam.x - this.at.x, dz = cam.z - this.at.z; this.shade.update(cam, this); if (dx * dx + dz * dz < 9 && this.stamp !== -1) return;
-    this.at.copy(cam); this.stamp = 1; const small = this.smallDist, R = Math.max(NEAR1, small), n = {}; for (const k in this.items) n[k] = 0; const near = (this.nearTrees = []);
+    farUniforms.uFar.value = Math.min(2300, drawDist); const dx = cam.x - this.at.x, dz = cam.z - this.at.z; this.shade.update(cam, this); if (dx * dx + dz * dz < 9 && this.stamp !== -1) return;
+    this.at.copy(cam); this.stamp = 1; const small = Math.min(this.smallDist, drawDist * 0.55), R = Math.max(NEAR1, small), n = {}; for (const k in this.items) n[k] = 0; const near = (this.nearTrees = []);
     const x0 = Math.floor((cam.x - R) / CELL), x1 = Math.floor((cam.x + R) / CELL), z0 = Math.floor((cam.z - R) / CELL), z1 = Math.floor((cam.z + R) / CELL);
     for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const c = this.cells.get(i * 4096 + j); if (!c) continue;
       for (const kind in c) { const d = this.items[kind], M = d.meshes[0].instanceMatrix.array, C = d.meshes[0].instanceColor.array, cap = C.length / 3, tree = TREE[kind];
