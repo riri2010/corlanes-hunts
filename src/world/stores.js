@@ -1,7 +1,7 @@
 // Fireweed Flats south side of the highway: the shop row (diner, general store, clinic, credit union, pawn shop),
 // the Lucky Caribou Casino and Cobus's Dirt Ridge Moto. Every building is a small flat-roofed shell with its own interior.
 import * as THREE from 'three';
-import { Builder, Mats, SlidingDoor, HingedDoor } from './buildings.js';
+import { Builder, Mats, SlidingDoor, HingedDoor, storefront } from './buildings.js';
 import { Shopkeeper } from '../entities/npc.js';
 import { mulberry32 } from '../core/utils.js';
 
@@ -36,7 +36,7 @@ function shell(game, parent, c) {
   b.box(w + 0.6, 0.3, d + 0.6, c.roof || Mats.metal(0x4a4e52), 0, H + 0.15, 0, { collide: false });
   b.box(w, 0.05, d, Mats.plain(0xe8e6e0, 0.9), 0, H - 0.03, 0, { collide: false, cast: false });
   b.box(w + 0.6, 1.5, 0.3, c.facade || ext, 0, H + 0.95, d / 2 + 0.15, { collide: false });
-  const s = c.sign; b.sign(s.text, w * 0.86, 1.15, 0, H + 0.95, d / 2 + 0.36, { w: 1024, h: Math.round(1024 * 1.15 / (w * 0.86)), ...s });
+  storefront(b, w, d, H); const s = c.sign; b.sign(s.text, w * 0.86, 1.15, 0, H + 0.95, d / 2 + 0.36, { w: 1024, h: Math.round(1024 * 1.15 / (w * 0.86)), ...s });
   if (c.awning) { const n = Math.floor((w - 1) / 0.8); for (let i = 0; i < n; i++) b.box(0.8, 0.1, 1.9, i % 2 ? c.awning[0] : c.awning[1], -w / 2 + 0.5 + 0.4 + i * 0.8, 3.05, d / 2 + 1.0, { collide: false }); b.box(w - 1, 0.32, 0.08, c.awning[0], 0, 2.9, d / 2 + 1.95, { collide: false }); for (const sx of [-1, 1]) b.cyl(0.05, 0.05, 3, Mats.plain(0x2a2a2a, 0.5, 0.5), sx * (w / 2 - 0.5), 1.5, d / 2 + 1.9); }
   if (!c.noDoor) new HingedDoor(b, 0, d / 2, 1.5, 2.4, { name: c.name + ' door', mat: Mats.glass() });
   b.interior(-w / 2, -d / 2, w / 2, d / 2, -0.5, H, c.name, c.floorKind || 'tile', { warm: true });

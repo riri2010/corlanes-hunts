@@ -18,7 +18,7 @@ export function buildMount(kind, scale = 1) { // wall trophy mount (head + antle
 export function buildCorlanes(game, parent) {
   const b = new Builder(game, parent); const T = game.terrain;
   const X = 40, Z = 195, Y = T.townH + 0.28;
-  b.begin(X, Y, Z, 0, 'Corlanes Sporting Goods');
+  b.trim = 0x1f3f2c; b.begin(X, Y, Z, 0, 'Corlanes Sporting Goods');
   game.storeSpot = b.worldV(0, 0, 23.5); game.storeLook = b.worldV(0, 0, 13); // quick-travel spot in the lot, facing the front door
   const H = 6, ext = Mats.siding(0x5b3a26), inner = Mats.siding(0xb48e60), trim = Mats.paint(0x1f3a2a);
   const place = (id, lx, ly, lz, ry = 0, s = 1) => {

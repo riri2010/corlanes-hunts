@@ -202,12 +202,13 @@ function house(game, parent, x, z, rot, color, r) {
   const w = 7 + r() * 3, d = 6 + r() * 2.5, ext = Mats.siding(color);
   b.foundation(-w / 2, -d / 2, w / 2, d / 2, 2); b.floor(-w / 2, -d / 2, w / 2, d / 2, 0, Mats.planks(0x8a6a48));
   b.wall(-w / 2, d / 2, w / 2, d / 2, 2.8, ext, [{ c: w * 0.3, w: 1, y0: 0, y1: 2.1 }, { c: w * 0.7, w: 1.6, y0: 0.9, y1: 2.1, glass: true }]);
-  b.box(1, 2.1, 0.06, Mats.paint(0x5a2a1a), -w / 2 + w * 0.3, 1.05, d / 2 + 0.02, { collide: true });
+  const accent = [0x5a2a1a, 0x2a4a3a, 0x24384e, 0x7a2a22][Math.floor(r() * 4)]; b.panelDoor(1, 2.1, -w / 2 + w * 0.3, d / 2 + 0.02, accent, true); b.shutters(-w / 2 + w * 0.7, 1.5, d / 2 + 0.16, 1.8, 1.2, accent);
+  b.porch(-w / 2 + w * 0.3, d / 2 + 0.12, Math.min(3.2, w * 0.4), 1.6, { h: 2.35 });
   b.wall(-w / 2, -d / 2, w / 2, -d / 2, 2.8, ext, [{ c: w * 0.5, w: 1.4, y0: 0.9, y1: 2.1, glass: true }]);
   b.wall(-w / 2, -d / 2, -w / 2, d / 2, 2.8, ext); b.wall(w / 2, -d / 2, w / 2, d / 2, 2.8, ext, [{ c: d * 0.5, w: 1.2, y0: 0.9, y1: 2.1, glass: true }]);
   b.box(w - 0.3, 2.7, d - 0.3, Mats.plain(0x2a2620, 1), 0, 1.4, 0, { collide: false, cast: false }); // dark interior volume
   b.roofGable(-w / 2, -d / 2, w / 2, d / 2, 2.8, 1.8 + r(), Mats.shingles([0x3b3633, 0x4a2a22, 0x2a3a4a][Math.floor(r() * 3)]), { alongX: true, gableMat: ext });
-  b.box(0.6, 1.6, 0.6, Mats.plain(0x6a3a2a), w / 4, 4.4, 0, { collide: false });
+  b.chimney(w / 4, 3.4, 0, 5.4);
   game.chimneys ||= []; game.chimneys.push(b.worldV(w / 4, 5.4, 0));
   // pickup in the driveway is added by vehicles module (static traffic)
   return b.group;

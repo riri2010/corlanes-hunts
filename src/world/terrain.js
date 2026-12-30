@@ -399,16 +399,16 @@ export class Terrain {
       const ss = R.samples; const paved = R.def.type === 'paved';
       const layers = paved ? [{ w: R.def.half + 1.4, mat: gravelMat, lift: 0.08, tile: 6 }, { w: R.def.half, mat: pavedMat, lift: 0.13, tile: 10 }] : [{ w: R.def.half, mat: R.def.type === 'trail' ? trailMat : gravelMat, lift: 0.1, tile: 6 }];
       for (const L of layers) {
-        const pos = [], uv = [], idx = []; let vlen = 0;
+        const pos = [], uv = [], idx = [], A = [-1, -0.5, 0, 0.5, 1], N = A.length; let vlen = 0;
         for (let i = 0; i < ss.length; i++) {
           const s = ss[i]; const px = -s.dz, pz = s.dx;
           if (i > 0) vlen += Math.hypot(s.x - ss[i - 1].x, s.z - ss[i - 1].z);
-          for (const side of [-1, 1]) {
-            const x = s.x + px * L.w * side, z = s.z + pz * L.w * side;
-            const y = Math.max(s.h - 0.05, this.heightAt(x, z)) + L.lift;
-            pos.push(x, y, z); uv.push(side < 0 ? 0 : 1, vlen / L.tile);
+          for (const a of A) { // five points across, so the road follows the ground and is a touch higher in the middle
+            const x = s.x + px * L.w * a, z = s.z + pz * L.w * a;
+            const y = Math.max(s.h - 0.05, this.heightAt(x, z)) + L.lift + (1 - a * a) * (paved ? 0.05 : 0.02);
+            pos.push(x, y, z); uv.push((a + 1) / 2, vlen / L.tile);
           }
-          if (i > 0) { const b = (i - 1) * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+          if (i > 0) for (let k = 0; k < N - 1; k++) { const b = (i - 1) * N + k; idx.push(b, b + 1, b + N, b + 1, b + N + 1, b + N); } // wound to face the sky
         }
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();

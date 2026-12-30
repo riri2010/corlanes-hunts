@@ -1,7 +1,7 @@
 // New settlements: Whistle Stop (a prairie railhead town on the Windswept Plains), Driftwood Bay (a fishing town on the Pacific with a pier and the sea marina), Bunker's Rest (a trapper's town
 // on the road to the bog), the Loon Lake Marina, and the franchise outlets (Fireweed Flats' chain row included).
 import * as THREE from 'three';
-import { Builder, Mats, HingedDoor } from './buildings.js';
+import { Builder, Mats, HingedDoor, storefront } from './buildings.js';
 import { Shopkeeper, Townsperson } from '../entities/npc.js';
 import { OCEAN } from './layout.js';
 import { CHAINS, OUTLETS } from '../systems/business.js';
@@ -39,7 +39,7 @@ function shop(game, parent, c) {
   b.box(w + 0.6, 0.3, d + 0.6, c.roof || Mats.metal(0x4a4e52), 0, H + 0.15, 0, { collide: false });
   b.box(w, 0.05, d, Mats.plain(0xe8e6e0, 0.9), 0, H - 0.03, 0, { collide: false, cast: false });
   b.box(w + 0.6, 1.5, 0.3, c.facade || ext, 0, H + 0.95, d / 2 + 0.15, { collide: false });
-  const s = c.sign; b.sign(s.text, w * 0.86, 1.15, 0, H + 0.95, d / 2 + 0.36, { w: 1024, h: Math.round(1024 * 1.15 / (w * 0.86)), ...s });
+  storefront(b, w, d, H); const s = c.sign; b.sign(s.text, w * 0.86, 1.15, 0, H + 0.95, d / 2 + 0.36, { w: 1024, h: Math.round(1024 * 1.15 / (w * 0.86)), ...s });
   if (c.awning) { const n = Math.floor((w - 1) / 0.8); for (let i = 0; i < n; i++) b.box(0.8, 0.1, 1.9, i % 2 ? c.awning[0] : c.awning[1], -w / 2 + 0.9 + i * 0.8, 3.05, d / 2 + 1.0, { collide: false }); b.box(w - 1, 0.32, 0.08, c.awning[0], 0, 2.9, d / 2 + 1.95, { collide: false }); for (const sx of [-1, 1]) b.cyl(0.05, 0.05, 3, Mats.plain(0x2a2a2a, 0.5, 0.5), sx * (w / 2 - 0.5), 1.5, d / 2 + 1.9); }
   new HingedDoor(b, 0, d / 2, 1.5, 2.4, { name: c.name + ' door', mat: Mats.glass() });
   b.interior(-w / 2, -d / 2, w / 2, d / 2, -0.5, H, c.name, 'wood', { warm: true });
@@ -58,10 +58,11 @@ function house(game, parent, h) {
   const b = new Builder(game, parent); const w = h.w || 7.2, d = h.d || 6, Y = game.terrain.heightAt(h.x, h.z) + 0.15; b.begin(h.x, Y, h.z, h.rot, 'house');
   b.foundation(-w / 2 - 0.2, -d / 2 - 0.2, w / 2 + 0.2, d / 2 + 0.2, 3); b.noGrass(-w / 2 - 1, -d / 2 - 1, w / 2 + 1, d / 2 + 3); b.box(w, 2.9, d, Mats.siding(h.col), 0, 1.45, 0);
   b.roofGable(-w / 2, -d / 2, w / 2, d / 2, 2.9, 1.5, Mats.shingles(h.roof || 0x4a3f3a), { alongX: true, over: 0.45, gableMat: Mats.siding(h.col) });
-  b.box(1.0, 2.0, 0.1, Mats.wood(0x5a3a22), 0, 1.0, d / 2 + 0.04, { collide: false });
-  for (const sx of [-1, 1]) { b.box(1.2, 1.0, 0.08, Mats.glass(), sx * 2.3, 1.7, d / 2 + 0.04, { collide: false }); b.box(1.4, 0.1, 0.12, Mats.plain(0xe8e4d8, 0.8), sx * 2.3, 1.2, d / 2 + 0.06, { collide: false }); }
-  b.box(w * 0.55, 0.18, 1.7, Mats.planks(0x8a6a48), 0, 0.12, d / 2 + 0.9, { collide: false }); b.box(0.5, 1.6, 0.5, Mats.concrete(0x7a5a4a), w / 2 - 1.4, 3.7, -1);
-  b.box(0.3, 0.3, 0.1, Mats.emissive(0xffd890, 1.4), 0.9, 2.4, d / 2 + 0.1, { collide: false, cast: false });
+  const accent = [0x5a2a1a, 0x24384e, 0x2a4a3a, 0x7a2a22][Math.abs(Math.round(h.x * 3 + h.z)) % 4];
+  b.panelDoor(1.0, 2.0, 0, d / 2 + 0.05, accent); b.casing(true, 0, d / 2, 0, d / 2, -0.5, 0.5, 0, 2.0, 0.2, 0xece6d8);
+  for (const sx of [-1, 1]) { b.window(1.2, 1.1, sx * 2.45, 1.7, d / 2 + 0.04); b.shutters(sx * 2.45, 1.7, d / 2 + 0.05, 1.44, 1.1, accent); for (const sz of [-1, 1]) b.box(0.16, 2.9, 0.16, Mats.plain(0xece6d8, 0.75), sx * w / 2, 1.45, sz * d / 2, { collide: false, cast: false }); }
+  b.porch(0, d / 2, w * 0.5, 1.7, { h: 2.4, roof: Mats.shingles(h.roof || 0x4a3f3a) }); b.chimney(w / 2 - 1.4, 3.4, -1, 5.1);
+  b.box(0.3, 0.3, 0.1, Mats.emissive(0xffd890, 1.4), 0.75, 1.95, d / 2 + 0.1, { collide: false, cast: false });
   game.lightAnchors.push({ name: 'porch', pts: [b.worldV(0.9, 2.3, d / 2 + 0.5)], color: 0xffd890, intensity: 5, dist: 9 });
   return b;
 }

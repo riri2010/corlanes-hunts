@@ -27,7 +27,7 @@ export class Property {
     const g = this.game, T = g.terrain; const pad = T.pads.find((p) => p.name === 'Your Cabin');
     const b = new Builder(g, parent); this.b = b; this.parent = parent;
     const Y = pad.h + 0.35; this.origin = new THREE.Vector3(pad.x, Y, pad.z);
-    b.begin(pad.x, Y, pad.z, 0, 'Your Cabin');
+    b.trim = null; b.begin(pad.x, Y, pad.z, 0, 'Your Cabin');
     // ---- the home: a classic red gambrel-roof barn (converted, so it's still lived in)
     const red = Mats.barn(0x9a2a1e), white = Mats.plain(0xf0ece2, 0.6), roofM = Mats.metal(0x5a5e62);
     const H = 3.4; // wall height
