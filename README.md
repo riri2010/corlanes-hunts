@@ -28,4 +28,8 @@ Anything built the moment it is first seen makes the game stop for a beat, so `s
 
 ## The animals
 
+Every surface on a building or road (siding, logs, brick, asphalt...) is a picture in `assets/textures/`, painted by `tools/surfaces/make.py`. The pictures are grey so one can be tinted any colour: see `Mats` in `src/world/buildings.js`. Shelves, racks and goods inside Corlanes come from `src/world/storefit.js`.
+
+All the recorded sounds are packed into `assets/sounds/sounds.mp3` by `tools/sounds/make.py`, which also writes `src/data/soundMap.js`. The recordings are public domain (`tools/sounds/CREDITS.md`); guns, engines and monster voices are built by the script. `src/core/audio.js` plays them.
+
 All the animals live in one file, `assets/models/animals.bin`. `tools/creatures/animals.py` sculpts them (size, build, coat, antlers: one line each near the top of the file), and `src/entities/animalModels.js` loads them. How they walk, run, sit and graze is in `src/entities/quadruped.js`. To change one, edit its line and run `python animals.py whitetail` from `tools/creatures` (it needs Python with numpy, scipy, scikit-image and bpy).

@@ -1,0 +1,61 @@
+# Sound recordings
+
+Every recording used is public domain (CC0), from [Freesound](https://freesound.org) by way of [ESC-50](https://github.com/karolpiczak/ESC-50). No credit is required; thank you anyway to:
+
+- [Water splash 1.wav](http://www.freesound.org/people/Adam_N/sounds/164594/) by Adam_N
+- [DogBARKING.wav](http://www.freesound.org/people/ahill86/sounds/207124/) by ahill86
+- [02 Cat Miauing](http://www.freesound.org/people/aminut/sounds/177614/) by aminut
+- [Thunder.wav](http://www.freesound.org/people/chrscrwfrd18/sounds/156993/) by chrscrwfrd18
+- [Lightening.wav](http://www.freesound.org/people/chrscrwfrd18/sounds/156999/) by chrscrwfrd18
+- [Cock-a-doodle-doo](http://www.freesound.org/people/cocoricosound/sounds/208021/) by cocoricosound
+- [20120720Thunder.wav](http://www.freesound.org/people/daveincamas/sounds/161519/) by daveincamas
+- [FX_Dog Barking.wav](http://www.freesound.org/people/davidmenke/sounds/231762/) by davidmenke
+- [Door Open and Close - Close Mic.wav](http://www.freesound.org/people/E-Audio/sounds/118624/) by E-Audio
+- [Polish hen cackling.wav](http://www.freesound.org/people/eksaa/sounds/232495/) by eksaa
+- [Water drop](http://www.freesound.org/people/Elfman-Rox/sounds/156907/) by Elfman-Rox
+- [Cow mooing in south of France (Limousin)](http://www.freesound.org/people/felix.blume/sounds/163727/) by felix.blume
+- [Bulls and cows in a field in Missouri, USA.](http://www.freesound.org/people/felix.blume/sounds/202795/) by felix.blume
+- [swallowing.wav](http://www.freesound.org/people/freakinbehemoth/sounds/243635/) by freakinbehemoth
+- [Door Knock - with urgency.wav](http://www.freesound.org/people/FreqMan/sounds/144510/) by FreqMan
+- [Rain on car roof.wav](http://www.freesound.org/people/jakobhandersen/sounds/73260/) by jakobhandersen
+- [Pig - Scream 5 - 96kHz.wav](http://www.freesound.org/people/JarredGibb/sounds/233151/) by JarredGibb
+- [Scie.aif](http://www.freesound.org/people/jcarrascovazquez/sounds/184077/) by jcarrascovazquez
+- [bird chirps.wav](http://www.freesound.org/people/keweldog/sounds/181132/) by keweldog
+- [bird chirps4.wav](http://www.freesound.org/people/keweldog/sounds/182795/) by keweldog
+- [20120202 Bangkok Thunderstorm](http://www.freesound.org/people/kijjaz/sounds/144891/) by kijjaz
+- [Fire Crackling 02.mp3](http://www.freesound.org/people/kingsrow/sounds/182368/) by kingsrow
+- [winter wind 01a.aiff](http://www.freesound.org/people/klangfabrik/sounds/117504/) by klangfabrik
+- [roaring wind.aiff](http://www.freesound.org/people/klangfabrik/sounds/117773/) by klangfabrik
+- [door hinge squeak creak o,c.aiff](http://www.freesound.org/people/kyles/sounds/51805/) by kyles
+- [door hinge squeak creak o,c.aiff](http://www.freesound.org/people/kyles/sounds/51805/) by kyles
+- [Distressed Mother Cow and Calves.wav](http://www.freesound.org/people/lolamadeus/sounds/194899/) by lolamadeus
+- [Distressed Mother Cow and Calves.wav](http://www.freesound.org/people/lolamadeus/sounds/194899/) by lolamadeus
+- [Distressed Mother Cow and Calves.wav](http://www.freesound.org/people/lolamadeus/sounds/194899/) by lolamadeus
+- [Distressed Mother Cow and Calves.wav](http://www.freesound.org/people/lolamadeus/sounds/194899/) by lolamadeus
+- [footsteps wet snow.wav](http://www.freesound.org/people/lwdickens/sounds/263501/) by lwdickens
+- [file0306_pond_frog_bird_3.wav](http://www.freesound.org/people/maphill/sounds/187201/) by maphill
+- [01-21 Footsteps, sneakers on gravel and leaves.wav](http://www.freesound.org/people/MentalSanityOff/sounds/218304/) by MentalSanityOff
+- [sea waves atmo.wav](http://www.freesound.org/people/monotraum/sounds/208810/) by monotraum
+- [footsteps on wood](http://www.freesound.org/people/Mydo1/sounds/198962/) by Mydo1
+- [crow 1](http://www.freesound.org/people/pepv/sounds/188287/) by pepv
+- [Cat meowing x5](http://www.freesound.org/people/peridactyloptrix/sounds/214759/) by peridactyloptrix
+- [Cat meow](http://www.freesound.org/people/philsapphire/sounds/256452/) by philsapphire
+- [thunderstorm.wav](http://www.freesound.org/people/raoul_slayer/sounds/101296/) by raoul_slayer
+- [Soft, Chilled Crickets Field Recording](http://www.freesound.org/people/rayjensen/sounds/202749/) by rayjensen
+- [Footsteps in Factory Hall on Wood and Concrete.wav](http://www.freesound.org/people/RutgerMuller/sounds/155858/) by RutgerMuller
+- [Wet Footsteps in Small Shower Cabin.wav](http://www.freesound.org/people/RutgerMuller/sounds/51147/) by RutgerMuller
+- [Wood_Knocks_2.aif](http://www.freesound.org/people/RutgerMuller/sounds/103999/) by RutgerMuller
+- [Fotsteg i p\xe5 v\xe5ta l\xf6v.wav](http://www.freesound.org/people/Ryding/sounds/94342/) by Ryding
+- [footsteps woodland.wav](http://www.freesound.org/people/soundmary/sounds/117630/) by soundmary
+- [fireworks exploding 1.wav](http://www.freesound.org/people/soundmary/sounds/117616/) by soundmary
+- [Knocking on a Door](http://www.freesound.org/people/thecluegeek/sounds/140841/) by thecluegeek
+- [120115_05 stones drop bath.WAV](http://www.freesound.org/people/toiletrolltube/sounds/174797/) by toiletrolltube
+- [car horn 2 - 11.4.11.wav](http://www.freesound.org/people/toiletrolltube/sounds/179866/) by toiletrolltube
+- [car horn 2 - 26.3.11.wav](http://www.freesound.org/people/toiletrolltube/sounds/179865/) by toiletrolltube
+- [Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav](http://www.freesound.org/people/tompallant/sounds/257858/) by tompallant
+- [cat meow](http://www.freesound.org/people/tuberatanka/sounds/110011/) by tuberatanka
+- [Dog Barks.wav](http://www.freesound.org/people/UnderlinedDesigns/sounds/191687/) by UnderlinedDesigns
+- [Song thrush (pevchiy drozd)](http://www.freesound.org/people/urupin/sounds/122616/) by urupin
+- [medium heavey rain.wav](http://www.freesound.org/people/Walter_Odington/sounds/26222/) by Walter_Odington
+- [catAttack.wav](http://www.freesound.org/people/Zabuhailo/sounds/146972/) by Zabuhailo
+- [Blaffende hond2.wav](http://www.freesound.org/people/zeshoog/sounds/59513/) by zeshoog
