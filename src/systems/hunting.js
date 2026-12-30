@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import { PART_LAYER } from '../core/rig.js';
 import { ITEMS } from '../data/items.js';
 import { makeItemModel } from '../data/itemModels.js';
+import { buildHands, isGun } from '../data/gunModels.js';
+import { mergeChildren } from '../world/batch.js';
+import { lookFor } from '../entities/playerBody.js';
 import { clamp, lerp, damp, rand, fmtMoney, esc } from '../core/utils.js';
 import { SPECIES, diff } from '../entities/animals.js';
 
@@ -29,7 +32,7 @@ export class Hunting {
   onEquip() {
     const g = this.game; if (this.vm) { g.camera.remove(this.vm); this.vm = null; } this.vmId = null; this.aiming = false;
     g.gunsmith?.close(); const id = g.inventory.weapon; if (!id) return;
-    const m = makeItemModel(id); const grp = new THREE.Group(); grp.add(m); m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.renderOrder = 3; } });
+    const m = makeItemModel(id); const grp = new THREE.Group(); grp.add(m); if (isGun(ITEMS[id].model)) { const k = lookFor(g.inventory.slots), hands = buildHands(ITEMS[id], { skin: k.skin, gloves: k.gloves, sleeve: k.shirt }); mergeChildren(hands); m.add(hands); } m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.renderOrder = 3; } });
     if (ITEMS[id].wtype === 'bow') { m.rotation.set(0, 0, -0.25); }
     grp.add(this.flash); this.flash.position.set(0, 0.05, ITEMS[id].flashZ ?? (ITEMS[id].wtype === 'shotgun' ? -0.85 : -0.82));
     g.camera.add(grp); this.vm = grp; this.vmId = id; g.audio?.cloth(); g.ui.note(`${ITEMS[id].name.split(',')[0]} ready · ${g.inventory.loaded[id] || 0} loaded${(g.inventory.loaded[id] || 0) === 0 ? ' (R to load)' : ''}`, 'info');
@@ -114,8 +117,8 @@ export class Hunting {
   viewmodel(dt) {
     if (!this.vm) return; const d = this.def; const a = this.aimT; const p = this.game.player;
     const bob = Math.sin(p.bob * 2) * 0.01 * clamp(p.speed / 3.6, 0, 1.5);
-    const pis = d.model === 'pistol' || d.model === 'revolver'; const hip = d.wtype === 'bow' ? new THREE.Vector3(0.18, -0.2, -0.45) : pis ? new THREE.Vector3(0.16, -0.17, -0.36) : new THREE.Vector3(0.2, -0.22, -0.4);
-    const ads = d.wtype === 'bow' ? new THREE.Vector3(0.0, -0.08, -0.5 + this.draw * 0.02) : pis ? new THREE.Vector3(0, -0.085, -0.3) : new THREE.Vector3(0, -0.12, -0.3);
+    const pis = d.model === 'pistol' || d.model === 'revolver'; const hip = d.wtype === 'bow' ? new THREE.Vector3(0.18, -0.2, -0.45) : pis ? new THREE.Vector3(0.15, -0.135, -0.4) : new THREE.Vector3(0.2, -0.22, -0.4);
+    const ads = d.wtype === 'bow' ? new THREE.Vector3(0.012, -0.091, -0.5 + this.draw * 0.02) : pis ? new THREE.Vector3(0, d.model === 'revolver' ? -0.056 : -0.046, -0.39) : new THREE.Vector3(0, -0.12, -0.3);
     this.vm.position.lerpVectors(hip, ads, a); this.vm.position.y += bob - (this.reloadT > 0 ? 0.15 : 0);
     const kick = p.recoil * 2.5;
     this.vm.rotation.set(kick + (this.reloadT > 0 ? -0.5 : 0) + (1 - a) * 0.04, (1 - a) * 0.08, (1 - a) * 0.05);
