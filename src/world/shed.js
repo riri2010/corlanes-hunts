@@ -2,6 +2,7 @@
 // one bay with wheel chocks and a helmet shelf for dirt bikes, quads and sleds, a workbench where you can fix up
 // whatever's parked inside for the price of parts, and a farm fuel tank out the side that's cheaper than town.
 import * as THREE from 'three';
+import { YARD } from './layout.js';
 import { Builder, Mats, boxGeo } from './buildings.js';
 import { Tex } from '../core/textures.js';
 import { fmtMoney } from '../core/utils.js';
@@ -12,7 +13,7 @@ const FUEL_PRICE = 1.4;
 export class MachineShed {
   constructor(game, origin, parent) {
     this.game = game; const g = game; const b = new Builder(g, parent); this.b = b;
-    b.begin(origin.x - 30, origin.y - 0.25, origin.z + 16, Math.PI / 2, 'machine shed'); // local +z (the doors) faces east, toward the barn
+    b.begin(origin.x + YARD.machine[0], origin.y - 0.25, origin.z + YARD.machine[1], Math.PI / 2, 'machine shed'); // local +z (the doors) faces east, toward the barn
     const H = 4.4, green = Mats.metal(0x4f5f4a), trim = Mats.plain(0xf0ece2, 0.6), roofM = Mats.metal(0x6a6e70), wood = Mats.wood(0x7a5a3a), dark = Mats.plain(0x2a2a2a, 0.5, 0.4);
     // slab and apron
     b.floor(-10.2, -6.2, 10.2, 6.2, 0, Mats.concrete(0x9a9893), { tile: 4 }); b.noGrass(-10.6, -6.6, 10.6, 12.4);

@@ -510,6 +510,7 @@ export function buildModel(def, paint) {
     for (const sx of [-1, 1]) { st(cyl, sx * r.W * 1.08, top - r.G * 1.05, 0.08, 0.035, r.G * 1.1, 0.012, lea); st(new THREE.TorusGeometry(0.06, 0.012, 6, 14), sx * r.W * 1.1, top - r.G * 1.72, 0.08, 1, 1, 2.6, dark); } // fenders and stirrups
     seat.set(0, 2.35, 0.0);
   }
+  def.extra?.(g, def, P); // derby beaters: numbers, push bars, rust (systems/derby.js)
   g.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   if (def.type !== 'horse') { const skip = [...wheels.map((w) => w.steerG), ...steer]; mergeChildren(g, skip); for (const s of steer) mergeChildren(s, wheels.map((w) => w.steerG)); for (const w of wheels) mergeChildren(w.spin); // fewer draw calls
     mergeRig(g, { own: [P, ...lights.map((l) => l.material)], key: def }); }
@@ -865,7 +866,7 @@ export class Vehicles {
     g.ui.showRadio();
   }
   exit(force) {
-    const g = this.game, p = g.player, v = p.vehicle; if (!v) return; if (v.robot || v.tf) v.resetTf(); if (v.isPlane) { v.leave(force); return; }
+    const g = this.game, p = g.player, v = p.vehicle; if (!v) return; if (!force && v.derby && g.derby.on) { g.derby.tryExit(); return; } if (v.robot || v.tf) v.resetTf(); if (v.isPlane) { v.leave(force); return; }
     if (!force && Math.abs(v.speed) > 3 && !v.isHorse) { g.ui.note('Slow down first.', 'bad'); return; }
     if (v.isBoat) { this.exitBoat(v); return; }
     v.speed = 0; v.on = false; v.engine?.set(0, 0, false);
@@ -931,12 +932,13 @@ export class Vehicles {
     const ctrl = { throttle: inp.down('KeyW') ? 1 : 0, brake: inp.down('KeyS') ? 1 : 0, steer: (inp.down('KeyA') ? 1 : 0) - (inp.down('KeyD') ? 1 : 0), hand: inp.down('Space'), sprint: inp.down('ShiftLeft'), walk: inp.down('ControlLeft') };
     // gearbox: T switches automatic / manual; in manual, Shift shifts up and Q shifts down
     if (v.def.style === 'transformer' && inp.hit('KeyT') && !v.tf) { if (Math.abs(v.speed) > 8 && !v.robot) g.ui.note('Slow down before you transform!', 'bad'); else if (v.robot) { v.tf = { t: 2.7, dir: -1 }; g.ui.note('Folding back into a truck...', 'info'); } else { v.tf = { t: 0, dir: 1 }; g.ui.note('TRANSFORMING...', 'info'); } }
+    if (v.derby && g.derby.hold(v)) { ctrl.throttle = ctrl.brake = ctrl.steer = 0; ctrl.hand = true; }
     if (v.tf) { ctrl.throttle = 0; ctrl.brake = 0; ctrl.steer = 0; ctrl.hand = true; }
     if (v.canManual && v.def.style !== 'transformer' && inp.hit('KeyT')) { g.settings.manual = !g.settings.manual; g.saveSettings(); if (g.settings.manual) v.mGear = v.fitGear(); g.audio?.click(); g.ui.note(g.settings.manual ? `Manual transmission · now in ${v.mGear === 0 ? 'neutral' : v.mGear < 0 ? 'reverse' : 'gear ' + v.mGear}. Shift = gear up, Q = gear down.` : 'Automatic transmission.', 'info'); }
     if (v.manual) { if (inp.hit('ShiftLeft') || inp.hit('ShiftRight')) v.shift(1); if (inp.hit('KeyQ')) v.shift(-1); }
     if (v.speed < -0.2 && ctrl.brake && !v.manual) { ctrl.throttle = 0; }
     if (v.speed <= 0.3 && ctrl.brake && !ctrl.throttle && !v.isHorse && !v.isBoat && !v.manual) { ctrl.brake = 0; ctrl.throttle = 0; if (v.on && v.fuel > 0) v.speed = damp(v.speed, -6, 0.8, dt); }
-    if (v.robot && !v.tf) v.robotMove(dt, ctrl); else v.drive(dt, ctrl);
+    if (v.robot && !v.tf) v.robotMove(dt, ctrl); else v.drive(dt, ctrl); if (v.derby) { g.derby.step(dt); if (p.vehicle !== v) return; }
     if (inp.hit('KeyE') && performance.now() - (this.enterT || 0) > 400) { if (v.tf) g.ui.note('Mid-transformation. Hold on.', 'bad'); else if (v.robot) g.ui.note('You ARE the robot. Press T to turn back into a truck before you get out.', 'info'); else { this.exit(); return; } }
     if (inp.hit('KeyH') && !v.isHorse) { v.lights = !v.lights; g.audio?.click(); }
     if (v.def.drift) {
@@ -975,6 +977,7 @@ export class Vehicles {
       cam.rotation.set(0, 0, 0); cam.rotation.order = 'YXZ'; cam.rotation.y = v.yaw + Math.PI + this.look.yaw; cam.rotation.x = this.look.pitch - v.pitch * 0.9; cam.rotation.z = v.roll * 0.6;
       if (v.robot) { cam.position.y += Math.abs(Math.sin(v.walkPh || 0)) * 0.1 * Math.min(1, Math.abs(v.speed) / 6) + (v.stepShake || 0) * (Math.random() - 0.5) * 0.25; }
     }
+    if (v.derby) g.derby.shake(cam, dt);
     // keep the player's look direction in sync for when they get out
     g.player.yaw = v.yaw + Math.PI + this.look.yaw;
   }
@@ -995,14 +998,14 @@ export class Vehicles {
     });
   }
   openCatalog(back) {
-    const g = this.game; const rows = Object.entries(VEHICLES).filter(([, d]) => !d.cobus && !d.marina).map(([k, d]) => `<div class="row"><div><b>${esc(d.name)}</b><small>${esc(d.desc)}</small></div><div style="display:flex;gap:6px;align-items:center"><span class="price">${fmtMoney(d.price)}</span>${d.type !== 'horse' ? `<button data-test="${k}">Test</button>` : ''}<button data-buy="${k}" class="primary">Buy</button></div></div>`).join('');
+    const g = this.game; const rows = Object.entries(VEHICLES).filter(([, d]) => !d.cobus && !d.marina && !d.derby).map(([k, d]) => `<div class="row"><div><b>${esc(d.name)}</b><small>${esc(d.desc)}</small></div><div style="display:flex;gap:6px;align-items:center"><span class="price">${fmtMoney(d.price)}</span>${d.type !== 'horse' ? `<button data-test="${k}">Test</button>` : ''}<button data-buy="${k}" class="primary">Buy</button></div></div>`).join('');
     g.ui.panel(`<div class="pbox"><div class="phead"><h2>Northern Ridge · Inventory</h2><span class="muted">All prices + 5% GST · ${fmtMoney(g.economy.money)} available</span></div><div class="pbody"><div class="list">${rows}</div></div><div class="pfoot"><button data-close>Done</button></div></div>`, (el) => {
       el.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => this.buy(b.dataset.buy));
       el.querySelectorAll('[data-test]').forEach((b) => b.onclick = () => { g.ui.onClose = null; g.ui.close(); back && back(); this.startTest(b.dataset.test); });
     }, back);
   }
   openTestDrive(back) {
-    const g = this.game; const ks = Object.keys(VEHICLES).filter((k) => VEHICLES[k].type !== 'horse' && !VEHICLES[k].cobus && !VEHICLES[k].marina);
+    const g = this.game; const ks = Object.keys(VEHICLES).filter((k) => VEHICLES[k].type !== 'horse' && !VEHICLES[k].cobus && !VEHICLES[k].marina && !VEHICLES[k].derby);
     g.ui.dialogue('Dale', 'Northern Ridge Powersports & Auto', 'Sure thing! Pick one and I\'ll pull it around front. You\'ve got about three minutes. Bring it back in one piece!', [...ks.slice(0, 9).map((k) => ({ label: VEHICLES[k].name, fn: () => { back && back(); this.startTest(k); } })), { label: 'Never mind.', fn: () => back && back() }]);
   }
   startTest(kind, paint, site) {
@@ -1050,7 +1053,7 @@ export class Vehicles {
     if (g.player.vehicle === v) return 'You\'re riding it';
     if (v.isHorse && g.farm?.stalls.some((s) => g.farm.horseIn(s) === v)) return 'In your stable';
     if (g.shed?.inside(v.pos)) return 'In your garage & shop';
-    if (g.homePos && v.pos.distanceTo(g.homePos) < 60) return 'At your barn';
+    if (g.homePos && v.pos.distanceTo(g.homePos) < 95) return 'At your barn';
     if (v.pos.distanceTo(g.dealerSite.pickup) < 80) return 'At Dale\'s shop';
     const d = v.pos.distanceTo(g.player.pos); return d < 1000 ? `${Math.round(d)} m from you` : `${(d / 1000).toFixed(1)} km from you`;
   }

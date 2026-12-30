@@ -38,7 +38,7 @@ class Remote {
     this.want.set(s.x, s.y, s.z); this.wantYaw = s.h; this.speed = s.sp || 0; if (this.first) { this.pos.copy(this.want); this.yaw = s.h; this.first = false; }
     this.low = !!s.cr; if (typeof s.of === 'string' && s.of !== this.of) this.dress(s.of);
     if (s.q) this.wantQ.fromArray(s.q); this.robot = !!s.rb;
-    if (s.pv) this.setParked(s.pv);
+    if (s.pv) this.setParked(s.pv); if (s.db) this.mp.game.derby?.watch(s.db);
     const key = s.v ? s.v + ':' + (s.vp ?? '') : null; if (key !== this.vkey) { this.vkey = key; this.setVehicle(s.v, s.vp); }
   }
   dress(sig) { // friends wear what they really have on
@@ -173,7 +173,7 @@ export class Multiplayer {
     s.of = g.playerBody?.outfitSig(); if (!v && p.stance !== 'stand') s.cr = 1; if (this.riding) s.rd = this.riding;
     const mo = []; MON.forEach((k, i) => { const m = g[k]; if (!m || !m.model || m.state === 'gone') return; if (m.disg) { mo.push([i, +m.pos.x.toFixed(1), +m.pos.y.toFixed(1), +m.pos.z.toFixed(1), +m.yaw.toFixed(2), +(m.st?.speed || 0).toFixed(1), 0, m.guiseN]); return; } if (!m.model.visible) return; if (m.share) { mo.push([i, ...m.share().map((n) => +n.toFixed(2)), m.state === 'chase' ? 1 : 0]); return; } const q = m.model.position; mo.push([i, +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1), +m.model.rotation.y.toFixed(2), +(m.st?.speed || 0).toFixed(1), m.state === 'chase' ? 1 : 0]); }); if (mo.length) s.mo = mo;
     this.pvT = (this.pvT || 0) - 1; if (this.pvT <= 0 || !this.pvLast) { this.pvT = 5; const list = []; for (const o of g.vehicles?.owned() || []) { if (o === v || o.test || o.display) continue; if (!VEHICLES[o.kind]) continue; list.push({ u: o.uid, k: o.kind, p: o.paint, x: +o.pos.x.toFixed(2), y: +o.pos.y.toFixed(2), z: +o.pos.z.toFixed(2), h: +o.yaw.toFixed(3) }); if (list.length >= 40) break; } this.pvLast = list; s.pv = list; }
-    if (v) { if (v.isPlane) { s.v = 'plane'; s.q = [v.q.x, v.q.y, v.q.z, v.q.w].map((n) => +n.toFixed(4)); s.y = +(pos.y).toFixed(2); } else { s.v = v.kind; s.vp = v.paint; if (v.robot || v.tf) s.rb = 1; } } return s;
+    if (v) { if (v.isPlane) { s.v = 'plane'; s.q = [v.q.x, v.q.y, v.q.z, v.q.w].map((n) => +n.toFixed(4)); s.y = +(pos.y).toFixed(2); } else { s.v = v.kind; s.vp = v.paint; if (v.robot || v.tf) s.rb = 1; if (v.derby && g.derby.on) s.db = g.derby.share(); } } return s;
   }
   // who is driving (or has driven off in) the car with this player id? {pos, yaw, seat, cab} or null
   driverOf(id) {

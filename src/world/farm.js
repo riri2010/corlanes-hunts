@@ -1,6 +1,7 @@
 // The farm side of your place: a red three-stall horse stable west of the barn (with a tack room and a feed bin),
 // and a cow shed with a fenced pasture east of the barn where a few cows graze, moo, and come in to the hay feeder.
 import * as THREE from 'three';
+import { YARD } from './layout.js';
 import { Builder, Mats, boxGeo } from './buildings.js';
 import { Tex } from '../core/textures.js';
 import { buildQuadruped, animateRig } from '../entities/quadruped.js';
@@ -153,7 +154,7 @@ export class Farm {
   // ---------------------------------------------------------------- horse stable
   buildStable() {
     const g = this.game, o = this.origin; const b = new Builder(g, this.parent); this.S = b;
-    b.begin(o.x - 28, o.y - 0.3, o.z - 7, 0, 'stable');
+    b.begin(o.x + YARD.stable[0], o.y - 0.3, o.z + YARD.stable[1], 0, 'stable');
     const red = Mats.barn(0x9a2a1e), white = Mats.plain(0xf0ece2, 0.6), wood = Mats.wood(0x6a4a2c), roofM = Mats.metal(0x5a5e62), straw = Mats.plain(0xc9a95a, 1);
     const H = 3.0;
     b.floor(-6.1, -4.1, 8.1, 0.65, 0, Mats.planks(0x7a6040)); b.noGrass(-6.3, -4.3, 8.3, 0.8);
@@ -226,7 +227,7 @@ export class Farm {
   // ---------------------------------------------------------------- cow shed & pasture
   buildCowShed() {
     const g = this.game, o = this.origin; const b = new Builder(g, this.parent); this.C = b;
-    b.begin(o.x + 27, o.y - 0.3, o.z - 16, 0, 'cow shed');
+    b.begin(o.x + YARD.cow[0], o.y - 0.3, o.z + YARD.cow[1], 0, 'cow shed');
     const red = Mats.barn(0x8a2a1e), wood = Mats.wood(0x6a4a2c), rail = Mats.wood(0x8a7050), roofM = Mats.metal(0x6a6e70);
     b.floor(-6, -3, 6, 1.6, 0, Mats.plain(0x7a6646, 1)); b.noGrass(-6.2, -3.2, 6.2, 1.7);
     b.box(11.6, 0.03, 4.4, Mats.plain(0xb89a52, 1), 0, 0.02, -0.7, { collide: false, cast: false }); // straw

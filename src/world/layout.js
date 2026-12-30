@@ -31,7 +31,7 @@ export const RIVERS = [
 export const ROADS = [
   { name: 'Highway 77', type: 'paved', half: 5, pts: [[-1650, 360], [-1200, 320], [-800, 300], [-450, 282], [-150, 262], [120, 258], [400, 255], [700, 275], [1000, 300], [1300, 262], [1650, 232]] },
   { name: 'Loon Lake Road', type: 'gravel', half: 3.6, pts: [[-300, 278], [-292, 100], [-290, -60], [-305, -200], [-335, -290], [-372, -306]] },
-  { name: 'Trapline Logging Main', type: 'gravel', half: 3.6, pts: [[-305, -200], [-420, -420], [-600, -560], [-800, -720], [-955, -885]] },
+  { name: 'Trapline Logging Main', type: 'gravel', half: 3.6, pts: [[-305, -200], [-272, -262], [-262, -340], [-292, -430], [-400, -506], [-600, -560], [-800, -720], [-955, -885]] },
   { name: 'Oilfield Road', type: 'gravel', half: 3.6, pts: [[600, 274], [585, 60], [565, -160], [560, -380], [600, -560], [652, -662]] },
   { name: 'Ridge Backroad', type: 'gravel', half: 3.2, pts: [[562, -430], [400, -560], [240, -760], [110, -960], [62, -1112]] },
   { name: 'Range Road 12', type: 'gravel', half: 3.6, pts: [[300, 256], [330, 420], [360, 620], [520, 800], [800, 950], [1000, 1010], [1053, 1043]] },
@@ -47,9 +47,12 @@ export const ROADS = [
   { name: 'Blackwater Trail', type: 'trail', half: 2.6, pts: [[-1050, 316], [-1075, 420], [-1082, 520], [-1072, 600], [-1060, 640]] },
 ];
 
+// Where things stand in the yard at Your Barn, metres east (x) and south (z) of the barn. Roomy on purpose: about 30 m between buildings.
+export const YARD = { stable: [-48, -16], machine: [-46, 31], cow: [48, -24], windmill: [76, -2], range: [-84, -14] };
+
 // Flattened building sites (circle pads). h=null -> use terrain at centre
 export const PADS = [
-  { name: 'Your Cabin', x: -385, z: -330, r: 46, blend: 40 },
+  { name: 'Your Cabin', x: -385, z: -330, r: 74, blend: 40 },
   { name: 'Old Logging Camp', x: -975, z: -905, r: 60, blend: 45 },
   { name: 'Oil Lease 7-22', x: 665, z: -690, r: 48, blend: 35 },
   { name: 'Remote Hunting Cabin', x: 55, z: -1135, r: 26, blend: 30 },
@@ -59,6 +62,7 @@ export const PADS = [
   { name: 'Whistle Stop', x: 1290, z: 130, r: 62, blend: 50 },
   { name: "Bunker's Rest", x: -1221, z: 150, r: 62, blend: 50 },
   { name: 'Dirt Ridge MX Track', x: 505, z: 365, r: 100, blend: 45 },
+  { name: 'Mud Bowl Demolition Derby', x: 700, z: 374, r: 52, blend: 34 },
   // late pads are levelled after the lake and ocean are carved: fixed height h
   { name: 'Driftwood Bay town', x: 1120, z: 1024, r: 56, blend: 40, late: true, h: 3.4 },
   { name: 'Loon Lake Marina', x: -508, z: 78, r: 26, blend: 32, late: true, h: 5.5 },
@@ -104,6 +108,7 @@ export const POIS = [
   { name: 'Northern Ridge Powersports & Auto', x: 200, z: 330, kind: 'dealer' },
   { name: 'Fireweed Fuel & Feed', x: 330, z: 212, kind: 'fuel' },
   { name: 'Dirt Ridge MX Track', x: 505, z: 365, kind: 'site' },
+  { name: 'Mud Bowl Demolition Derby', x: 700, z: 374, kind: 'site' },
   { name: 'Spruce Motel', x: -70, z: 312, kind: 'motel' },
   { name: 'Your Barn', x: -385, z: -330, kind: 'home' },
   { name: 'Loon Lake', x: -540, z: -110, kind: 'water' },

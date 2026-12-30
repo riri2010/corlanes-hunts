@@ -60,7 +60,7 @@ export class Survival {
     this.nearWater = this.checkWater();
   }
   damage(amt, why, quiet) {
-    const g = this.game, p = g.player; if (this.dead) return;
+    const g = this.game, p = g.player; if (this.dead || g.derby?.safe()) return; // nobody gets hurt at the derby
     if (!quiet && p.vehicle?.def.style === 'transformer') { g.audio?.crash(0.5, p.vehicle.pos); return; } // nothing gets through the Transformer, truck or robot (hunger and cold still count)
     p.health -= amt;
     if (!quiet) { g.audio?.hurt(); const h = document.getElementById('hurt'); h.style.opacity = Math.min(0.8, amt / 40 + 0.3); setTimeout(() => (h.style.opacity = 0), 250); }

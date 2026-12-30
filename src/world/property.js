@@ -1,5 +1,6 @@
 // The player's property on Loon Lake: red barn (lived-in), storage, trophy wall and purchasable upgrades.
 import * as THREE from 'three';
+import { YARD } from './layout.js';
 import { Builder, Mats, HingedDoor, boxGeo } from './buildings.js';
 import { buildMount } from './corlanes.js';
 import { fmtMoney, esc } from '../core/utils.js';
@@ -102,22 +103,25 @@ export class Property {
     // outside: firewood, outhouse, parking pad, processing station, clipboard
     for (let i = 0; i < 14; i++) b.cyl(0.13, 0.13, 0.6, Mats.wood(0x6a4a2a), 5.2 + (i % 5) * 0.27, 0.13 + Math.floor(i / 5) * 0.24, -3, { seg: 6, rx: Math.PI / 2 });
     b.collider(5.8, 0.4, -3, 1.6, 0.8, 0.7);
-    const oh = new Builder(g, parent); oh.begin(pad.x + 9, Y, pad.z - 9, 0, 'outhouse');
+    const oh = new Builder(g, parent); oh.begin(pad.x + 20, Y, pad.z - 24, 0, 'outhouse');
     oh.box(1.4, 2.3, 0.1, Mats.wood(0x7a5a3a), 0, 1.15, -0.7); oh.box(0.1, 2.3, 1.4, Mats.wood(0x7a5a3a), -0.7, 1.15, 0); oh.box(0.1, 2.3, 1.4, Mats.wood(0x7a5a3a), 0.7, 1.15, 0);
     oh.box(1.4, 2.2, 0.08, Mats.wood(0x6a4a30), 0, 1.1, 0.7); oh.box(1.6, 0.1, 1.7, Mats.metal(0x5a5a5a), 0, 2.35, 0, { collide: false });
-    b.box(10, 0.1, 8, Mats.gravel(), 9, -0.3, 10, { collide: false, cast: false }); b.noGrass(3.5, 5.5, 14.5, 14.5);
-    this.parking = [b.worldV(7, 0, 9), b.worldV(11, 0, 9), b.worldV(7, 0, 13), b.worldV(11, 0, 13)];
+    b.box(17, 0.1, 12, Mats.gravel(), 21, -0.3, 18, { collide: false, cast: false }); b.noGrass(12.3, 11.8, 29.7, 24.2);
+    this.parking = [b.worldV(16, 0, 15), b.worldV(21, 0, 15), b.worldV(26, 0, 15), b.worldV(16, 0, 21), b.worldV(21, 0, 21), b.worldV(26, 0, 21)];
+    // gravel footpaths from the barn door out to the stable, the cows, the machine shed and the parking lot
+    const path = (x0, z0, x1, z1, k) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ry = Math.atan2(x1 - x0, z1 - z0); b.box(2, 0.1, L + 1.6, Mats.gravel(), cx, -0.315 - k * 0.008, cz, { ry, collide: false, cast: false }); const [wx, wz] = b.world(cx, cz); g.noGrass.push({ x: wx, z: wz, hx: 1.3, hz: L / 2 + 0.8, c: Math.cos(ry), s: Math.sin(ry) }); };
+    path(-1, 9, -1, 16, 0); path(-1, 16, -33, 30, 1); path(-1, 16, 13, 17, 2); path(-1, 11, -20, 2, 3); path(-20, 2, -47, -10, 4); path(13, 17, 37, -16.5, 5);
     // gambrel processing station
     const wood = Mats.wood(0x5a3a22);
-    b.box(0.2, 3.2, 0.2, wood, 7, 1.6, 1); b.box(0.2, 3.2, 0.2, wood, 10, 1.6, 1); b.box(3.4, 0.2, 0.2, wood, 8.5, 3.1, 1);
-    b.box(2, 0.85, 0.9, Mats.wood(0x7a5a3a), 8.5, 0.42, 3, {}); b.box(2.05, 0.05, 0.95, Mats.plain(0xd8d8d0, 0.4), 8.5, 0.87, 3, { collide: false });
-    const table = b.box(2, 0.06, 0.9, Mats.plain(0xd8d8d0, 0.4), 8.5, 0.9, 3, { collide: false });
+    const PX = 18.5; b.box(0.2, 3.2, 0.2, wood, PX - 1.5, 1.6, -4); b.box(0.2, 3.2, 0.2, wood, PX + 1.5, 1.6, -4); b.box(3.4, 0.2, 0.2, wood, PX, 3.1, -4);
+    b.box(2, 0.85, 0.9, Mats.wood(0x7a5a3a), PX, 0.42, -2, {}); b.box(2.05, 0.05, 0.95, Mats.plain(0xd8d8d0, 0.4), PX, 0.87, -2, { collide: false });
+    const table = b.box(2, 0.06, 0.9, Mats.plain(0xd8d8d0, 0.4), PX, 0.9, -2, { collide: false });
     g.interact.add(table, { prompt: () => 'Processing table: butcher quarters into cuts [E]', action: () => g.butcher?.openProcessing('home'), range: 2.6 });
-    this.processPos = b.worldV(8.5, 0, 1);
+    this.processPos = b.worldV(PX, 0, -4);
     const clip = b.box(0.3, 0.4, 0.04, Mats.plain(0xd8c8a0, 0.9), 0.6, 1.5, 5.2, { collide: false }); // on the barn wall by the door
     g.interact.add(clip, { prompt: () => 'Property projects clipboard [E]', action: () => this.openBoard(), range: 2.4 });
     // mailbox by the road
-    b.box(0.1, 1.1, 0.1, wood, 8, 0.55, 18); b.box(0.5, 0.3, 0.25, Mats.plain(0x2a2a2a, 0.4, 0.5), 8, 1.2, 18, { collide: false });
+    b.box(0.1, 1.1, 0.1, wood, 31, 0.55, 26); b.box(0.5, 0.3, 0.25, Mats.plain(0x2a2a2a, 0.4, 0.5), 31, 1.2, 26, { collide: false });
     // dock on the lake
     const dock = new Builder(g, parent); const dx = pad.x - 40, dz = pad.z + 92; const lake = T.lakeLevel;
     dock.begin(dx, lake + 0.6, dz, -0.75, 'dock');
@@ -130,9 +134,9 @@ export class Property {
     for (const [x, c] of [[-1.75, 0x2a6ab8], [-1.45, 0xd8d8d0]]) b.cyl(0.08, 0.07, 0.05, Mats.plain(c, 0.4), x, 0.025, -4.55, { seg: 12 });
     g.rockit = new Cat(g, b, door);
     // dog kennel beside the barn: a little red doghouse with a white roof trim
-    b.box(1.0, 0.8, 1.2, Mats.barn(0x9a2a1e), 5.6, 0.4, 5.6, {}); for (const s of [-1, 1]) { const rf = b.box(0.7, 0.06, 1.35, Mats.metal(0x5a5e62), 5.6 + s * 0.28, 0.98, 5.6, { collide: false }); rf.rotation.z = -s * 0.65; }
-    b.box(0.42, 0.5, 0.05, Mats.plain(0x111111, 1), 5.6, 0.25, 6.21, { collide: false, cast: false }); b.cyl(0.14, 0.12, 0.08, Mats.plain(0xb8241a, 0.4), 6.4, 0.04, 6.4, { seg: 12 });
-    this.kennel = b.worldV(5.6, 0, 7.2);
+    b.box(1.0, 0.8, 1.2, Mats.barn(0x9a2a1e), 9, 0.4, 5.6, {}); for (const s of [-1, 1]) { const rf = b.box(0.7, 0.06, 1.35, Mats.metal(0x5a5e62), 9 + s * 0.28, 0.98, 5.6, { collide: false }); rf.rotation.z = -s * 0.65; }
+    b.box(0.42, 0.5, 0.05, Mats.plain(0x111111, 1), 9, 0.25, 6.21, { collide: false, cast: false }); b.cyl(0.14, 0.12, 0.08, Mats.plain(0xb8241a, 0.4), 9.8, 0.04, 6.4, { seg: 12 });
+    this.kennel = b.worldV(9, 0, 7.2);
     g.homePos = b.worldV(-1, 0, 9); this.homeLook = b.worldV(-1, 0, 0);
     g.farm = new Farm(g, this.origin, parent); // horse stable (west) and cow shed with pasture (east)
     g.shed = new MachineShed(g, this.origin, parent); // garage & shop for trucks, cars, bikes, quads and sleds
@@ -189,15 +193,16 @@ export class Property {
   // the flattest ground near a roomy target, kept well clear of the barn, the other buildings and the pastures.
   spot(key) {
     const T = this.game.terrain, o = this.origin; if (!this.spots) {
-      this.spots = { _barn: { x: 0, z: 0 }, _stable: { x: -28, z: -7 }, _cow: { x: 27, z: -16 }, _machine: { x: -30, z: 16 }, _out: { x: 9, z: -9 }, _trophy: { x: 0, z: -9 }, _range: { x: -46, z: -12 }, _crop: { x: -17, z: 37 }, _hive: { x: -3, z: 37 }, _windmill: { x: 39, z: -1 } };
-      const WANT = [['grainbins', 54, -24, 6], ['haybarn', 36, -40, 9], ['bunkhouse', 16, -44, 6], ['coop', -14, -32, 5], ['greenhouse', -38, -32, 7], ['garage', 12, 22, 7], ['coolshed', 30, 12, 4], ['storage', 44, 22, 4], ['firepit', 20, 34, 3], ['woodshed', -12, -16, 3], ['solar', -10, 8, 2]];
+      const at = (k) => ({ x: YARD[k][0], z: YARD[k][1] }); this.spots = { _barn: { x: 0, z: 0 }, _stable: at('stable'), _cow: at('cow'), _pasture: { x: YARD.cow[0], z: YARD.cow[1] + 10 }, _machine: at('machine'), _out: { x: 20, z: -24 }, _trophy: { x: 0, z: -9 }, _range: at('range'), _range2: { x: YARD.range[0], z: YARD.range[1] + 26 }, _windmill: at('windmill'), _parking: { x: 21, z: 18 }, _process: { x: 18.5, z: -4 } };
+      const WANT = [['garage', 14, 52, 7], ['haybarn', 40, -62, 9], ['bunkhouse', 0, -58, 6], ['coop', -36, -52, 5], ['grainbins', 74, -44, 6], ['coolshed', 62, 20, 4], ['storage', 40, 50, 4], ['firepit', -20, 56, 3], ['woodshed', -22, -30, 3], ['solar', -22, 12, 2]];
       for (const [k, dx, dz, r] of WANT) {
         let best = { x: dx, z: dz }, bs = 1e9;
         for (let ox = -24; ox <= 24; ox += 3) for (let oz = -24; oz <= 24; oz += 3) {
           const x = dx + ox, z = dz + oz; let mn = 1e9, mx = -1e9, wet = false;
           for (let a = -r; a <= r; a += r / 2) for (let c = -r; c <= r; c += r / 2) { const px = o.x + x + a, pz = o.z + z + c; const h = T.heightAt(px, pz) - o.y; if (T.waterDepth(px, pz) > 0.05) wet = true; mn = Math.min(mn, h); mx = Math.max(mx, h); }
-          let crowd = 0; for (const t of Object.values(this.spots)) { const d = Math.hypot(t.x - x, t.z - z); if (d < 21) crowd += (21 - d) * 3.2; }
-          const sc = (mx - mn) * 12 + Math.abs((mx + mn) / 2) * 4 + Math.hypot(ox, oz) * 0.25 + crowd + (wet ? 500 : 0) + (Math.hypot(x, z) > 78 ? 200 : 0);
+          let crowd = 0; for (const t of Object.values(this.spots)) { const d = Math.hypot(t.x - x, t.z - z); if (d < 30) crowd += (30 - d) * 3.2; }
+          const rd = T.roadNear(o.x + x, o.z + z); if (rd && rd.d < rd.s.half + r + 4) crowd += 250; // not on the driveway
+          const sc = (mx - mn) * 12 + Math.abs((mx + mn) / 2) * 4 + Math.hypot(ox, oz) * 0.25 + crowd + (wet ? 500 : 0) + (Math.hypot(x, z) > 100 ? 200 : 0);
           if (sc < bs) { bs = sc; best = { x, z }; }
         }
         this.spots[k] = best;
@@ -308,7 +313,9 @@ export class Property {
     const spots = [...(this.garageSpots || []), ...(this.parking || [])]; const others = (this.game.vehicles?.owned() || []).filter((v) => v !== veh);
     return spots.find((s) => others.every((v) => v.pos.distanceTo(s) > 3)) || spots[0] || this.game.homePos;
   }
-  serialize() { return { upgrades: [...this.upgrades], trophies: this.trophies }; }
+  serialize() { return { upgrades: [...this.upgrades], trophies: this.trophies, yard: 2 }; }
+  // saves from before the yard was spread out: anything parked at home is put back in its place
+  repark(d) { if (d?.yard === 2) return; for (const v of this.game.vehicles.owned()) { if (v.isBoat || Math.hypot(v.pos.x - this.origin.x, v.pos.z - this.origin.z) > 80) continue; v.pos.set(1e5, 0, 1e5); const s = this.parkingSpot(v); v.place(s, s.yaw ?? 0); } }
   load(d) {
     for (const k of d.upgrades || []) if (!this.upgrades.has(k)) { this.upgrades.add(k); this.buildUpgrade(k); }
     for (const i of Object.keys(this.trophies)) this.hideTrophy(+i);

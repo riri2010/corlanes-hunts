@@ -289,6 +289,7 @@ export class UI {
     add('🏠', 'Your barn', 'home sweet home', () => P.goHome()); add('🏪', 'Fireweed Flats', 'Corlanes Sporting Goods and town', () => P.goToCorlanes()); add('🚙', 'Northern Ridge Powersports', 'cars, trucks, quads', () => P.goToDealer());
     add('🏍', 'Dirt Ridge Moto', 'Cobus and the dirt bikes', () => P.goToShop('cobus'));
     if (g.mx) add('🏁', 'Dirt Ridge MX Track', 'jumps, whoops and BIG AIR', () => P.travel({ x: g.mx.x - 52, z: g.mx.z + 22 }, { x: g.mx.x - 52, z: g.mx.z - 30 }, "You're at the Dirt Ridge MX Track."));
+    if (g.derbySite) add('💥', 'Mud Bowl Demolition Derby', 'smash cars, last one running wins', () => P.travel(g.derbySite.spot, g.derbySite.look, "You're at the Mud Bowl. Talk to Big Lou to sign up."));
     add('❄️', 'Frostbite Sled Shop', 'snowmobiles, deep snow', () => P.goToFrostbite());
     sec('THE HOLLOW DUNES');
     add('🏖', 'Sandpiper Landing', 'the lakeside resort town', town('Sandpiper Landing')); add('⚡', 'Windhaven', 'the hydro dam town', town('Windhaven'));

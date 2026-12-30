@@ -5,6 +5,7 @@
 //  · ShootingRange – bench, paper targets and steel gongs at 12 / 24 / 36 m, a backstop berm and a scorecard.
 //                  Works with every rifle, shotgun and bow (see HuntingSystem.ballistic).
 import * as THREE from 'three';
+import { YARD } from './layout.js';
 import { Mats } from './buildings.js';
 import { fmtMoney, rand, pick, clamp } from '../core/utils.js';
 
@@ -118,7 +119,7 @@ export class Beehives {
 export class ShootingRange {
   constructor(game, b, o) {
     this.game = game; this.targets = []; this.holes = []; this.stats = { shots: 0, hits: 0, best: 0, rings: 0 };
-    const T = game.terrain, ox = o.x - 46, oz = o.z - 12, base = T.heightAt(ox, oz) + 0.02; this.ox = ox; this.oz = oz;
+    const T = game.terrain, ox = o.x + YARD.range[0], oz = o.z + YARD.range[1], base = T.heightAt(ox, oz) + 0.02; this.ox = ox; this.oz = oz;
     b.begin(ox, base, oz, 0, 'shooting range'); this.bench = b.worldV(0, 0, 0); b.noGrass(-10, -3.4, 10, 46);
     const gy = (lx, lz) => T.heightAt(ox + lx, oz + lz) - base;
     const wood = Mats.wood(0x6a4a2c), dirt = Mats.plain(0x5a4630, 1), steel = Mats.metal(0x6a6e72);

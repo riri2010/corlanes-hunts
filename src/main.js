@@ -14,6 +14,7 @@ import { buildDealership, buildFuelStation, buildBuildingSupply, buildMotel, bui
 import { Property } from './world/property.js';
 import { buildSites } from './world/sites.js';
 import { buildMxTrack } from './world/mxtrack.js';
+import { Derby } from './systems/derby.js';
 import { POIS } from './world/layout.js';
 import { batchStatic } from './world/batch.js';
 import { Post } from './core/post.js';
@@ -157,7 +158,7 @@ async function boot() {
   game.warm.begin(world);
   await setLoad('Building your cabin on Loon Lake…', 0.68);
   game.property = new Property(game); game.property.build(world);
-  buildSites(game, world); buildFrostbite(game, world); buildPlains(game, world); buildAirfield(game, world); buildMxTrack(game, world);
+  buildSites(game, world); buildFrostbite(game, world); buildPlains(game, world); buildAirfield(game, world); buildMxTrack(game, world); game.derby = new Derby(game);
   game.camp.building = false;
   game.dealer = null;
 
@@ -170,7 +171,7 @@ async function boot() {
   game.tourGuide = new Shopkeeper(game, 'Riley', RILEY_LOOK, game.tourGuidePos, 0, { sit: true, idle: ['type', null, 'wipe'], greetRange: 5, action: () => game.tour.openMenu(), hello: ['Psst. You look like someone who believes in things.', 'Riley\'s Tours. Ask me about it.'], lines: ['Twelve years. Four sightings.', 'Take a seat, friend. I have maps.'] });
   photoHead(game.tourGuide.model, 'riley_head', 542 / 665, 0.5);
   game.townsfolk.push(game.tourGuide, ...makeStoreNpcs(game), ...makeNewTownNpcs(game));
-  game.vehicles = new Vehicles(game); game.vehicles.init(); game.dealer = game.vehicles; game.plane = new Plane(game);
+  game.vehicles = new Vehicles(game); game.vehicles.init(); game.derby.init(); game.dealer = game.vehicles; game.plane = new Plane(game);
   game.warm.begin(scene);
   await setLoad('Releasing the wildlife…', 0.8);
   game.animals = new Animals(game); game.hunting = new Hunting(game); game.butcher = new Butcher(game); game.save = new SaveSystem(game);
@@ -373,7 +374,7 @@ function loop() {
       g.hunting.update(dt);
     } else if (!player.vehicle) player.updateCamera(dt);
     g.vehicles.update(dt); if (live) { g.fishing?.update(dt); g.spearfish?.update(dt); } g.business?.update(dt);
-    g.greg.update(dt); g.haycrew?.update(dt); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); g.bigfoot.update(dt); g.yeti?.update(dt); g.wendigo?.update(dt); g.skinwalker?.update(dt); g.cocainebear?.update(dt); g.mp?.update(dt); g.jumpscare?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.ufo?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); g.cryptids.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
+    g.greg.update(dt); g.haycrew?.update(dt); g.derby.update(dt); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); g.bigfoot.update(dt); g.yeti?.update(dt); g.wendigo?.update(dt); g.skinwalker?.update(dt); g.cocainebear?.update(dt); g.mp?.update(dt); g.jumpscare?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.ufo?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); g.cryptids.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
     const agents = [player.vehicle ? player.vehicle.pos : player.pos, g.greg.visible ? g.greg.pos : null, g.hank.agentPos, g.cash.agentPos, g.rockit?.agentPos, ...g.dogs.agents, g.bigfoot.agentPos, g.yeti?.agentPos, g.wendigo?.agentPos, g.rougarou?.agentPos, g.elilbon?.agentPos, g.dale.visible ? g.dale.pos : null];
     for (const d of g.slidingDoors || []) d.update(dt, agents);
     for (const d of g.doors || []) d.update(dt);

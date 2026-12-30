@@ -45,7 +45,7 @@ export class SaveSystem {
         g.time.load(d.time); g.weather.load(d.weather);
         g.economy.load(d.economy); g.licenses.load(d.licenses); g.survival.load(d.survival);
         g.gunsmith?.load(d.guns); g.inventory.items = []; g.inventory.load(d.inventory); g.storage.load(d.storage);
-        g.property.load(d.property || {}); g.vehicles.load(d.vehicles); g.camp.load(d.camp); g.jobs.load(d.jobs); g.animals.load(d.animals);
+        g.property.load(d.property || {}); g.vehicles.load(d.vehicles); g.property.repark(d.property); g.camp.load(d.camp); g.jobs.load(d.jobs); g.animals.load(d.animals);
         g.talk.metGreg = !!d.talk?.greg; g.talk.metDale = !!d.talk?.dale; g.stats = d.stats || {}; g.business?.refreshLamps(); g.fishing?.putAway(); g.spearfish?.putAway();
         g.player.load(d.player); g.hunting.onEquip(); g.dogs.load(d.dogs || {}); g.farm?.load(d.cows || {}); g.ranch?.load(d.ranch || {}); g.plane?.load(d.plane);
         if (d.inVehicle) { const v = g.vehicles.owned().find((x) => x.uid === d.inVehicle); if (v) g.vehicles.enter(v); }

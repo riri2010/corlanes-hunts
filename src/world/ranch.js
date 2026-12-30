@@ -4,6 +4,7 @@
 //  · Without Wade, cows only gain on days you fill the hay feeder yourself (or the hay barn feeds them).
 //  · Buildings: hay barn, grain bins, windmill, chicken coop, bunkhouse.
 import * as THREE from 'three';
+import { YARD } from './layout.js';
 import { Builder, Mats, boxGeo } from './buildings.js';
 import { buildHuman, animateHuman } from '../entities/npc.js';
 import { rand, pick, damp, fmtMoney } from '../core/utils.js';
@@ -80,7 +81,7 @@ export class Ranch {
       for (const z of [-2.6, 2.6]) { b.cyl(2.2, 2.2, 5, steel, 0, 2.5, z, { seg: 24, collide: true }); const c = new THREE.Mesh(new THREE.ConeGeometry(2.35, 1.4, 24), steel); c.position.set(0, 5.7, z); c.castShadow = true; b.group.add(c); b.cyl(0.25, 0.25, 0.4, steel, 0, 6.5, z); }
       for (let y = 0.6; y < 6; y += 0.5) b.box(0.05, 0.05, 0.4, Mats.plain(0x5a5a5a, 0.4, 0.6), -2.25, y, 0, { collide: false }); // ladder
     } else if (key === 'windmill') {
-      b.begin(o.x + 39, o.y - 0.3, o.z - 1, 0, 'windmill');
+      b.begin(o.x + YARD.windmill[0], o.y - 0.3, o.z + YARD.windmill[1], 0, 'windmill');
       for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const leg = b.box(0.1, 9.2, 0.1, Mats.plain(0x8a8e90, 0.4, 0.6), x * 0.6, 4.6, z * 0.6, { collide: false }); leg.rotation.set(z * 0.065, 0, -x * 0.065); }
       const hub = new THREE.Group(); hub.position.set(0, 9.3, 0.4); b.group.add(hub);
       for (let i = 0; i < 16; i++) { const bl = new THREE.Mesh(boxGeo(0.28, 1.3, 0.03), Mats.plain(0xd8d8d0, 0.5, 0.4)); bl.position.set(Math.sin(i / 16 * Math.PI * 2) * 0.95, Math.cos(i / 16 * Math.PI * 2) * 0.95, 0); bl.rotation.z = -i / 16 * Math.PI * 2; bl.castShadow = true; hub.add(bl); }
