@@ -1,4 +1,4 @@
-// The Skinwalker of the Hollow Dunes. It borrows a shape: a mule deer, a coyote, a pronghorn, a wolf, Hank, a hunter, a hiker,
+// The Skinwalker of the Hollow Dunes and the forests back home. It borrows a shape: a mule deer, a coyote, a pronghorn, a wolf, Hank, a hunter, a hiker,
 // a pale stranger, or somebody very much not Greg or Dale. Nothing on screen warns you. It just turns up behind you and follows you
 // around, stopping when it gets near and staring. Walk right up to it, glass it, fire a shot, or catch its eye once it has followed
 // long enough, and the skin slides off: a pale, hairless thing on all fours with long limbs, glowing white eyes and a gaping mouth.
@@ -12,6 +12,7 @@ import { SPECIES } from './animals.js';
 import { rand, pick, clamp, damp, wrapAngle } from '../core/utils.js';
 import { MONSTERS } from '../data/monsters.js';
 import { SPLIT, OX } from '../world/dunes/layout.js';
+import { FROSTBITE } from '../world/layout.js';
 
 
 // the hide it wore, left on the sand like a dropped coat
@@ -49,10 +50,16 @@ export class Skinwalker extends Yeti {
   get stats() { const s = this.game.stats; s.skinwalker ||= { seen: 0, prints: 0, caught: 0, escaped: 0, hair: 0, chased: 0, spots: [] }; return s.skinwalker; }
   get P() { return MONSTERS.skinwalker.p; }
   lair() { return null; }
-  inBasin(x, z, pad = 0) { return x > SPLIT && Math.abs(x - OX) < 1200 - Math.min(0, pad) && Math.abs(z) < 1200; }
-  wild(x, z) { const T = this.game.terrain; if (!this.inBasin(x, z, -30)) return false; if (T.waterDepth(x, z) > 0.4 || T.inTown(x, z, 45)) return false; return true; }
+  inDunes(x, z, pad = 0) { return x > SPLIT && Math.abs(x - OX) < 1200 - Math.min(0, pad) && Math.abs(z) < 1200; }
+  inBasin(x, z, pad = 0) { return this.inDunes(x, z, pad) || (Math.abs(x) < 1580 && Math.abs(z) < 1580); } // the whole home map, and the dunes
+  // where it can turn up: any open sand on the dunes, or timber back home
+  wild(x, z) {
+    const T = this.game.terrain; if (!this.inBasin(x, z, -30) || T.waterDepth(x, z) > 0.4 || T.inTown(x, z, 45)) return false;
+    return this.inDunes(x, z) || (T.forestDensity(x, z) >= 0.3 && !T.inSwamp(x, z, 20) && Math.hypot(x - FROSTBITE.x, z - FROSTBITE.z) > FROSTBITE.r);
+  }
+  nearWild() { const p = this.game.player.pos; for (let i = 0; i < 9; i++) { const a = i * 0.7854, d = i < 8 ? 40 : 0; if (this.wild(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d)) return true; } return false; }
   canAppear() {
-    const g = this.game; if (!super.canAppear()) return false; if ((g.yeti && g.yeti.state !== 'gone') || (g.wendigo && g.wendigo.state !== 'gone') || (g.rougarou && g.rougarou.state !== 'gone')) return false;
+    const g = this.game; if (!super.canAppear()) return false; if ((g.yeti && g.yeti.state !== 'gone') || (g.wendigo && g.wendigo.state !== 'gone') || (g.rougarou && g.rougarou.state !== 'gone') || (g.bigfoot && g.bigfoot.state !== 'gone')) return false;
     return (g.weather?.night || 0) > 0.2 || Math.random() < 0.5;
   }
   reset() { super.reset(); this.clearDisguise(); this.clearHide(); }
@@ -69,7 +76,7 @@ export class Skinwalker extends Yeti {
     this.guise = guise; this.disg = true; return true;
   }
   appear(spot) {
-    const p = this.game.player; spot ||= this.findSpot(28, 55); if (!spot) return false;
+    const p = this.game.player; if (!spot && this.game.terrain.inTown(p.pos.x, p.pos.z, 20)) return false; spot ||= this.findSpot(28, 55); if (!spot) return false;
     let r = Math.random() * GUISES.reduce((s, q) => s + q.w, 0), guise = GUISES[0]; for (const q of GUISES) { r -= q.w; if (r <= 0) { guise = q; break; } }
     this.clearDisguise(); if (!this.wear(guise)) return false;
     this.pos.copy(spot); this.yaw = Math.atan2(p.pos.x - spot.x, p.pos.z - spot.z); this.state = 'stalk'; this.timer = rand(60, 120); this.stare = 0; this.seenNow = false; this.lastPrint.copy(this.pos); this.model.visible = false;
@@ -98,7 +105,7 @@ export class Skinwalker extends Yeti {
     const a = rand(0, 6.28), d = rand(60, 220), at = this.disg ? this.pos : new THREE.Vector3(p.pos.x + Math.sin(a) * d, p.pos.y + 1.5, p.pos.z + Math.cos(a) * d);
     g.audio?.animal(kind, at, 0.9);
   }
-  bellow() { this.mimic(); }
+  bellow() { if (this.nearWild()) this.mimic(); }
 
   updateDisguise(dt) {
     const g = this.game, p = g.player, T = g.terrain, v = p.vehicle; this.timer -= dt; this.chaseCool = Math.max(0, this.chaseCool - dt);
@@ -112,8 +119,11 @@ export class Skinwalker extends Yeti {
     // follows you: stops a few paces off while you watch, edges closer while you don't
     const keep = lookedAt ? 9 : 6, want = toP > keep ? clamp((toP - keep) * 0.7 + 1, 0, 6.5) : 0; this.st.speed = damp(this.st.speed, want, 4, dt); let sp = this.st.speed < 0.15 ? 0 : this.st.speed;
     this.yaw += wrapAngle(Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z) - this.yaw) * Math.min(1, dt * (sp ? 4 : 1.5));
-    if (sp) { const nx = this.pos.x + Math.sin(this.yaw) * sp * dt, nz = this.pos.z + Math.cos(this.yaw) * sp * dt; if (T.waterDepth(nx, nz) < 0.6 && !T.inTown(nx, nz, 8)) { this.pos.x = nx; this.pos.z = nz; } else sp = 0; }
-    this.pos.y = T.heightAt(this.pos.x, this.pos.z); this.pose3d(dt, sp);
+    if (sp) { const nx = this.pos.x + Math.sin(this.yaw) * sp * dt, nz = this.pos.z + Math.cos(this.yaw) * sp * dt; if (T.waterDepth(nx, nz) < 0.6 && !T.inTown(nx, nz, 8)) {
+        const ox = this.pos.x, oz = this.pos.z; this.pos.x = nx; this.pos.z = nz; g.physics.resolve(this.pos, 0.35, 1.8);
+        if (Math.hypot(this.pos.x - ox, this.pos.z - oz) < sp * dt * 0.5) { this.pos.x += Math.cos(this.yaw) * sp * dt; this.pos.z -= Math.sin(this.yaw) * sp * dt; g.physics.resolve(this.pos, 0.35, 1.8); } // a trunk dead ahead: step round it
+      } else sp = 0; }
+    this.pos.y = g.physics.groundHeight(this.pos.x, this.pos.z, this.pos.y + 1.2); this.pose3d(dt, sp);
     if (toP < 3.5 && !(v && Math.abs(v.speed || 0) > 6)) { this.reveal('close'); return; } // you walked right up to it
     this.stare = lookedAt ? this.stare + dt : Math.max(0, this.stare - dt * 0.5);
     if (binos && this.stare > 3.5) { this.reveal('stare'); return; }
@@ -142,9 +152,11 @@ export class Skinwalker extends Yeti {
   pose(sp, d) { const near = this.state === 'chase' && d < 7; return near ? null : { quad: 1, crouch: 0 }; }
   startChase(why) { super.startChase(why); this.chaseSp = 4.3; }
   caught() {
-    const g = this.game; super.caught();
-    setTimeout(() => g.ui.subtitle('Cold hands. Then sand in your mouth. You come to on the back of a dune with a wide circle of long, thin prints pressed all around you, and a hide folded neatly beside your head. It let you live. This time.', 8), 1200);
+    const g = this.game, dunes = this.inDunes(g.player.pos.x, g.player.pos.z); super.caught();
+    setTimeout(() => g.ui.subtitle(`Cold hands. Then ${dunes ? 'sand' : 'pine needles'} in your mouth. You come to ${dunes ? 'on the back of a dune' : 'at the foot of a spruce'} with a wide circle of long, thin prints pressed all around you, and a hide folded neatly beside your head. It let you live. This time.`, 8), 1200);
   }
+  chaseOver(quiet, how) { super.chaseOver(true, how); if (!quiet) this.game.ui.note('You got away from the Skinwalker.', 'good'); }
+  inspect(pr) { const g = this.game; g.ui.subtitle('A long, thin print with too many joints in the toes. Halfway along the trail it stops looking like a foot and starts looking like a hoof.', 6); if (!pr.found) { pr.found = true; this.stats.prints++; this.mark(pr.mesh.position, 'print'); } }
   onShot(origin, dir) {
     if (this.state === 'gone') return; const g = this.game;
     if (this.disg) { const c = this.pos.clone(); c.y += 0.9; const v = c.clone().sub(origin), t = v.dot(dir); const miss = t > 0 ? v.addScaledVector(dir, -t).length() : 99; if (Math.hypot(this.pos.x - origin.x, this.pos.z - origin.z) < 260 || miss < 3) this.reveal(miss < 1.2 ? 'shot' : 'close'); return; }

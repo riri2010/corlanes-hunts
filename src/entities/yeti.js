@@ -137,8 +137,8 @@ export class Yeti {
     this.stompT -= dt; if (s > 1 && this.stompT <= 0) { this.stompT = 0.42; if (d < 80) g.audio?.animal('stomp', this.pos, 0.5 + k); }
     this.gruntT -= dt; if (this.gruntT <= 0) { this.gruntT = rand(3, 5); this.roarNow = 0.6; g.audio?.animal('roar', this.pos, 0.55); }
     if (inCar && d < 8) {
-      if (!this.slammed) { this.slammed = true; g.audio?.animal('roar', this.pos, 1.4); g.audio?.crash?.(0.5, this.pos); p.vehicle.cond = Math.max(Math.min(12, p.vehicle.cond), p.vehicle.cond - 5); g.ui.subtitle('WHAM! Two fists the size of tires come down on the hood. Ice-blue eyes glare at you through the windshield...', 4); }
-      this.giveUp += dt; if (this.giveUp > 2) { this.chaseOver(false, 'drove'); setTimeout(() => g.ui.subtitle('...then it turns and lopes off into the storm. Your knuckles are white on the wheel.', 5), 200); }
+      if (!this.slammed) { this.slammed = true; g.audio?.animal('roar', this.pos, 1.4); g.audio?.crash?.(0.5, this.pos); p.vehicle.cond = Math.max(Math.min(12, p.vehicle.cond), p.vehicle.cond - 5); if (!this.quiet) g.ui.subtitle('WHAM! Two fists the size of tires come down on the hood. Ice-blue eyes glare at you through the windshield...', 4); }
+      this.giveUp += dt; if (this.giveUp > 2) { this.chaseOver(false, 'drove'); if (!this.quiet) setTimeout(() => g.ui.subtitle('...then it turns and lopes off into the storm. Your knuckles are white on the wheel.', 5), 200); }
       return s;
     }
     if (inCar && Math.abs(p.vehicle.speed) > 7 && d > 14) { this.chaseOver(false, 'drove'); return s; }
