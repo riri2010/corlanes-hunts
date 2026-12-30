@@ -1312,6 +1312,7 @@ export class Vehicles {
     g.ui.note(d > 650 ? `Far off, ${h.horseName} lifts its head at your whistle. You hear hoofbeats coming...` : `${h.horseName} whinnies and comes ${d > 45 ? 'galloping' : 'trotting'} over (${Math.round(d)} m away).`, 'good');
   }
   enter(v) {
+    if (this.game.player.held) return; // up in the UFO
     const g = this.game, p = g.player; if (p.vehicle) return; v.called = false;
     if (v.isHorse && !v.saddled) { if (g.inventory.has('saddle')) { g.inventory.remove('saddle'); v.saddled = true; v.model.userData.saddle.visible = true; g.ui.note('You saddle up.', 'good'); } else { g.ui.note('You need a saddle to ride. Dale sells tack.', 'bad'); return; } }
     if (v.isHorse && v.happy < 20 && Math.random() < 0.5) { g.ui.note('The horse sidesteps away from you. Brush and feed it first.', 'bad'); g.audio?.animal('snort', v.pos); return; }

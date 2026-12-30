@@ -83,6 +83,14 @@ export const FIELDS = [
   { x0: -60, x1: 240, z0: 420, z1: 600 },
 ];
 
+// The crop circle in the first hay field: rings and discs of flattened hay (the aliens in src/entities/ufo.js come down to it)
+export const CROP = { x: 575, z: 615, r: 17 };
+export function cropFlat(x, z) {
+  const dx = x - CROP.x, dz = z - CROP.z, r = Math.hypot(dx, dz); if (r > 34) return false; if (r < 4.8 || Math.abs(r - 11) < 0.8 || Math.abs(r - 15.6) < 1.5) return true;
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, along = dx * Math.sin(a) + dz * Math.cos(a), side = Math.abs(dx * Math.cos(a) - dz * Math.sin(a)); if (along > 0 && along < 25 && side < 0.9) return true; const q = Math.hypot(dx - Math.sin(a) * 23.5, dz - Math.cos(a) * 23.5); if (q < 3.6 || Math.abs(q - 5.2) < 0.7) return true; const b = a + Math.PI / 3; if (Math.hypot(dx - Math.sin(b) * 20.5, dz - Math.cos(b) * 20.5) < 2.3) return true; }
+  return false;
+}
+
 // Clearcut blocks along the logging road (stumps, regrowth)
 export const CUTBLOCKS = [
   { x0: -720, x1: -560, z0: -760, z1: -620 },

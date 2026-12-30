@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mulberry32, hash2, smoothstep } from '../core/utils.js';
 import { addSeason, addFoliage, addFarTrees, addGrass, farUniforms, seasonUniforms } from '../core/shaders.js';
 import { worldTex } from '../core/textures.js';
-import { SWAMP, TOWN, CUTBLOCKS, PLAINS, stripClear } from './layout.js';
+import { SWAMP, TOWN, CUTBLOCKS, PLAINS, stripClear, cropFlat } from './layout.js';
 import { treeGeometries } from './treeModels.js';
 
 const LADEN = 'mix(0.42, 1.05, smoothstep(0.01, 0.12, diffuseColor.g))'; // snow sits on the lit side of the needles and leaves the gaps dark
@@ -146,7 +146,7 @@ export class GrassField {
   cell(k, i, j) {
     const T = this.game.terrain, sp = this.sp, A = this.a.array, B = this.b.array, o = k * 4, hx = hash2(i, j), hz = hash2(j + 7, i - 3), x = (i + hx) * sp, z = (j + hz) * sp; A[o + 3] = 0;
     const field = T.inField(x, z), fd = T.forestDensity(x, z), pl = smoothstep(PLAINS.r + 50, PLAINS.r * 0.6, Math.hypot(x - PLAINS.x, z - PLAINS.z)), roll = hash2(i * 3, j * 5); if (roll > (field ? 0.97 : fd > 0.6 ? 0.62 : 0.88)) return;
-    if (T.inTown(x, z, -40)) return; const rn = T.roadNear(x, z); if (rn && rn.d < rn.s.half + 1) return; if (T.rawDepth(x, z) > 0.02 || T.sandAt(x, z)) return;
+    if (T.inTown(x, z, -40)) return; const rn = T.roadNear(x, z); if (rn && rn.d < rn.s.half + 1) return; if (T.rawDepth(x, z) > 0.02 || T.sandAt(x, z) || (x > 540 && x < 610 && cropFlat(x, z))) return;
     const G = this.game; if (G.physics && G.physics.insideInterior(x, z)) return; if (G.noGrass && G.noGrass.some((r) => { const dx = x - r.x, dz = z - r.z; return Math.abs(dx * r.c - dz * r.s) < r.hx && Math.abs(dx * r.s + dz * r.c) < r.hz; })) return; // building slabs
     const y = T.heightAt(x, z), nr = T.normalAt(x, z, _n) || _n; if (nr.y < 0.72) return; const c = T.colorAt(x, z, y, nr.y), g = c[1] - Math.max(c[0], c[2]); if (y > 300 && g < 0.01) return;
     const kind = field || (pl > 0.2 && hz < 0.75) || hash2(i >> 3, j >> 3) < 0.16 ? 1 : fd > 0.5 && hash2(i >> 2, j >> 2) < 0.4 ? 2 : 0, s = (field ? 1.25 : 0.56 + pl * 0.4 + (kind === 2 ? 0.25 : 0)) * (0.7 + hash2(i, j * 9) * 0.65);

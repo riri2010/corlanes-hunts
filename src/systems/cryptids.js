@@ -1,6 +1,6 @@
 // The cryptid notebook and the build-up before a monster shows itself.
 // - Inventory (Tab) > Cryptids: a page for each monster. A dark outline and a rumour until you meet it, then its portrait, habits and your record.
-// - The first time you ever see one, a title card announces it. Meet all eight for a reward.
+// - The first time you ever see one, a title card announces it. Meet all nine for a reward.
 // - When something is close the birds stop, the wind drops and there's a low rumble you feel more than hear.
 import { MONSTERS, MONSTER_IDS } from '../data/monsters.js';
 import { esc, clamp, damp, pick, fmtMoney } from '../core/utils.js';
@@ -10,8 +10,9 @@ const SHEET = new URL('../../assets/cryptids.webp', import.meta.url).href, REWAR
 const RUMOUR = {
   bigfoot: 'Loggers swear something walks upright in the deep timber at dusk. It leaves barefoot prints as long as your arm.', yeti: 'Skiers at Frostbite Lodge hear it bellow. Nobody goes past the last lift tower alone.', wendigo: 'In Frostbite Basin, after dark, a voice you know calls your name. Do not answer.', rougarou: 'The trappers won\'t check their bog lines on foggy nights. They say it has a wolf\'s head.',
   seamonster: 'Every fisherman on Driftwood Bay has a story about the long line of humps out past the shelf.', elilbon: 'Whistling on the Windswept Plains, with nobody there. If it sounds far away, it isn\'t.', skinwalker: 'Out on the Hollow Dunes, watch for the animal that doesn\'t run from you.', cocainebear: 'Something in Edmonton has been eating garbage trucks. The city will only say it is "a bear" and that it is "very awake".',
+  ufo: 'Somebody pressed perfect circles into the big hay field east of town. Folks have seen a star come down there at night.',
 };
-export const portrait = (id, known = true, size = 100) => { const i = MONSTER_IDS.indexOf(id); return `<div class="crPic${known ? '' : ' unk'}" style="width:${size}px;height:${size}px"><i style="background-image:url(${SHEET});background-position:${(i % 4) * 33.3333}% ${Math.floor(i / 4) * 100}%"></i>${known ? '' : '<b>?</b>'}</div>`; };
+export const portrait = (id, known = true, size = 100) => { const i = MONSTER_IDS.indexOf(id); return `<div class="crPic${known ? '' : ' unk'}" style="width:${size}px;height:${size}px"><i style="background-image:url(${SHEET});background-position:${(i % 4) * 33.3333}% ${Math.floor(i / 4) * 50}%"></i>${known ? '' : '<b>?</b>'}</div>`; };
 
 export class Cryptids {
   constructor(game) {

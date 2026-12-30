@@ -10,7 +10,7 @@ export class Player {
     this.yaw = Math.PI; this.pitch = 0; // facing north (-z) toward Corlanes
     this.stance = 'stand'; this.eyeH = 1.68; this.onGround = true; this.stalk = false;
     this.stamina = 100; this.health = 100; this.noise = 0; this.speed = 0; this.bob = 0; this.stepAcc = 0;
-    this.vehicle = null; this.stand = null; this.blind = null; this.interior = null; this.surface = 'grass';
+    this.held = null; this.vehicle = null; this.stand = null; this.blind = null; this.interior = null; this.surface = 'grass';
     this.sway = new THREE.Vector2(); this.recoil = 0; this.zoom = 1; this.heart = 70; this.wet = 0; this.drag = null;
     this.radius = 0.33;
   }
@@ -28,6 +28,7 @@ export class Player {
     const g = this.game, inp = g.input, phys = g.physics, T = g.terrain;
     if (this.vehicle) return;
     this.look(dt);
+    if (this.held) { this.pos.copy(this.held.pos); this.vel.set(0, 0, 0); this.speed = this.noise = 0; this.onGround = true; this.eyeH = damp(this.eyeH, 1.6, 6, dt); this.updateCamera(dt); return; } // the aliens have you
     if (this.stand) { // seated in a tree stand / blind: limited movement
       this.pos.copy(this.stand.seat); this.stance = 'crouch'; this.eyeH = damp(this.eyeH, this.stand.eye || 1.15, 8, dt);
       this.noise = damp(this.noise, 0.02, 4, dt); this.speed = 0;
@@ -156,6 +157,6 @@ export class Player {
     }
     g.playerBody?.update(dt, view);
   }
-  serialize() { return { pos: this.pos.toArray(), yaw: this.yaw, health: this.health, stamina: this.stamina }; }
-  load(d) { this.pos.fromArray(d.pos); this.yaw = d.yaw; this.health = d.health ?? 100; this.vel.set(0, 0, 0); this.vehicle = null; this.stand = null; }
+  serialize() { return { pos: (this.held?.home || this.pos).toArray(), yaw: this.yaw, health: this.health, stamina: this.stamina }; }
+  load(d) { this.pos.fromArray(d.pos); this.yaw = d.yaw; this.health = d.health ?? 100; this.vel.set(0, 0, 0); this.vehicle = null; this.stand = null; this.held = null; }
 }

@@ -160,7 +160,7 @@ body.pgOn #notes{left:calc(min(340px,40vw) + 52px)}
 
 /* cryptid notebook and first-sighting card */
 .crPic{position:relative;flex:none;border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4a5a52,#161c19 75%)}
-.crPic i{position:absolute;inset:0;background-size:400% 200%}
+.crPic i{position:absolute;inset:0;background-size:400% 300%}
 .crPic.unk i{filter:brightness(0);opacity:.85}
 .crPic b{position:absolute;inset:0;display:grid;place-items:center;font:800 44px "Barlow Condensed";color:rgba(255,255,255,.22)}
 .crBar{display:flex;align-items:center;gap:12px;margin-bottom:10px}

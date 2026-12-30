@@ -57,5 +57,11 @@ export const MONSTERS = {
     gregLines: ['Greg: Is that a bear? Why is it vibrating? Why is its nose... Oh no. Oh, that poor animal. Hank, do NOT lick that.', 'Greg: Cocaine Bear. The eyes alone are worth the money. It will not stop shaking, will it? My nephew did the same thing after a Red Bull and three coffees.'],
     p: { stare: 3.5, close: 32, noise: 1.5, hear: 90, hold: 10, sp: 7.6, away: [30, 70] },
   },
+  ufo: {
+    name: 'The Greys', icon: '🛸', base: 2400, persona: 'Nosy visitors', where: 'the sky, on any dark night, anywhere on the map. The crop circle in the big hay field east of town calls them down',
+    guide: 'Three little grey aliens in a big flying saucer. First you see a star that moves. Then it stops over your head and a green beam comes down. Stand in the beam too long and up you go, for a quick look inside the ship, and they put you back down somewhere else entirely. They are not mean, just very, very nosy.',
+    tips: 'Get inside a building or drive off fast and they get bored. Three good shots chase the saucer away and knock off some shiny scrap. If they do get you, look for the big red button.',
+    gregLines: ['Greg: That is a weather balloon. ...With windows. And a little fella waving out the top. Okay, that is not a weather balloon.', 'Greg: Aliens. Aliens in Fireweed Flats. Hank has been barking at that field all week and I told him he was being silly. Sorry, Hank.'],
+  },
 };
 export const MONSTER_IDS = Object.keys(MONSTERS);
