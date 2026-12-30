@@ -15,6 +15,8 @@ import { Property } from './world/property.js';
 import { buildSites } from './world/sites.js';
 import { buildMxTrack } from './world/mxtrack.js';
 import { Derby } from './systems/derby.js';
+import { KillCam } from './systems/killcam.js';
+import { HuntLog } from './systems/huntlog.js';
 import { POIS } from './world/layout.js';
 import { batchStatic } from './world/batch.js';
 import { Post } from './core/post.js';
@@ -174,7 +176,7 @@ async function boot() {
   game.vehicles = new Vehicles(game); game.vehicles.init(); game.derby.init(); game.dealer = game.vehicles; game.plane = new Plane(game);
   game.warm.begin(scene);
   await setLoad('Releasing the wildlife…', 0.8);
-  game.animals = new Animals(game); game.hunting = new Hunting(game); game.butcher = new Butcher(game); game.save = new SaveSystem(game);
+  game.animals = new Animals(game); game.hunting = new Hunting(game); game.huntlog = new HuntLog(game); game.killcam = new KillCam(game); game.butcher = new Butcher(game); game.save = new SaveSystem(game);
   game.regions = new Regions(game);
   if (game.motelBed) game.interact.addProximity({ pos: game.motelBed, range: 2.5, prompt: () => 'Motel room bed: sleep [E]', action: () => game.survival.openSleep('motel') });
   setupLights(game);
@@ -369,16 +371,16 @@ function loop() {
     const gameHours = live ? dt * g.time.scale / 3600 : 0;
     g.interact.update();
     handleKeys();
-    if (live) {
+    if (live && !g.killcam.busy) {
       player.update(dt);
       g.hunting.update(dt);
-    } else if (!player.vehicle) player.updateCamera(dt);
+    } else if (!player.vehicle && !g.killcam.busy) player.updateCamera(dt);
     g.vehicles.update(dt); if (live) { g.fishing?.update(dt); g.spearfish?.update(dt); } g.business?.update(dt);
     g.greg.update(dt); g.haycrew?.update(dt); g.derby.update(dt); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); g.bigfoot.update(dt); g.yeti?.update(dt); g.wendigo?.update(dt); g.skinwalker?.update(dt); g.cocainebear?.update(dt); g.mp?.update(dt); g.jumpscare?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.ufo?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); g.cryptids.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
     const agents = [player.vehicle ? player.vehicle.pos : player.pos, g.greg.visible ? g.greg.pos : null, g.hank.agentPos, g.cash.agentPos, g.rockit?.agentPos, ...g.dogs.agents, g.bigfoot.agentPos, g.yeti?.agentPos, g.wendigo?.agentPos, g.rougarou?.agentPos, g.elilbon?.agentPos, g.dale.visible ? g.dale.pos : null];
     for (const d of g.slidingDoors || []) d.update(dt, agents);
     for (const d of g.doors || []) d.update(dt);
-    if (live) { g.animals.update(dt); g.survival.update(dt, gameHours); g.camp.update(dt, gameHours); g.shop.update(); }
+    if (live) { g.animals.update(dt * g.killcam.slow); g.huntlog.update(dt); g.survival.update(dt, gameHours); g.camp.update(dt, gameHours); g.shop.update(); }
     else if (g.modal) g.hunting.update(dt);
     accHours += gameHours; stTick -= dt; if (stTick <= 0) { stTick = 1; g.storage.tick(accHours); accHours = 0; }
     // jobs board refresh on new day
@@ -404,6 +406,7 @@ function loop() {
     g.greg.update(dt); g.hank.update(dt); g.cash.update(dt);
     g.vehicles.traffic?.update(dt);
   }
+  g.killcam.update(dt);
   updateLights(g, dt); lightCutouts(g.weather.daylight); turnHeads(g.camera);
   furView.pos.copy(camera.position); g.weather.update(dt, camera.position); g.terrain.update(dt); g.wakes?.update(dt, g.weather.daylight, innerHeight * 0.9);
   g.viewLimit.update(dt); const cap = g.viewCap || 1e9, viewDist = Math.min(VIEW, g.regionCap || 1e9, cap); // cap: the fog wall on really old PCs
@@ -411,7 +414,7 @@ function loop() {
   g.terrain.updateTiles(camera.position, viewDist, g.viewCap ? 130 : 320, cap);
   updateDistanceCulling(g, dt, viewDist);
   g.regions?.update(dt); if (g.playing) g.groundShade.update();
-  g.grass.update(player.vehicle ? player.vehicle.pos : player.pos);
+  g.grass.update(g.killcam.landed && g.killcam.busy ? g.killcam.mid : player.vehicle ? player.vehicle.pos : player.pos);
   g.audio.update(dt);
   g.viewLimit.apply(); g.post.updateEnv(dt);
   g.post.frame(dt);

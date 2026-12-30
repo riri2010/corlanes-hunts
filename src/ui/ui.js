@@ -123,9 +123,9 @@ export class UI {
     const lic = g.licenses; const licRows = Object.entries(LICENSES).filter(([k]) => lic.has(k)).map(([k, L]) => `<div class="row"><div><b>${esc(L.name)}</b><small>${lic.seasonText(k)}${L.limit && L.limit < 99 ? ` · used ${lic.used[k] || 0}/${lic.owned[k]}` : ''}</small></div><span class="tag ${lic.inSeason(L) || !L.open ? 'on' : ''}">${!L.open ? 'Valid' : lic.inSeason(L) ? 'Open' : 'Closed'}</span></div>`).join('') || '<p class="muted">No licences. Buy them from Greg at Corlanes.</p>';
     const journal = (g.licenses.harvests || []).slice().reverse().map((h) => `<div class="row"><div><b>${esc(h.name)}</b><small>${esc(h.detail)}</small></div><span class="tag">${esc(h.date)}</span></div>`).join('') || '<p class="muted">No harvests yet.</p>';
     const mph = g.inventory.items.filter((s) => s.id === 'monster_photo').map((s) => `<div class="card"><img src="${s.data.img}" style="width:100%;border-radius:4px;display:block"><small class="muted">${esc(s.data.name)} · worth about $${s.data.value}</small></div>`).join(''); const photos = mph + (g.camp?.photos || []).slice().reverse().map((ph) => `<div class="card"><img src="${ph.img}" style="width:100%;border-radius:4px;display:block"><small class="muted">${esc(ph.caption)}</small></div>`).join('') || '<p class="muted">No trail camera photos yet. Place a trail camera near a game trail.</p>';
-    const tabs = ['items', 'licences', 'journal', 'photos', 'cryptids'];
+    const tabs = ['items', 'hunting', 'licences', 'journal', 'photos', 'cryptids'];
     const body = tab === 'items' ? `<div class="cols"><div><div class="sec">WORN</div><div class="list">${Object.keys(inv.slots).map(slotRow).join('')}</div><div class="sec">STATUS</div><div class="kv"><span>Warmth</span><span>${inv.warmth()} (${g.survival?.tempLabel() || ''})</span><span>Camouflage</span><span>${Math.round(inv.camo() * 100)}%</span><span>Noise</span><span>${inv.gearNoise() < 0.9 ? 'Quiet' : inv.gearNoise() > 1.2 ? 'Loud' : 'Normal'}</span><span>Scent</span><span>${Math.round(inv.scentMult() * 100)}%</span><span>Carry</span><span>${inv.weight().toFixed(1)} / ${inv.capacity} kg</span></div></div><div><div class="sec">PACK</div><div class="list">${items}</div></div></div>`
-      : tab === 'licences' ? `<div class="list">${licRows}</div>` : tab === 'journal' ? `<div class="list">${journal}</div>` : tab === 'cryptids' ? g.cryptids.html() : `<div class="grid3">${photos}</div>`;
+      : tab === 'hunting' ? g.huntlog.html() : tab === 'licences' ? `<div class="list">${licRows}</div>` : tab === 'journal' ? `<div class="list">${journal}</div>` : tab === 'cryptids' ? g.cryptids.html() : `<div class="grid3">${photos}</div>`;
     this.panel(`<div class="pbox"><div class="phead"><h2>Inventory</h2><div style="display:flex;gap:6px">${tabs.map((t) => `<button data-tab="${t}" class="${t === tab ? 'primary' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div><div class="pbody">${body}</div><div class="pfoot"><span class="muted" style="margin-right:auto">${fmtMoney(g.economy.money)}</span><button data-close>Close (Tab)</button></div></div>`, (el) => {
       el.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => this.openInventory(b.dataset.tab));
       el.querySelectorAll('[data-un]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); inv.unequip(b.dataset.un); this.openInventory(); });
@@ -219,6 +219,7 @@ export class UI {
   // markers shared by the big map and the minimap; s = icon scale
   drawMarks(x, P, s) {
     const g = this.game; const dot = (q, r, fill, stroke = '#111') => { x.fillStyle = fill; x.strokeStyle = stroke; x.lineWidth = 1.5; x.beginPath(); x.arc(q.x, q.y, r * s, 0, 7); x.fill(); x.stroke(); };
+    g.huntlog?.drawMarks(x, P, s);
     for (const st of g.stands || []) { const q = P(st); x.fillStyle = '#6b4a2a'; x.fillRect(q.x - 3 * s, q.y - 3 * s, 6 * s, 6 * s); }
     for (const cam of g.camp?.cams || []) { const q = P(cam.pos); x.fillStyle = '#9a2ad8'; x.fillRect(q.x - 3 * s, q.y - 3 * s, 6 * s, 6 * s); }
     x.font = `800 ${Math.round(9 * s)}px Barlow, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -314,6 +315,7 @@ export class UI {
         <span>Effects volume</span><input type="range" id="setSfx" min="0" max="1" step="0.05" value="${s.sfxVol}">
         <span>Hunting difficulty</span><select id="setDiff"><option value="easy" ${(s.difficulty || 'easy') === 'easy' ? 'selected' : ''}>Easy: animals are calmer and go down fast</option><option value="normal" ${s.difficulty === 'normal' ? 'selected' : ''}>Normal</option><option value="realistic" ${s.difficulty === 'realistic' ? 'selected' : ''}>Realistic: sharp senses, real ballistics</option></select>
         <span>Transmission</span><select id="setTrans"><option value="auto" ${s.manual ? '' : 'selected'}>Automatic</option><option value="manual" ${s.manual ? 'selected' : ''}>Manual (Shift up, Q down)</option></select>
+        <span>Bullet cam</span><label><input type="checkbox" id="setBc" ${s.bulletCam !== false ? 'checked' : ''}> follow the bullet on a good shot</label>
         <span>Minimap</span><label><input type="checkbox" id="setMm" ${s.minimap !== false ? 'checked' : ''}> show where you are, top right</label>
         <span>Bigfoot chases</span><label><input type="checkbox" id="setBf" ${s.bigfootChase !== false ? 'checked' : ''}> sometimes he charges at you</label>
         <span>Hunter vision when crouching</span><label><input type="checkbox" id="setHv" ${s.hunterVision !== false ? 'checked' : ''}> grey world, yellow animals</label>
@@ -332,7 +334,7 @@ export class UI {
       bindR('#setSens', 'sensitivity'); bindR('#setMus', 'musicVol', () => g.audio.applyVolumes()); bindR('#setSfx', 'sfxVol', () => g.audio.applyVolumes());
       el.querySelector('#setDiff').onchange = (e) => { s.difficulty = e.target.value; g.saveSettings(); g.ui.note('Hunting difficulty: ' + e.target.selectedOptions[0].textContent.split(':')[0], 'info'); };
       el.querySelector('#setTrans').onchange = (e) => { s.manual = e.target.value === 'manual'; g.saveSettings(); const v = g.player.vehicle; if (v && s.manual) v.mGear = v.fitGear(); };
-      bindR('#setHv', 'hunterVision'); bindR('#setMm', 'minimap'); bindR('#setFog', 'shortView'); bindR('#setBf', 'bigfootChase');
+      bindR('#setHv', 'hunterVision'); bindR('#setMm', 'minimap'); bindR('#setBc', 'bulletCam'); bindR('#setFog', 'shortView'); bindR('#setBf', 'bigfootChase');
       el.querySelector('[data-controls]').onclick = () => this.openControls();
       el.querySelector('[data-title]').onclick = () => { this.close(); g.toTitle(); };
     });

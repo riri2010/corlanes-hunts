@@ -8,6 +8,7 @@ import { Tex } from '../core/textures.js';
 import { markAnimal } from '../core/post.js';
 import { clamp, lerp, rand, randi, pick, damp, wrapAngle } from '../core/utils.js';
 import { SWAMP, LAKE, PLAINS } from '../world/layout.js';
+import { LEGENDS } from '../systems/huntlog.js';
 
 // ------------------------------------------------------------------ species
 // Hunting difficulty (pause menu). sense = how far animals see/hear/smell you, gain = how fast they get suspicious,
@@ -45,11 +46,14 @@ const BIRDS = {
 // ------------------------------------------------------------------ sign: tracks, blood, beds
 class SignField {
   constructor(game) {
-    this.game = game; this.items = []; this.max = 420; this.group = new THREE.Group(); game.scene.add(this.group);
+    this.game = game; this.items = []; this.max = 900; this.hot = 0; this.group = new THREE.Group(); game.scene.add(this.group);
     this.geo = new THREE.PlaneGeometry(1, 1); this.geo.rotateX(-Math.PI / 2);
     this.mats = {}; for (const k of ['hoof', 'paw', 'bear', 'bird']) this.mats[k] = new THREE.MeshBasicMaterial({ map: Tex.track(k), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     this.mats.blood = new THREE.MeshBasicMaterial({ map: Tex.blood(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
     this.mats.bed = new THREE.MeshBasicMaterial({ color: 0x3a3226, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+    // the same prints, glowing: for the trail you're following
+    /* pulled toward your eyes, so tall grass can't hide them but your rifle still can */ this.lit = {}; for (const k of ['hoof', 'paw', 'bear', 'bird', 'blood']) { const src = this.mats[k].map.image, c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = k === 'blood' ? '#ff3b2a' : '#ffb52e'; x.fillRect(0, 0, c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.lit[k] = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -200000 }); }
+    this.group.matrixWorldAutoUpdate = false;
     this.mats.scat = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 1 });
   }
   add(kind, x, z, yaw, size, species, t, extra = {}) {
@@ -58,13 +62,16 @@ class SignField {
     if (kind === 'scat') { m = new THREE.Mesh(new THREE.SphereGeometry(size, 5, 4), this.mats.scat); m.position.set(x, T.heightAt(x, z) + size * 0.5, z); m.scale.y = 0.6; }
     else { m = new THREE.Mesh(this.geo, this.mats[kind]); m.position.set(x, T.heightAt(x, z) + 0.03, z); m.rotation.y = yaw; m.scale.set(size, 1, size * (kind === 'bed' ? 1.8 : 1)); }
     const pp = this.game.player?.pos; if (pp) m.visible = Math.hypot(x - pp.x, z - pp.z) < 75;
-    this.group.add(m); const it = { kind, species, t, pos: m.position, yaw, mesh: m, ...extra }; this.items.push(it);
+    this.group.add(m); const it = { kind, species, t, pos: m.position, yaw, mesh: m, ...extra }; this.items.push(it); this.dress(it, m.visible);
     if (this.items.length > this.max) { const o = this.items.shift(); this.group.remove(o.mesh); }
     return it;
   }
+  // the prints never move, so their place in the world is worked out once
+  dress(it, near) { const m = it.mesh, hot = this.hot && it.aid === this.hot && this.lit[it.kind]; it.k ||= m.scale.clone(); m.material = hot || this.mats[it.kind]; m.scale.copy(it.k).multiplyScalar(hot ? (it.kind === 'blood' ? 1.8 : 2.3) : 1); m.updateMatrix(); m.matrixWorld.copy(m.matrix); m.matrixAutoUpdate = false; m.visible = near; }
+  glow(aid) { const old = this.hot; this.hot = aid; const p = this.game.player.pos; for (const it of this.items) if (it.aid && (it.aid === aid || it.aid === old)) this.dress(it, Math.hypot(it.pos.x - p.x, it.pos.z - p.z) < 75); }
   update(game) { // remove very old sign; only draw sign near the player (each one is a draw call)
     const now = game.time.total, pp = game.player.vehicle ? game.player.vehicle.pos : game.player.pos;
-    for (let i = this.items.length - 1; i >= 0; i--) { const it = this.items[i]; const age = now - it.t; const d = Math.hypot(it.pos.x - pp.x, it.pos.z - pp.z); if (age > 60 * 30 || d > 1300) { this.group.remove(it.mesh); this.items.splice(i, 1); continue; } it.mesh.visible = d < 75; }
+    for (let i = this.items.length - 1; i >= 0; i--) { const it = this.items[i]; const age = now - it.t; const d = Math.hypot(it.pos.x - pp.x, it.pos.z - pp.z); if (age > 60 * 30 || d > 1300) { this.group.remove(it.mesh); this.items.splice(i, 1); continue; } it.mesh.visible = d < (it.aid && it.aid === this.hot ? 130 : 75); }
   }
   nearest(p, r = 3) { let best = null, bd = r; for (const it of this.items) { const d = Math.hypot(it.pos.x - p.x, it.pos.z - p.z); if (d < bd) { bd = d; best = it; } } return best; }
 }
@@ -78,11 +85,13 @@ class Animal {
   constructor(mgr, species, pos, opts = {}) {
     const S = SPECIES[species]; this.mgr = mgr; this.game = mgr.game; this.species = species; this.S = S; this.id = AID++;
     this.male = opts.male ?? Math.random() < 0.45; this.young = !this.male && Math.random() < 0.15;
-    const kgr = rand(0, 1); this.kg = Math.round(lerp(S.kg[0], S.kg[1], this.male ? 0.35 + kgr * 0.65 : kgr * 0.6) * (this.young ? 0.55 : 1));
+    const L = this.legend = opts.legend || null; if (L) { this.male = true; this.young = false; }
+    const kgr = opts.q ?? (L ? 1 : rand(0, 1)); this.quality = L ? 150 : Math.round(kgr * 100 * (this.young ? 0.2 : this.male ? 1 : 0.65)); this.kg = Math.round(lerp(S.kg[0], S.kg[1], this.male ? 0.35 + kgr * 0.65 : kgr * 0.6) * (this.young ? 0.55 : 1));
+    if (L) this.kg = Math.round(S.kg[1] * 1.4);
     const sc = Math.pow(this.kg / ((S.kg[0] + S.kg[1]) / 2), 1 / 3);
     const q = coat(species);
-    if (this.male && S.antlers && this.game.time.month >= 5 && this.game.time.month <= 12) { q.antlers = S.antlers; this.points = S.antlers === 'moose' ? randi(8, 16) : S.antlers === 'elk' ? randi(10, 14) / 2 * 2 : randi(6, 12) / 2 * 2; q.antlerScale = Math.round((0.75 + kgr * 0.5) * 4) / 4; this.antlerScale = q.antlerScale; /* stepped so cached models get reused */ this.score = Math.round((S.antlers === 'moose' ? 140 : S.antlers === 'elk' ? 250 : 110) * q.antlerScale + this.points * 3); }
-    if (this.game.time.month >= 10 && (species === 'whitetail' || species === 'muledeer')) q.coat = 'winter';
+    if (this.male && S.antlers && this.game.time.month >= 5 && this.game.time.month <= 12) { q.antlers = S.antlers; this.points = S.antlers === 'moose' ? randi(8, 16) : S.antlers === 'elk' ? randi(5, 7) * 2 : randi(3, 6) * 2; q.antlerScale = L ? L.rack || 1.5 : Math.round((0.75 + kgr * 0.5) * 4) / 4; this.antlerScale = q.antlerScale; /* stepped so cached models get reused */ this.score = Math.round((S.antlers === 'moose' ? 140 : S.antlers === 'elk' ? 250 : 110) * q.antlerScale + this.points * 3); }
+    if (this.game.time.month >= 10 && (species === 'whitetail' || species === 'muledeer')) q.coat = 'winter'; if (L) { q.coat = L.coat; if (this.points) this.points = 20; }
     this.model = buildQuadruped(q); this.model.scale.setScalar(sc); this.scale = sc; markAnimal(this.model); this.game.scene.add(this.model);
     this.pos = pos.clone(); this.pos.y = this.game.terrain.heightAt(pos.x, pos.z); this.yaw = rand(0, 6.28); this.speed = 0; this.st = {};
     this.state = 'graze'; this.timer = rand(3, 12); this.target = null; this.aware = 0; this.threat = null; this.herd = opts.herd || null; this.leader = opts.leader || null;
@@ -93,6 +102,7 @@ class Animal {
     this.game.interact.add(this.model, { prompt: () => this.dead ? (this.harvested ? null : `${this.label()}: ${this.tagged ? 'continue processing' : 'tag & harvest'} [E]`) : null, action: () => this.game.butcher?.openField(this), range: 3.2, size: 3 * sc });
   }
   label() {
+    if (this.legend) return this.legend.name;
     const S = this.S; const sex = this.young ? (S.antlers ? (this.species === 'moose' || this.species === 'elk' ? 'calf' : 'fawn') : S.bear ? 'cub' : 'yearling') : this.male ? S.male : S.female;
     let s = `${S.name.replace(' deer', '')} ${sex}`; if (this.points) s += this.species === 'moose' ? ` (${Math.round(this.antlerScale * 110)} cm spread)` : ` (${this.points} pt)`; return s;
   }
@@ -137,7 +147,10 @@ class Animal {
   // ---------------------------------------------- per-frame
   update(dt, far) {
     const g = this.game, T = g.terrain;
-    if (this.dead) { this.st.dead = true; this.st.speed = 0; animateRig(this.model, this.st, 0); return; }
+    if (this.dead) { // goes down where it stood, or tumbles on a step or two if it was running
+      if (!(this.st.dk >= 1)) { if (this.speed > 0.05) { this.speed = damp(this.speed, 0, 3.2, dt); this.pos.x += Math.sin(this.yaw) * this.speed * dt; this.pos.z += Math.cos(this.yaw) * this.speed * dt; this.pos.y = Math.max(T.heightAt(this.pos.x, this.pos.z), T.waterLevelAt(this.pos.x, this.pos.z) - 0.2); this.model.position.copy(this.pos); } this.st.dead = true; this.st.speed = this.speed * 0.4; animateRig(this.model, this.st, dt); return; }
+      if (!far) animateRig(this.model, this.st, 0); return;
+    }
     const pp = g.player.vehicle ? g.player.vehicle.pos : g.player.pos; const pd = this.pos.distanceTo(pp);
     // senses (throttled)
     this.senseT -= dt;
@@ -165,7 +178,7 @@ class Animal {
         break;
       }
       case 'drinking': this.st.headDown = 1; if (this.timer <= 0) this.pickNext(active); break;
-      case 'bed': if (this.timer <= 0 || active) { this.state = 'graze'; this.timer = rand(10, 30); if (Math.random() < 0.5) this.mgr.signs.add('bed', this.pos.x, this.pos.z, this.yaw, 0.9 * this.scale, this.species, g.time.total); } break;
+      case 'bed': if (this.timer <= 0 || active) { this.state = 'graze'; this.timer = rand(10, 30); if (Math.random() < 0.5) this.mgr.signs.add('bed', this.pos.x, this.pos.z, this.yaw, 0.9 * this.scale, this.species, g.time.total, { aid: this.id }); } break;
       case 'alert': this.st.alert = true; this.faceTo(this.threat || pp, dt); if (this.timer <= 0 || this.aware < 0.3) { this.state = 'graze'; this.timer = rand(5, 15); if (this.aware > 0.6) { this.state = 'walk'; this.target = this.awayPoint(this.threat || pp, 80); } } if (Math.random() < dt * 0.3 && S.prey) { this.game.audio?.animal('hoof', this.pos, 0.5); } break;
       case 'flee': wantSpeed = S.run * (this.wound ? 0.7 : 1) * (this.timer > 4 ? 1 : 0.5); this.steerTo(this.target, dt, 2.5, true); if (this.timer <= 0) { this.state = 'walk'; this.target = this.awayPoint(this.threat || pp, 120); this.timer = 20; this.aware = 0.6; } break;
       case 'charge': wantSpeed = S.run; this.steerTo(pp, dt, 4, true); this.chargeLogic(pd, pp, dt); break;
@@ -175,7 +188,7 @@ class Animal {
     // rutting calls & ambient sounds
     this.callT -= dt; if (this.callT <= 0 && pd < 1200) { this.callT = rand(25, 90); this.ambientCall(active); }
     // wounds
-    if (this.wound) { this.health -= this.bleed * dt; if (Math.random() < dt * (this.bleed * 0.25 + (this.speed > 2 ? 1.5 : 0.3))) this.mgr.signs.add('blood', this.pos.x + rand(-0.3, 0.3), this.pos.z + rand(-0.3, 0.3), rand(0, 6), rand(0.25, 0.5) * clamp(this.bleed / 2, 0.6, 1.6), this.species, g.time.total, { blood: true }); if (this.health <= 0) this.die(); }
+    if (this.wound) { this.health -= this.bleed * dt; if (Math.random() < dt * (this.bleed * 0.25 + (this.speed > 2 ? 1.5 : 0.3))) this.mgr.signs.add('blood', this.pos.x + rand(-0.3, 0.3), this.pos.z + rand(-0.3, 0.3), rand(0, 6), rand(0.25, 0.5) * clamp(this.bleed / 2, 0.6, 1.6), this.species, g.time.total, { blood: true, aid: this.id }); if (this.health <= 0) this.die(); }
     // move
     this.speed = damp(this.speed, wantSpeed, wantSpeed > this.speed ? 2.5 : 4, dt);
     if (this.speed > 0.02) {
@@ -185,14 +198,14 @@ class Animal {
       else { this.pos.x = nx; this.pos.z = nz; }
       if (!far) { const hit = g.physics.resolve(this.pos, 0.35 * this.scale * (S.q.girth / 0.3), 1.2, { noTrees: this.speed < 3 }); if (hit && this.state === 'walk') this.yaw += rand(-1, 1); }
       // tracks
-      if (this.pos.distanceTo(this.lastTrack) > (this.speed > 5 ? 2.5 : 1.4) * this.scale) { this.lastTrack.copy(this.pos); if (!far || Math.random() < 0.3) this.mgr.signs.add(S.track, this.pos.x + Math.cos(this.yaw) * 0.15 * (Math.random() < 0.5 ? 1 : -1), this.pos.z, this.yaw + Math.PI, (S.track === 'bear' ? 0.34 : S.q.len > 2 ? 0.28 : 0.18) * this.scale, this.species, g.time.total, { dir: this.yaw }); if (Math.random() < 0.004) this.mgr.signs.add('scat', this.pos.x, this.pos.z, 0, 0.05 * this.scale, this.species, g.time.total); }
+      if (this.pos.distanceTo(this.lastTrack) > (this.speed > 5 ? 2.5 : 1.4) * this.scale) { this.lastTrack.copy(this.pos); if (!far || Math.random() < 0.3) this.mgr.signs.add(S.track, this.pos.x + Math.cos(this.yaw) * 0.15 * (Math.random() < 0.5 ? 1 : -1), this.pos.z, this.yaw + Math.PI, (S.track === 'bear' ? 0.34 : S.q.len > 2 ? 0.28 : 0.18) * this.scale, this.species, g.time.total, { dir: this.yaw, aid: this.id }); if (Math.random() < 0.004) this.mgr.signs.add('scat', this.pos.x, this.pos.z, 0, 0.05 * this.scale, this.species, g.time.total, { aid: this.id }); }
     }
     const wl = T.waterLevelAt(this.pos.x, this.pos.z); const gh = T.heightAt(this.pos.x, this.pos.z);
     this.pos.y = wl > gh + S.q.height * this.scale * 0.8 ? wl - S.q.height * this.scale * 0.8 : gh;
     // animate
     this.model.visible = pd < 650;
     if (this.model.visible && (!far || Math.random() < 0.3)) {
-      this.st.speed = this.speed / this.scale; this.st.tailUp = this.state === 'flee' && S.q.whiteTail; this.st.tailWag = S.canine && !S.cat && this.state !== 'flee' && Math.random() < 0.01;
+      this.st.speed = this.speed / this.scale; this.st.stiff = this.wound === 'leg' || this.wound === 'hind' ? 0.8 : 0; this.st.tailUp = this.state === 'flee' && S.q.whiteTail; this.st.tailWag = S.canine && !S.cat && this.state !== 'flee' && Math.random() < 0.01;
       if (this.state === 'alert' || this.st.alert) { const rel = wrapAngle(Math.atan2(pp.x - this.pos.x, pp.z - this.pos.z) - this.yaw); this.st.look = clamp(rel, -1, 1); } else this.st.look = 0;
       animateRig(this.model, this.st, far ? dt * 3 : dt);
     }
@@ -264,7 +277,7 @@ class Animal {
   hit(zone, power, from) {
     if (this.dead) return 'dead';
     const g = this.game; const D = diff(g);
-    const S = this.S; const k = power / S.tough * D.dmg;
+    const S = this.S; const k = power / S.tough * D.dmg / (this.legend ? 1.25 : 1); this.st.jolt = 1; this.st.fall = Math.sin(Math.atan2(this.pos.x - from.x, this.pos.z - from.z) - this.yaw) > 0 ? -1 : 1; // falls away from the shot
     let res = zone;
     if (zone === 'brain' || zone === 'spine') { if (k > 0.25) { this.die(true); return zone; } this.wound = zone; this.bleed = 3; }
     else if (zone === 'heart') { this.health = Math.min(this.health, 14 + rand(0, 10) / Math.max(0.5, k)); this.wound = 'heart'; this.bleed = 4; }
@@ -280,7 +293,7 @@ class Animal {
     return res;
   }
   die(instant) {
-    if (this.dead) return; this.dead = true; this.speed = 0; this.state = 'dead'; this.diedAt = this.game.time.total;
+    if (this.dead) return; this.dead = true; this.speed = Math.min(this.speed, 6); this.state = 'dead'; this.diedAt = this.game.time.total;
     this.st.dead = true; this.game.audio?.animal('hoof', this.pos, 0.6);
     if (this.herd) this.herd.members.forEach((o) => { if (o !== this && !o.dead) o.flee(this.pos); });
     this.mgr.onDeath(this);
@@ -399,8 +412,8 @@ export class Animals {
     return 0;
   }
   // one of each kind for the loading screen to get ready, and then every size of antlers (a new model costs 10 ms or so, which you'd feel mid-hunt)
-  samples() { return Object.keys(SPECIES).map((k) => { const m = buildQuadruped(coat(k)); markAnimal(m); return m; }).concat(Object.values(this.signs.mats).map((m) => new THREE.Mesh(this.signs.geo, m))); }
-  *variants() { for (const [k, S] of Object.entries(SPECIES)) if (S.antlers) for (const antlerScale of [1, 0.75, 1.25]) { buildQuadruped({ ...coat(k), antlers: S.antlers, antlerScale }); yield; } for (const kind of ['whitetail', 'muledeer']) { buildQuadruped({ kind, coat: 'winter' }); yield; } }
+  samples() { return Object.keys(SPECIES).map((k) => { const m = buildQuadruped(coat(k)); markAnimal(m); return m; }).concat([...Object.values(this.signs.mats), ...Object.values(this.signs.lit)].map((m) => new THREE.Mesh(this.signs.geo, m))); }
+  *variants() { for (const L of LEGENDS) { buildQuadruped({ ...coat(L.species), coat: L.coat, antlers: SPECIES[L.species].antlers, antlerScale: L.rack || 1.5 }); yield; } for (const [k, S] of Object.entries(SPECIES)) if (S.antlers) for (const antlerScale of [1, 0.75, 1.25]) { buildQuadruped({ ...coat(k), antlers: S.antlers, antlerScale }); yield; } for (const kind of ['whitetail', 'muledeer']) { buildQuadruped({ kind, coat: 'winter' }); yield; } }
   habitatPoint(a, r) { let best = null, bs = -1; for (let i = 0; i < 6; i++) { const p = a.randomPoint(r); const s = this.habitatScore(a.species, p.x, p.z) + Math.random(); if (s > bs) { bs = s; best = p; } } return best; }
   spawnAround() {
     const g = this.game, p = g.player.vehicle ? g.player.vehicle.pos : g.player.pos; const big = this.list.filter((a) => !a.dead).length;
@@ -435,11 +448,14 @@ export class Animals {
       const male = sp === 'elk' ? i === 0 && Math.random() < 0.8 : sp === 'moose' && n === 2 ? i === 0 : undefined;
       const a = new Animal(this, sp, pos, { herd, leader, male }); if (!leader) leader = a; if (herd) herd.members.push(a); this.list.push(a);
       // lay an older back-trail so the player can find them
-      if (i === 0) { const back = a.yaw + Math.PI; for (let k = 1; k < 18; k++) { const bx = pos.x + Math.sin(back) * k * 1.6 + rand(-0.3, 0.3), bz = pos.z + Math.cos(back) * k * 1.6; this.signs.add(S.track, bx, bz, a.yaw + Math.PI, (S.track === 'bear' ? 0.34 : S.q.len > 2 ? 0.28 : 0.18), sp, this.game.time.total - rand(30, 300), { dir: a.yaw }); } }
+      if (i === 0) { const back = a.yaw + Math.PI; this.backTrail(a, back, 46); }
       };
       if (now) job(); else (this.spawnQueue ||= []).push(job);
     }
   }
+  // the tracks it left on its way here, wandering a little: the oldest are the farthest from it
+  backTrail(a, dir, n, big = 1) { const S = a.S; let x = a.pos.x, z = a.pos.z, y = dir; for (let k = 1; k < n; k++) { y += rand(-0.09, 0.09); const st = k < 12 ? 1.6 : 3.4; x += Math.sin(y) * st; z += Math.cos(y) * st; this.signs.add(S.track, x + rand(-0.2, 0.2), z + rand(-0.2, 0.2), y, (S.track === 'bear' ? 0.34 : S.q.len > 2 ? 0.28 : 0.18) * big, a.species, this.game.time.total - 10 - k * 4, { dir: y + Math.PI, aid: a.id }); } }
+  spawnLegend(L, at, p) { const a = new Animal(this, L.species, at, { legend: L }); this.list.push(a); const to = Math.atan2(p.x - at.x, p.z - at.z); this.backTrail(a, to + 0.25, 70, 1.5); this.backTrail(a, to + 2.4, 40, 1.5); return a; }
   spawnFlock(kind, at) { const B = BIRDS[kind]; const n = randi(B.flock[0], B.flock[1]); const flock = { members: [] }; for (let i = 0; i < n; i++) { const b = new Bird(this, kind, at.clone().add(new THREE.Vector3(rand(-8, 8), 0, rand(-8, 8))), flock); flock.members.push(b); this.birds.push(b); } }
   decoyNear(p, r) { for (const d of this.game.camp?.decoys || []) if (d.pos.distanceTo(p) < r) return d.pos; return null; }
   recentCall(kind) { const c = this.calls.find((c) => c.kind === kind && this.game.time.total - c.t < 8); return c ? c.pos : null; }
@@ -451,13 +467,14 @@ export class Animals {
     for (const b of this.birds) if (!b.dead && b.pos.distanceTo(pos) < 300 * loud) b.flush(pos);
   }
   onCall(kind, pos) {
+    this.answered = null;
     this.calls.unshift({ kind, pos: pos.clone(), t: this.game.time.total }); this.calls.length = Math.min(this.calls.length, 6);
-    let n = 0; for (const a of this.list) if (a.hearCall(kind, pos)) n++;
+    let n = 0; for (const a of this.list) if (a.hearCall(kind, pos)) { n++; if (!this.answered || a.pos.distanceTo(pos) < this.answered.pos.distanceTo(pos)) this.answered = a; }
     this.callFatigue = Math.max(0.15, this.callFatigue - 0.25);
     if (kind === 'duck' || kind === 'goose') for (const b of this.birds) if (b.kind === kind && b.state === 'fly' && b.pos.distanceTo(pos) < 500) { b.home.copy(pos); b.timer = Math.min(b.timer, 4); n++; }
     return n;
   }
-  onDeath(a) { this.game.hunting?.onKill(a); }
+  onDeath(a) { this.game.hunting?.onKill(a); this.game.huntlog?.down(a); }
   retrieveBird(b) {
     const g = this.game; if (b.taken) return; const st = g.licenses.status(b.kind);
     if (!st.ok) g.ui.note(`Warning: ${st.why} Retrieving an illegally taken bird is still on you.`, 'bad');
@@ -478,7 +495,7 @@ export class Animals {
       if (d > 1000 && !(a.dead && a.tagged)) { a.remove(); this.list.splice(i, 1); continue; }
       if (a.dead && !a.tagged && g.time.total - a.diedAt > 60 * 36) { a.remove(); this.list.splice(i, 1); continue; }
       if (a.harvested) { a.remove(); this.list.splice(i, 1); continue; }
-      a.update(dt, d > 220);
+      a.update(dt, d > 220 && this.game.killcam?.a !== a);
       if (!a.dead && d < 300) maxA = Math.max(maxA, a.state === 'flee' ? 1 : a.aware);
     }
     for (let i = this.birds.length - 1; i >= 0; i--) { const b = this.birds[i]; const d = b.pos.distanceTo(p); if (d > 800) { b.remove(); this.birds.splice(i, 1); continue; } b.update(dt, d > 200); }
@@ -487,10 +504,10 @@ export class Animals {
   }
   // used by hunting for shot resolution
   raycastTargets() { const out = []; for (const a of this.list) if (a.model.visible) out.push(a.model); for (const b of this.birds) if (b.model.visible) out.push(b.model); return out; }
-  serialize() { return { tagged: this.list.filter((a) => a.dead && a.tagged && !a.harvested).map((a) => ({ sp: a.species, pos: a.pos.toArray(), yaw: a.yaw, kg: a.kg, male: a.male, points: a.points, score: a.score, as: a.antlerScale, proc: a.processed, zones: a.hitZones, diedAt: a.diedAt })) }; }
+  serialize() { return { tagged: this.list.filter((a) => a.dead && a.tagged && !a.harvested).map((a) => ({ sp: a.species, pos: a.pos.toArray(), yaw: a.yaw, kg: a.kg, male: a.male, points: a.points, score: a.score, as: a.antlerScale, proc: a.processed, zones: a.hitZones, diedAt: a.diedAt, q: a.quality, lg: a.legend?.id })) }; }
   load(d) {
     for (const a of this.list) a.remove(); for (const b of this.birds) b.remove(); this.list = []; this.birds = []; this.herds = [];
-    for (const s of d?.tagged || []) { const a = new Animal(this, s.sp, new THREE.Vector3().fromArray(s.pos), { male: s.male }); a.kg = s.kg; a.points = s.points; a.score = s.score; a.yaw = s.yaw; a.processed = s.proc; a.hitZones = s.zones; a.dead = true; a.tagged = true; a.state = 'dead'; a.diedAt = s.diedAt; this.list.push(a); }
+    for (const s of d?.tagged || []) { const a = new Animal(this, s.sp, new THREE.Vector3().fromArray(s.pos), { male: s.male, legend: LEGENDS.find((L) => L.id === s.lg) }); a.kg = s.kg; a.quality = s.q ?? 40; a.st.dk = 1; a.st.dead = true; a.points = s.points; a.score = s.score; a.yaw = s.yaw; a.processed = s.proc; a.hitZones = s.zones; a.dead = true; a.tagged = true; a.state = 'dead'; a.diedAt = s.diedAt; this.list.push(a); }
   }
 }
 const smooth = (x) => clamp(x, 0, 1);

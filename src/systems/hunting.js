@@ -9,6 +9,8 @@ import { mergeChildren } from '../world/batch.js';
 import { lookFor } from '../entities/playerBody.js';
 import { clamp, lerp, damp, rand, fmtMoney, esc } from '../core/utils.js';
 import { SPECIES, diff } from '../entities/animals.js';
+import { joint } from '../entities/animalModels.js';
+import { dirTo } from './huntlog.js';
 
 const CALL_SOUND = { elk: 'elk', elkcow: 'elkcow', moose: 'moose', deer: 'deergrunt', rattle: 'rattle', duck: 'duck', goose: 'goose', predator: 'predator' };
 const WEAPONS = ['rifle_3006', 'rifle_308', 'rifle_300wm', 'rifle_243', 'rifle_3030', 'rifle_65cm', 'rifle_7mm', 'rifle_22lr', 'shotgun_12', 'shotgun_ou', 'shotgun_slug', 'pistol_9mm', 'pistol_45', 'pistol_10mm', 'revolver_357', 'revolver_44', 'muzzle_inline', 'muzzle_flint', 'muzzle_capball', 'bow_compound'];
@@ -22,7 +24,8 @@ export class Hunting {
     this.ray = new THREE.Raycaster(); this.ray.layers.enable(PART_LAYER); this.swayT = 0; this.flash = null;
     this.lamp = game.lights.head; this.lamp.position.set(0, 0.1, 0); this.lamp.target.position.set(0, 0, -5); 
     const fm = new THREE.SpriteMaterial({ color: 0xffd08a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }); this.flash = new THREE.Sprite(fm); this.flash.scale.set(0.25, 0.25, 1);
-    this.puffs = []; const pm = new THREE.SpriteMaterial({ color: 0x9a8a70, transparent: true, opacity: 0.6, depthWrite: false }); for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(pm.clone()); s.visible = false; game.scene.add(s); this.puffs.push({ s, t: 0 }); }
+    const pc = document.createElement('canvas'); pc.width = pc.height = 64; const px = pc.getContext('2d'), pg = px.createRadialGradient(32, 32, 2, 32, 32, 31); pg.addColorStop(0, 'rgba(255,255,255,1)'); pg.addColorStop(0.5, 'rgba(255,255,255,.55)'); pg.addColorStop(1, 'rgba(255,255,255,0)'); px.fillStyle = pg; px.fillRect(0, 0, 64, 64);
+    this.puffs = []; const pm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(pc), color: 0x9a8a70, transparent: true, opacity: 0.6, depthWrite: false }); for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(pm.clone()); s.visible = false; game.scene.add(s); this.puffs.push({ s, t: 0 }); }
   }
   get def() { const id = this.game.inventory.weapon; return id ? ITEMS[id] : null; }
   ownedWeapons() { const l = [...WEAPONS, ...(this.game.gunsmith?.ids() || [])].filter((id) => this.game.inventory.has(id)); if (this.game.inventory.has('camera')) l.push('camera'); if (this.game.fishing?.rodId()) l.push('rod'); return l; } // the camera sits in the next free slot after the guns
@@ -100,12 +103,12 @@ export class Hunting {
     this.motion = damp(this.motion, Math.abs(inp.mouse.dx) + Math.abs(inp.mouse.dy) > 4 ? 0.5 : 0, 4, dt);
     this.viewmodel(dt);
     this.setFov(dt); this.overlays();
-    if (this.binos) this.binoInfo();
+    if (this.binos) this.binoInfo(dt);
   }
   sway(dt) {
     const g = this.game, p = g.player, S = g.survival; this.swayT += dt;
     let amp = 0.0022 + (p.heart - 70) * 0.00006 + (S ? Math.max(0, S.fatigue - 50) * 0.00004 : 0) + (S && S.body < 35.8 ? 0.003 : 0);
-    amp *= { stand: 1, crouch: 0.65, prone: 0.3 }[p.stance] || 1; amp *= diff(g).sway; if (p.stand) amp *= 0.5; if (g.inventory.has('shooting_sticks') && p.stance !== 'prone' && !p.stand) amp *= 0.6;
+    amp *= { stand: 1, crouch: 0.65, prone: 0.3 }[p.stance] || 1; amp *= diff(g).sway * (g.huntlog?.steady() ?? 1); if (p.stand) amp *= 0.5; if (g.inventory.has('shooting_sticks') && p.stance !== 'prone' && !p.stand) amp *= 0.6;
     if (g.inventory.isWearing('gloves') && g.weather.temp < 0) amp *= 0.85;
     if (this.holding) amp *= 0.15; else if (this.breath <= 0) amp *= 2.2;
     if (this.def?.wtype === 'bow' && this.draw > 4) amp *= 1 + (this.draw - 4) * 1.5;
@@ -164,25 +167,29 @@ export class Hunting {
     const viol = this.shotViolations(); this.shotViol = viol;
     const pellets = d.pellets ?? (d.wtype === 'shotgun' ? 9 : 1); const results = [];
     for (let i = 0; i < pellets; i++) { const dd = dir.clone(); if (pellets > 1) { dd.x += rand(-0.022, 0.022); dd.y += rand(-0.022, 0.022); dd.z += rand(-0.022, 0.022); dd.normalize(); } results.push(this.ballistic(origin, dd, d, pellets > 1)); }
-    g.animals?.onShot(origin, d.noise ?? (d.wtype === 'bow' ? 0.08 : d.wtype === 'shotgun' ? 0.7 : 1)); g.bigfoot?.onShot(origin, dir); g.yeti?.onShot(origin, dir); g.skinwalker?.onShot(origin, dir); g.cocainebear?.onShot(origin, dir); g.wendigo?.onShot(origin, dir); g.rougarou?.onShot(origin, dir); g.elilbon?.onShot(origin, dir); g.ufo?.onShot(origin, dir);
+    const kill = pellets === 1 && results[0]?.animal && !results[0].done; const boom = () => g.animals?.onShot(origin, d.noise ?? (d.wtype === 'bow' ? 0.08 : d.wtype === 'shotgun' ? 0.7 : 1)); if (!kill) boom(); g.bigfoot?.onShot(origin, dir); g.yeti?.onShot(origin, dir); g.skinwalker?.onShot(origin, dir); g.cocainebear?.onShot(origin, dir); g.wendigo?.onShot(origin, dir); g.rougarou?.onShot(origin, dir); g.elilbon?.onShot(origin, dir); g.ufo?.onShot(origin, dir);
     const th = results.find((r) => r && r.target); if (th) g.range.onHit(th.target, th.dist); else if (g.range && g.range.at(p.pos)) g.range.stats.shots++;
     const hit = results.find((r) => r && r.animal);
     if (hit) {
       const a = hit.animal; const dist = Math.round(hit.dist);
+      const land = () => {
+      if (kill) { this.lastShot = { zone: hit.zone, dist, weapon: id, species: a.species }; hit.strike(); boom(); } g.huntlog?.shot(hit, id);
       const react = a.bird ? 'It folds and falls.' : { brain: 'It dropped on the spot.', spine: 'It collapsed instantly.', neck: 'It went down hard.', heart: 'It mule-kicked and bolted, running flat out.', lungs: 'It hunched up and ran hard.', liver: 'It hunched and walked off slowly.', gut: 'It hunched up and trotted away, tail tucked.', leg: 'It stumbled and limped off.', hind: 'It spun and ran, favouring a hind leg.', flesh: 'It flinched and bounded away.' }[hit.zone] || 'You hear the bullet hit.';
       g.ui.subtitle(`Hit · ${dist} m. ${react}`, 5); this.lastShot = { zone: hit.zone, dist, weapon: id, species: a.species };
-      if (!a.bird && (hit.zone === 'liver' || hit.zone === 'gut' || hit.zone === 'leg' || hit.zone === 'hind' || hit.zone === 'flesh')) setTimeout(() => g.ui.note('Wounded animal. Mark where it was standing, give it time, then follow the blood trail (F to read sign).', 'info'), 2500);
+      if (!a.bird && (hit.zone === 'liver' || hit.zone === 'gut' || hit.zone === 'leg' || hit.zone === 'hind' || hit.zone === 'flesh')) setTimeout(() => g.ui.note('Wounded animal. Mark where it was standing, give it time, then follow the glowing trail.', 'info'), 2500);
+      };
+      if (kill) g.killcam.start(hit, d, land); else land();
     } else if (!th && results.some((r) => r && r.point)) { const r = results.find((r) => r && r.point); this.puff(r.point); g.audio?.impact(r.point, false); }
     for (const v of viol) g.ui.note(`⚠ ${v}`, 'bad');
   }
   // step a projectile through the world; returns {animal, zone, dist, point}
   ballistic(origin, dir, d, pellet) {
-    const g = this.game; const pos = origin.clone(); const vel = dir.clone().multiplyScalar(d.vel); const stepT = d.wtype === 'bow' ? 1 / 120 : 1 / 400; const maxRange = pellet ? 70 : d.range ?? (d.wtype === 'bow' ? 120 : 900);
+    const g = this.game; const pos = origin.clone(), path = [origin.clone()]; const vel = dir.clone().multiplyScalar(d.vel); const stepT = d.wtype === 'bow' ? 1 / 120 : 1 / 400; const maxRange = pellet ? 70 : d.range ?? (d.wtype === 'bow' ? 120 : 900);
     const targets = g.animals ? [...g.animals.list.filter((a) => !a.harvested), ...g.animals.birds] : [];
     let travelled = 0;
     const drag = 1 - (d.wtype === 'bow' ? 0.004 : 0.0009 * (d.drag ?? 1)); const W = g.weather; const wv = W ? W.windVec() : null; const ws = W ? W.windSpeed / 3.6 : 0; const wx = wv ? wv.x * ws : 0, wz = wv ? wv.y * ws : 0;
     for (let i = 0; i < 4000 && travelled < maxRange; i++) {
-      const prev = pos.clone(); vel.y -= 9.8 * stepT; vel.x -= wx; vel.z -= wz; vel.multiplyScalar(drag); vel.x += wx; vel.z += wz; pos.addScaledVector(vel, stepT);
+      const prev = pos.clone(); vel.y -= 9.8 * stepT; vel.x -= wx; vel.z -= wz; vel.multiplyScalar(drag); vel.x += wx; vel.z += wz; pos.addScaledVector(vel, stepT); if (!pellet) path.push(pos.clone());
       const seg = pos.clone().sub(prev); const len = seg.length(); travelled += len;
       // animals near this segment
       const mid = prev.clone().addScaledVector(seg, 0.5); const cand = [];
@@ -197,13 +204,15 @@ export class Hunting {
         const a = animalHit.object.userData.animal; if (!a) continue; const dist = origin.distanceTo(animalHit.point);
         const energy = d.energy * (pellet ? (a.bird ? 1 : 0.06) : 1) * clamp(1 - dist / (d.wtype === 'bow' ? 160 : d.fall ?? 1400), 0.3, 1);
         const zone = a.bird ? 'body' : this.zoneFor(a, animalHit);
-        a.hit(zone, energy, origin);
-        this.puff(animalHit.point, true);
-        return { animal: a, zone, dist, point: animalHit.point };
+        const rest = a.bird ? null : this.restPoint(a, animalHit), hit = { animal: a, zone, dist, point: animalHit.point, path: path.slice(0, -1), rest }; hit.strike = () => { a.hit(zone, energy, origin); this.puff(animalHit.point, true); };
+        if (pellet || !g.killcam?.wants(hit, d)) { this.lastShot = { zone, dist: Math.round(dist), weapon: g.inventory.weapon, species: a.species }; hit.strike(); hit.done = true; } // otherwise it lands when the bullet cam gets there
+        return hit;
       }
     }
     return null;
   }
+  // where on the animal it hit, in the pose the model was made in (for the shot card)
+  restPoint(a, hit) { const b = hit.object.parent, j = joint(a.S.q.kind, b.name); return j ? b.worldToLocal(hit.point.clone()).add(j) : null; }
   zoneFor(a, hit) {
     const r = a.model.userData.rig; let o = hit.object; let part = 'body';
     while (o && o !== a.model) { if (o === r.head) { part = 'head'; break; } if (o === r.neck) { part = 'neck'; break; } if (r.legs.some((l) => l.hip === o)) { part = 'leg'; break; } o = o.parent; }
@@ -217,7 +226,7 @@ export class Hunting {
     if (z > -0.24) return 'gut';
     return 'hind';
   }
-  puff(p, blood, size = 1) { const pf = this.puffs.find((x) => x.t <= 0) || this.puffs[0]; pf.s.position.copy(p); pf.s.scale.setScalar((blood ? 0.25 : 0.4) * size); pf.s.material.color.setHex(blood ? 0x6a1a14 : 0x9a8a70); pf.s.visible = true; pf.t = 1; }
+  puff(p, blood, size = 1) { const pf = this.puffs.find((x) => x.t <= 0) || this.puffs[0]; pf.s.position.copy(p); pf.s.scale.setScalar((blood ? 0.4 : 0.55) * size); pf.s.material.color.setHex(blood ? 0x8a6048 : 0x9a8a70); pf.s.visible = true; pf.t = 1; }
   // ---------------------------------------------- regulations
   shotViolations() {
     const g = this.game, p = g.player, T = g.terrain; const v = [];
@@ -236,7 +245,7 @@ export class Hunting {
       if (a.killInfo.viol.length) this.coCheck(a, 0.35);
       return;
     }
-    const st = g.licenses.status(a.species); if (!st.ok) a.killInfo.viol.push(st.why);
+    const st = g.licenses.status(a.species, a.legend); if (!st.ok) a.killInfo.viol.push(st.why);
     if (a.species === 'grizzly') a.killInfo.viol.push('You killed a protected grizzly bear.');
     setTimeout(() => g.ui.note(`${a.label()} is down. Walk up to it carefully and press E to tag and harvest.`, 'good'), 1200);
     if (a.killInfo.viol.length) this.coCheck(a, a.species === 'grizzly' ? 0.9 : 0.5);
@@ -257,6 +266,7 @@ export class Hunting {
     g.player.noise = Math.max(g.player.noise, 0.6);
     const fat = g.animals?.callFatigue ?? 1;
     g.ui.note(`You use the ${d.name.toLowerCase()}.${fat < 0.4 ? ' Easy, you\'re overcalling. Animals get suspicious.' : ''}${n ? '' : ''}`, 'info');
+    const ans = n && g.animals.answered; if (ans) setTimeout(() => { if (ans.dead) return; const d2 = ans.pos.distanceTo(g.player.pos); g.ui.note(`Something answers from the ${dirTo(g.player.pos, ans.pos)}, about ${Math.round(d2 / 50) * 50 || 50} m. It's coming to look. Sit still!`, 'good'); }, 2500); else if (!n && fat >= 0.4) setTimeout(() => g.ui.note('No answer. Try again in a bit, or somewhere else.', 'info'), 4000);
     this.callsMade = (this.callsMade || 0) + 1;
   }
   inspectSign() {
@@ -266,11 +276,11 @@ export class Hunting {
     const ageMin = g.time.total - s.t; const age = ageMin < 30 ? 'very fresh, minutes old' : ageMin < 120 ? `fresh, about ${Math.round(ageMin / 30) * 0.5 || 1} hour${ageMin > 60 ? 's' : ''} old` : ageMin < 600 ? `several hours old` : 'old, maybe a day';
     const name = SPECIES[s.species]?.name.toLowerCase() || s.species;
     let text;
-    if (s.blood) { const w = g.animals.list.find((a) => a.species === s.species && a.wound && !a.dead) || g.animals.list.find((a) => a.species === s.species && a.dead && a.wound); const z = w?.wound; text = `Blood: ${z === 'lungs' ? 'bright pink and frothy. A lung hit. It won\'t go far.' : z === 'heart' ? 'heavy spray of bright red. Heart shot. Follow it, it\'s close.' : z === 'liver' ? 'dark red. Liver. Give it a few hours before you push it.' : z === 'gut' ? 'thin, with stomach matter. Gut shot. Back off and wait several hours.' : 'small drops. Muscle or leg hit. It may keep going a long way.'} (${age})`; }
+    if (s.blood) { const w = g.animals.list.find((a) => a.id === s.aid) || g.animals.list.find((a) => a.species === s.species && a.wound && !a.dead) || g.animals.list.find((a) => a.species === s.species && a.dead && a.wound); const z = w?.wound; text = `Blood: ${z === 'lungs' ? 'bright pink and frothy. A lung hit. It won\'t go far.' : z === 'heart' ? 'heavy spray of bright red. Heart shot. Follow it, it\'s close.' : z === 'liver' ? 'dark red. Liver. Give it a few hours before you push it.' : z === 'gut' ? 'thin, with stomach matter. Gut shot. Back off and wait several hours.' : 'small drops. Muscle or leg hit. It may keep going a long way.'} (${age})`; }
     else if (s.kind === 'bed') text = `A flattened ${name} bed in the grass. ${age}. They bed here during the day.`;
     else if (s.kind === 'scat') text = `${cap(name)} droppings, ${age}. This area is being used.`;
     else { const big = s.species === 'moose' ? (Math.random() < 0.5 ? ' Big, deep prints. Could be a bull.' : '') : ''; text = `${cap(name)} tracks, ${age}, heading ${bearing(s.dir ?? s.yaw)}.${big}`; }
-    g.ui.subtitle(text, 6); g.audio?.cloth(); return true;
+    g.ui.subtitle(text, 6); g.audio?.cloth(); if (s.aid && g.animals.list.some((a) => a.id === s.aid)) g.huntlog?.follow(s.aid, 'You\'re on the trail! Follow the glowing tracks.'); else g.ui.note('These tracks are old. Whatever made them is long gone.', 'info'); return true;
   }
   range() {
     const g = this.game; if (!g.inventory.has('rangefinder')) { g.ui.note('You need a rangefinder for exact distances.', 'info'); return; }
@@ -280,10 +290,10 @@ export class Hunting {
     if (g.animals) { this.ray.set(o, dir); this.ray.far = 1200; const h = this.ray.intersectObjects(g.animals.raycastTargets(), true)[0]; if (h && (dist === null || h.distance < dist)) dist = h.distance; }
     this.rangeTxt = dist === null ? '- - -' : `${Math.round(dist)} m`; this.rangeT = performance.now(); g.audio?.click();
   }
-  binoInfo() {
+  binoInfo(dt) {
     const g = this.game; const el = document.getElementById('binoInfo'); const cam = g.camera;
     let txt = `${this.binoZoom}x`; if (this.rangeTxt && performance.now() - this.rangeT < 6000) txt += ` · RANGE ${this.rangeTxt}`; else if (g.inventory.has('rangefinder')) txt += ' · R: range';
-    this._idT = (this._idT || 0) - 1; if (this._idT <= 0 && g.animals) { this._idT = 10; const o = cam.getWorldPosition(new THREE.Vector3()); const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())); this.ray.set(o, dir); this.ray.far = 700; const h = this.ray.intersectObjects(g.animals.raycastTargets(), true)[0]; const a = h?.object.userData.animal; this._idTxt = a ? `${a.label()}${a.dead ? ' (down)' : a.bird ? '' : ` · ~${Math.round(a.kg * 2.2)} lb`}` : ''; }
+    if (g.animals && g.huntlog) { const o = cam.getWorldPosition(new THREE.Vector3()), a = g.huntlog.look(dt, o, cam.getWorldDirection(new THREE.Vector3()), this.binoZoom); this._idTxt = a ? g.huntlog.describe(a) : ''; }
     if (this._idTxt) txt = `${this._idTxt}<br>${txt}`; el.innerHTML = txt;
   }
 }

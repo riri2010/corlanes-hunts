@@ -1,6 +1,7 @@
 // Dialogue trees for Greg (Corlanes) and Dale (Northern Ridge dealership).
 import { ITEMS, LICENSES } from '../data/items.js';
 import { pick, fmtMoney } from '../core/utils.js';
+import { LEGENDS } from './huntlog.js';
 
 const WHERE = {
   moose: 'Beaver Muskeg east of the oil road, and the willow flats along Spruce Creek. Dawn and dusk. Give \'em a cow call and wait. They come in slow.',
@@ -140,6 +141,7 @@ export class Talk {
     const g = this.game; const end = () => { g.greg.talking = false; };
     g.ui.dialogue('Greg', 'Corlanes Sporting Goods', pick(['Sure, what\'s on your mind?', 'Fire away.']), [
       { label: 'Got any hunting tips?', fn: () => this.say(pick(TIPS), () => this.gregMore()) },
+      { label: 'Heard about any legendary animals?', fn: () => { const L = pick(LEGENDS); this.say(`${L.name}... ${L.tell} There's ${fmtMoney(L.prize)} in it for whoever brings that one in. Look for the gold circles on your map.`, () => this.gregMore()); } },
       { label: 'Tell me about grizzlies.', fn: () => this.say('Grizzlies are protected in BC. No season, so don\'t even think about it. They\'re all over the high country and the logging camp. Carry bear spray, make noise in thick brush, and never leave a carcass you\'re coming back to without watching it from a distance first. If one charges, stand your ground. The spray works.', () => this.gregMore()) },
       { label: 'I\'ve got hides and antlers to sell.', fn: () => g.shop.openSell(end) },
       { label: 'Tell me about the monsters (field guide).', fn: () => g.photos?.guide(end) },

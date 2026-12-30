@@ -112,7 +112,8 @@ export class Licenses {
     return within(L.open) || within(L.open2);
   }
   keyFor(species) { for (const [k, L] of Object.entries(LICENSES)) { const sp = L.species; if (sp === species || (Array.isArray(sp) && sp.includes(species))) return k; } return null; }
-  status(species) {
+  status(species, legend) {
+    if (legend) return this.has('hunter') ? { ok: true, key: null, legend: true } : { ok: false, why: 'You have no Resident Hunting Licence.' }; // the legends need no tag and have no season
     if (species === 'grizzly') return { ok: false, why: 'Grizzly bears are protected. There is no open season in BC.' };
     if (species === 'coyote') return this.has('hunter') ? { ok: true, key: null } : { ok: false, why: 'You need a hunting licence, even for coyotes.' };
     const k = this.keyFor(species); if (!k) return { ok: false, why: 'No licence exists for that.' };

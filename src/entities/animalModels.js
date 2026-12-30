@@ -35,9 +35,12 @@ function shape(kind) {
   const only = []; for (let i = 0; i < idx.array.length; i += 3) { const [a, b, c] = [idx.array[i], idx.array[i + 1], idx.array[i + 2]]; if (Math.max(hide[a * 3], hide[b * 3], hide[c * 3]) > 0.0015) only.push(a, b, c); } s.furry = new THREE.BufferAttribute(new Uint16Array(only), 1);
   s.sphere = new THREE.Sphere(new THREE.Vector3(0, m.info.H * 0.9, m.info.L * 0.1), m.info.L * 1.05); shapes.set(kind, s); return s;
 }
+// coats that aren't in the file are painted over the plain one: [grey 0..1, lighten 0..1, red, green, blue]
+const TINTS = { ghost: [0.85, 0.72, 1, 0.985, 0.95], dark: [0.55, 0, 0.3, 0.27, 0.26], gold: [0, 0.1, 1.75, 1.2, 0.55], cinnamon: [0.2, 0.02, 4.6, 2.3, 1.1], red: [0.1, 0, 1.2, 0.6, 0.45], brindle: [0.3, 0, 0.75, 0.5, 0.34], cream: [0.4, 0.45, 1, 0.9, 0.72] };
+const tint = (attr, T) => { if (T) { const a = attr.array; for (let i = 0; i < a.length; i += 3) { const g = (a[i] + a[i + 1] + a[i + 2]) / 3; for (let k = 0; k < 3; k++) { let v = a[i + k] + (g - a[i + k]) * T[0]; v += (60000 - v) * T[1] * (0.25 + 0.75 * Math.min(1, g / 5000)); a[i + k] = Math.min(65535, v * T[2 + k]); } } } return attr; };
 const layerAttr = new THREE.InstancedBufferAttribute(new Float32Array(LAYERS).map((_, i) => (i + 1) / LAYERS), 1);
 function coat(kind, name) {
-  const s = shape(kind); let c = s.coats[name]; if (c) return c; const col = colours(read(s.m.coats[name] ?? s.m.coats[''], s.m.n, 3)), g = new THREE.BufferGeometry(), f = new THREE.InstancedBufferGeometry();
+  const s = shape(kind); let c = s.coats[name]; if (c) return c; const col = tint(colours(read(s.m.coats[name] ?? s.m.coats[''], s.m.n, 3)), s.m.coats[name] === undefined ? TINTS[name] : null), g = new THREE.BufferGeometry(), f = new THREE.InstancedBufferGeometry();
   for (const q of [g, f]) { for (const k in s.attr) q.setAttribute(k, s.attr[k]); q.setAttribute('color', col); q.boundingSphere = s.sphere; } g.setIndex(s.idx); f.setIndex(s.furry); f.setAttribute('aLayer', layerAttr); f.instanceCount = LAYERS; return (s.coats[name] = { skin: g, fur: f });
 }
 function rack(kind, scale) { // antlers or horns, all on the head
@@ -97,6 +100,10 @@ export function buildAnimal(p) {
   hd.userData.ears = ears; const rig = root.userData.rig = { root, body, neck, head: hd, jaw, legs, tail, tail2, ears, fur, furLen: s.fur, H, L, G, W, T, legLen: H - G * 0.4, baseY: H, info, dog: info.fam === 'dog', paw: !['deer', 'bovine', 'horse'].includes(info.fam), neckY: neck.position.y, neckZ: neck.position.z, headY: hd.position.y, headZ: hd.position.z, p: { ...p, len: L, height: H, girth: G, neck: 0.4, head: T / L } };
   rig.p.neck = nl / L / 0.95; root.userData.mergedRig = true; return root;
 }
+
+// the outline from the side, for the shot card: triangles in the pose it was sculpted in (z = forward, y = up)
+export function sideView(kind, antlers) { const s = shape(kind), r = antlers ? rack(kind, antlers) : null, tris = [{ p: s.attr.position.array, i: s.idx.array }]; if (r) tris.push({ p: r.attributes.position.array, i: r.index.array }); let z0 = 9, z1 = -9, y0 = 9, y1 = -9; for (const T of tris) for (let i = 0; i < T.p.length; i += 3) { z0 = Math.min(z0, T.p[i + 2]); z1 = Math.max(z1, T.p[i + 2]); y0 = Math.min(y0, T.p[i + 1]); y1 = Math.max(y1, T.p[i + 1]); } return { tris, z0, z1, y0, y1, body: s.j.body, L: s.info.L, G: s.info.G }; }
+export const joint = (kind, bone) => shape(kind).j[bone];
 
 // just the head and neck, for hanging on a wall (facing +z, cut off at z = 0)
 const heads = new Map(); let still = null;

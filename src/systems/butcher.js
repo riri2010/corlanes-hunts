@@ -37,11 +37,11 @@ export class Butcher {
     const head = `<div class="phead"><h2>${stage === 'pack' ? 'Pack out' : 'Harvest'}: ${esc(a.label())}</h2><span class="muted">${info}</span></div>`;
     const wrap = (body, foot) => g.ui.panel(`<div class="pbox butcher" style="width:min(780px,96vw)">${head}<div class="pbody">${this.steps(a)}${body}</div><div class="pfoot">${foot || ''}<button data-close>Step away</button></div></div>`, (el) => this.bind(el, stage), () => this.offKeys());
     if (stage === 'tag') {
-      const st = g.licenses.status(a.species); const k = st.key; const L = k ? g.licenses : null;
+      const st = g.licenses.status(a.species, a.legend); const k = st.key; const L = k ? g.licenses : null;
       const { month, day } = g.time.date;
       const ok = st.ok;
       wrap(`<p>${ok ? 'Before you move the animal you must notch your tag: cut out the <b>month</b> and <b>day</b> of the kill.' : `<b style="color:#ff9a7a">${esc(st.why)}</b> You can still process it, but possessing it without a valid tag is an offence.`}</p>
-        <div class="tagcard"><div class="sec">${esc(k ? (k === 'waterfowl' ? 'MIGRATORY BIRD PERMIT' : (g.licenses && k ? k.replace('tag_', '').toUpperCase() + ' TAG' : '')) : (a.species === 'coyote' ? 'NO TAG REQUIRED' : 'NO VALID TAG'))} · BC RESIDENT</div>
+        <div class="tagcard"><div class="sec">${esc(k ? (k === 'waterfowl' ? 'MIGRATORY BIRD PERMIT' : (g.licenses && k ? k.replace('tag_', '').toUpperCase() + ' TAG' : '')) : (a.species === 'coyote' || a.legend ? 'NO TAG REQUIRED' : 'NO VALID TAG'))} · BC RESIDENT</div>
         <div class="tagrow">${MONTHS.map((m, i) => `<button data-m="${i + 1}">${m.slice(0, 3)}</button>`).join('')}</div>
         <div class="tagrow">${Array.from({ length: 31 }, (_, i) => `<button data-d="${i + 1}">${i + 1}</button>`).join('')}</div></div>
         <p class="muted">Today is ${MONTHS[month - 1]} ${day}.</p>`, `<button class="primary" data-tag>Notch tag & attach</button>`);
@@ -65,8 +65,8 @@ export class Butcher {
       el.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { el.querySelectorAll('[data-m]').forEach((x) => x.classList.remove('primary')); b.classList.add('primary'); m = +b.dataset.m; g.audio?.knife(0.6); });
       el.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { el.querySelectorAll('[data-d]').forEach((x) => x.classList.remove('primary')); b.classList.add('primary'); d = +b.dataset.d; g.audio?.knife(0.6); });
       el.querySelector('[data-tag]').onclick = () => {
-        const { month, day } = g.time.date; const st = g.licenses.status(a.species);
-        if (st.ok || a.species === 'coyote') { if (m !== month || d !== day) { g.ui.note('That\'s the wrong date. A mis-notched tag is invalid. Notch today\'s month and day.', 'bad'); return; } if (a.species !== 'coyote') g.licenses.useTag(a.species); P.legal = true; }
+        const { month, day } = g.time.date; const st = g.licenses.status(a.species, a.legend);
+        if (st.ok || a.species === 'coyote') { if (m !== month || d !== day) { g.ui.note('That\'s the wrong date. A mis-notched tag is invalid. Notch today\'s month and day.', 'bad'); return; } if (a.species !== 'coyote' && !a.legend) g.licenses.useTag(a.species); P.legal = true; }
         else { P.legal = false; if (a.killInfo && !a.killInfo.viol.includes(st.why)) a.killInfo.viol.push(st.why); }
         a.tagged = true; g.ui.note(P.legal ? 'Tag notched and attached.' : 'No valid tag attached.', P.legal ? 'good' : 'bad'); this.next();
       };
@@ -190,7 +190,7 @@ export class Butcher {
   logHarvest(a) {
     if (a.logged) return; a.logged = true; const g = this.game;
     g.licenses.harvests.push({ name: a.label(), detail: `${a.kg} kg live${a.score ? ' · score ' + a.score : ''}${a.killInfo?.dist ? ' · ' + a.killInfo.dist + ' m' : ''}${a.processed.legal === false ? ' · UNTAGGED' : ''}`, date: g.time.dateStr() });
-    g.jobs?.onHarvest(a.species); g.stats.harvests = (g.stats.harvests || 0) + 1;
+    g.jobs?.onHarvest(a.species); g.huntlog?.bag(a); g.stats.harvests = (g.stats.harvests || 0) + 1;
   }
   checkDone() { const a = this.a; if (!a.processed.out.length) { a.harvested = true; this.game.ui.note(`Finished with the ${a.label()}. Get that meat cold!`, 'good'); } }
 

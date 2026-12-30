@@ -32,13 +32,15 @@ export function animateRig(root, st, dt) {
   const breathe = Math.sin(t * (st.pant ? 9 : 1.7)) * 0.004 * G * (1 - move);
   const sitP = -0.6, sh = 0.32 * L; let pitch = run * move * 0.085 * Math.sin(P + 0.7) + stiff * 0.02; pitch += st.hd * 0.1 || 0; pitch = lerp(pitch, sitP, sit) * (1 - lie);
   let y = r.H - LL * (0.004 + 0.015 * trot * move + 0.05 * run) + bounce + breathe; y = lerp(y, r.H + Math.sin(sitP) * sh * 0.88, sit); y = lerp(y, r.lieY + breathe, ease(lie));
-  const dead = st.dead; if (dead) { y = r.W * 0.92; pitch = 0; }
-  r.body.position.y = y; r.body.rotation.x = pitch; r.body.rotation.z = dead ? 1.5 : lerp(stiff * move * Math.sin(P) * 0.05 + move * (1 - run) * Math.sin(P) * 0.025, r.paw ? 0.05 : 0.08, lie); r.body.rotation.y = move * (1 - trot) * Math.sin(P) * 0.03;
+  const dead = st.dead; if (!dead) st.dk = 0; else st.dk = Math.min(1, (st.dk || 0) + dt / 0.85); const dk = dead ? ease(st.dk) : 0, kn = dead ? Math.min(1, st.dk * 2) : 0, away = st.fall || 1; // dk: how far over it has gone. The knees go first
+  if (st.jolt) { st.jolt = Math.max(0, st.jolt - dt * 2.6); const q = Math.sin(st.jolt * Math.PI); pitch += q * 0.2; y += q * 0.07 * LL; }
+  if (dead) { y = lerp(y - LL * 0.35 * Math.sin(kn * Math.PI / 2) * (1 - dk), r.W * 0.92, dk * dk) + (st.dk > 0.85 && st.dk < 1 ? Math.sin((st.dk - 0.85) / 0.15 * Math.PI) * 0.02 * LL : 0); pitch = lerp(pitch + 0.28 * Math.sin(kn * Math.PI / 2), 0, dk); }
+  r.body.position.y = y; r.body.rotation.x = pitch; r.body.rotation.z = dead ? 1.5 * away * dk * (0.4 + 0.6 * dk) : lerp(stiff * move * Math.sin(P) * 0.05 + move * (1 - run) * Math.sin(P) * 0.025, r.paw ? 0.05 : 0.08, lie); r.body.rotation.y = move * (1 - trot) * Math.sin(P) * 0.03;
   // ---- legs
   const cp = Math.cos(pitch), sp_ = Math.sin(pitch);
   for (const leg of r.legs) {
     const F = leg.front, hy = y + leg.hy * cp - leg.hz * sp_, hz = leg.hy * sp_ + leg.hz * cp; let out = A;
-    if (dead) { bend(leg, F ? -0.35 - leg.side * 0.12 : 0.25 + leg.side * 0.15, F ? 0.25 : 0.55 + leg.side * 0.1, F ? 0.5 : 0.7, 0, A); }
+    if (dk > 0.999) { bend(leg, F ? -0.35 - leg.side * 0.12 : 0.25 + leg.side * 0.15, F ? 0.25 : 0.55 + leg.side * 0.1, F ? 0.5 : 0.7, 0, A); }
     else {
       const right = leg.side < 0, w = (F ? 0.25 : 0) + (right ? 0 : 0.5), tr = F ? (right ? 0.5 : 0) : (right ? 0 : 0.5), g = F ? (right ? 0.52 : 0.64) : (right ? 0 : 0.13); let off = lerp(w, tr + (tr < w - 0.5 ? 1 : 0), trot); off = lerp(off, g + (g < off - 0.5 ? 1 : 0), run);
       const u = wrap01(st.phase + off); let fz, lift = 0, tilt = 0;
@@ -52,12 +54,13 @@ export function animateRig(root, st, dt) {
         for (let i = 0; i < 3; i++) A[i] = lerp(A[i], B[i], k);
       }
     }
+    if (dead && dk <= 0.999) { bend(leg, F ? -0.35 - leg.side * 0.12 : 0.25 + leg.side * 0.15, F ? 0.25 : 0.55 + leg.side * 0.1, F ? 0.5 : 0.7, 0, B); for (let i = 0; i < 3; i++) A[i] = lerp(A[i], B[i], dk); }
     leg.hip.rotation.x = out[0]; leg.knee.rotation.x = out[1]; leg.foot.rotation.x = out[2]; leg.hip.rotation.z = dead ? 0 : leg.side * (0.1 * lie * (F ? 0.6 : 1.6) + 0.16 * sit * (F ? 0 : 1));
   }
   // ---- neck, head, ears, jaw
   const hd = clamp((st.headDown || 0) * (lie > 0.5 ? 1.35 : 1.06), 0, 1); st.hd = lerp(st.hd ?? hd, hd, Math.min(1, dt * 3.2)); const down = st.hd; let nx = (st.alert ? -0.16 : 0) + stiff * 0.14 * (1 - lie) - pitch * 0.75 + move * (trot * 0.06 + run * 0.28) - move * (1 - trot) * 0.03 * Math.cos(P * 2) * (1 - down) - run * Math.sin(P + 0.7) * 0.06 + Math.sin(t * 0.6) * 0.015; const low = lerp(r.graze, r.lieDown, lie), aim = lerp(1.3, r.paw ? 0.12 : 0.9, lie) - r.info.pitch; nx = lerp(nx, low - pitch, down);
   let level = -(nx + pitch) * 0.72 + (r.info.fam === 'bovine' ? 0 : 0.02); level = lerp(level, clamp(aim - low, -1, 0.7), down);
-  st.lk = lerp(st.lk || 0, st.look || 0, Math.min(1, dt * 4)); if (dead) { nx = 0.35; level = 0.1; st.lk = 0.15; } const eat = down > 0.8 && !lie && !move ? Math.sin(t * 7) * 0.03 : 0;
+  st.lk = lerp(st.lk || 0, st.look || 0, Math.min(1, dt * 4)); if (dead) { nx = lerp(nx, 0.35, dk) + Math.sin(st.dk * Math.PI) * 0.35; level = lerp(level, 0.1, dk); st.lk = 0.15 * dk; } const eat = down > 0.8 && !lie && !move ? Math.sin(t * 7) * 0.03 : 0;
   r.neck.rotation.set(nx, st.lk * 0.55, 0); r.head.rotation.set(level + eat, st.lk * 0.45, st.lk * 0.08 + Math.sin(t * 0.43) * 0.012); const pant = st.pant || (r.dog && (st.tailWag || run > 0.3) && lie < 0.5); st.open = lerp(st.open || 0, pant ? 1 : 0, Math.min(1, dt * 5)); r.jaw.rotation.x = dead ? 0.1 : st.open * (0.3 + 0.05 * Math.sin(t * 17)) + (eat ? Math.max(0, Math.sin(t * 7)) * 0.1 : 0);
   for (const e of r.ears) { const s = e.userData.side, flick = Math.sin(t * 0.7 + s * 2) > 0.965 ? Math.sin(t * 30) * 0.35 : 0; e.rotation.x = r.dog ? -run * 0.4 * move - Math.abs(Math.sin(P)) * 0.06 * trot : (st.alert ? 0.1 : -0.05) - run * 0.55 * move + flick; e.rotation.y = r.dog ? 0 : (st.alert ? -0.25 : 0.05 * Math.sin(t * 0.5 + s)) * s; e.rotation.z = r.dog ? s * (run * 0.35 + trot * 0.12 * Math.abs(Math.sin(P))) * move : 0; }
   // ---- tail: the tip trails behind the root

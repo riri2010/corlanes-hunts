@@ -181,3 +181,15 @@ body.pgOn #notes{left:calc(min(340px,40vw) + 52px)}
 @media (max-width:640px){.crGrid{grid-template-columns:1fr}#cryptidCard h1{font-size:34px}}
 /* nothing but the monster while it has you */
 body.caught #hud,body.caught #cryptidCard,body.caught #turretView,body.caught #dialHud{visibility:hidden}
+
+/* hunting: the trail you're following, the shot card and the bullet cam */
+#trailHud{position:absolute;left:50%;top:62px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.6);border-radius:16px;padding:5px 14px;font:600 14px Barlow;white-space:nowrap}
+#trailHud i{color:#ffb52e;font-style:normal;font-size:16px;line-height:1}
+#trailHud.hidden,#shotCard.hidden{display:none}
+#shotCard{position:absolute;left:16px;bottom:150px;width:230px;background:rgba(12,14,12,.82);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+#shotCard b{font:800 22px "Barlow Condensed";letter-spacing:.5px}#shotCard b.good{color:#7fe08a}#shotCard b.poor{color:#ffb070}
+#shotCard span{color:#ffd23a;font-size:14px}#shotCard canvas{width:100%;margin:4px 0}#shotCard small{color:#e8e0c8;font-size:12px}
+#killbars{position:fixed;inset:0;pointer-events:none;z-index:40;display:none}
+#killbars i{position:absolute;left:0;right:0;height:9vh;background:#000}#killbars i:first-child{top:0}#killbars i:nth-child(2){bottom:0}
+#killbars span{position:absolute;right:26px;bottom:2.4vh;color:#f2ead6;font:800 24px "Barlow Condensed"}
+body.killcam #killbars{display:block}body.killcam #hud{opacity:0}
