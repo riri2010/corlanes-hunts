@@ -53,9 +53,10 @@ function furryIndex(geo, maxStretch = 0, uvScale = 1) { // only the triangles th
   return new THREE.BufferAttribute(new ix.constructor(out), 1);
 }
 // lets a creature glow very slightly in its own colours: a readable outline at night, a face you can see in the jump scare
-function lit(sh, u) { sh.uniforms.uLit = u.uLit; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLit;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (dot(normal, nonPerturbedNormal) < 0.3) normal = nonPerturbedNormal;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLit;'); }
+const GLINT = (power, k) => `\n totalEmissiveRadiance += vec3(${k}) * pow(max(dot(reflect(-normalize(vViewPosition), normal), vec3(-0.338, 0.483, 0.808)), 0.0), ${power});`;
+function lit(sh, u) { Object.assign(sh.uniforms, { uLit: u.uLit, uRim: u.uRim, uUnder: u.uUnder }); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLit; uniform vec3 uRim; uniform vec3 uUnder;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (dot(normal, nonPerturbedNormal) < 0.3) normal = nonPerturbedNormal;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLit;\n { float edge = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += uRim * edge * edge * edge * (diffuseColor.rgb + 0.12); totalEmissiveRadiance += uUnder * diffuseColor.rgb * max(dot(normal, vec3(0.21, -0.87, 0.45)), 0.0); }'); }
 function prepare(id, gltf) { // materials + the fur layers; shared by every copy of this creature
-  const L = LOOK[id], ex = gltf.scene.userData || {}, meshes = {}; gltf.scene.traverse((o) => { if (o.isMesh) meshes[o.name] = o; }); const u = gltf.uniforms = { uGlow: { value: 0 }, uShells: { value: L.shells }, uFurOn: { value: 1 }, uLit: { value: 0 } };
+  const L = LOOK[id], ex = gltf.scene.userData || {}, meshes = {}; gltf.scene.traverse((o) => { if (o.isMesh) meshes[o.name] = o; }); const u = gltf.uniforms = { uGlow: { value: 0 }, uShells: { value: L.shells }, uFurOn: { value: 1 }, uLit: { value: 0 }, uRim: { value: new THREE.Color(0) }, uUnder: { value: new THREE.Color(0) } };
   const { skin, hard, eyes, hair } = meshes;
   if (skin) {
     const m = skin.material; m.roughness = L.rough ?? 0.92; m.metalness = 0; if (m.map) m.map.anisotropy = 4; const dens = (ex.uvScale || 4) / (L.gap || 0.009) / 32;
@@ -78,8 +79,8 @@ function prepare(id, gltf) { // materials + the fur layers; shared by every copy
     }
   }
   if (skin && !L.fur) skin.material.onBeforeCompile = (sh) => lit(sh, u);
-  if (hard) { hard.material.vertexColors = true; hard.material.roughness = 0.45; hard.material.onBeforeCompile = (sh) => lit(sh, u); }
-  if (eyes) { const m = eyes.material; m.vertexColors = true; m.roughness = 0.12; m.onBeforeCompile = (sh) => { sh.uniforms.uGlow = u.uGlow; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * uGlow;'); }; }
+  if (hard) { hard.material.vertexColors = true; hard.material.roughness = 0.28; hard.material.onBeforeCompile = (sh) => { lit(sh, u); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', GLINT('40.0', '0.22') + '\n#include <lights_fragment_begin>'); }; }
+  if (eyes) { const m = eyes.material; m.vertexColors = true; m.roughness = 0.08; m.onBeforeCompile = (sh) => { sh.uniforms.uGlow = u.uGlow; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * uGlow;' + GLINT('90.0', '1.6')); }; }
   if (hair) hair.material = new THREE.MeshStandardMaterial({ map: hairTexture(), vertexColors: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 1 }), hair.material.onBeforeCompile = (sh) => { lit(sh, u); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
 }
 
@@ -176,7 +177,7 @@ export class Creature {
     if (B.sack) this.fk('sack', _q.setFromEuler(_eu.set(-lean * 0.8 + Math.sin(ph * 4 * Math.PI) * 0.09 * clamp(v / 1.5, 0, 1) + Math.sin(t * 1.1) * 0.015, 0, Math.sin(ph * 2 * Math.PI + 0.7) * 0.10 * clamp(v / 1.5, 0, 1)))); // a load on the back swings a beat behind the steps
     this.extra?.(dt, act);
     // --- eyes, breath and level of detail
-    const n = clamp(act.night ?? 0, 0, 1), cd = act.camDist ?? 10, day = L.glowDay ?? 0.1; this.gltf.uniforms.uLit.value = act.lit ?? n * 0.05; this.gltf.uniforms.uGlow.value = Math.max(n, day) * (L.glowK ?? 1.6) + s.roar * 0.4; for (const e of this.eyes) { e.material.opacity = Math.max(n, day) * (0.75 + 0.15 * Math.sin(t * 3)); e.scale.setScalar(clamp(cd * 0.011, 0.13, 0.75) * (L.glowSize || 1)); }
+    const n = clamp(act.night ?? 0, 0, 1), cd = act.camDist ?? 10, day = L.glowDay ?? 0.1; this.gltf.uniforms.uLit.value = act.lit ?? n * 0.05; this.gltf.uniforms.uRim.value.setHex(L.rimC ?? 0x8899bb).multiplyScalar(act.rim ?? n * 0.3); this.gltf.uniforms.uUnder.value.setHex(L.underC ?? 0xff7040).multiplyScalar(act.under ?? 0); this.gltf.uniforms.uGlow.value = Math.max(n, day) * (L.glowK ?? 1.6) + s.roar * 0.4; for (const e of this.eyes) { e.material.opacity = Math.max(n, day) * (0.75 + 0.15 * Math.sin(t * 3)); e.scale.setScalar(clamp(cd * 0.011, 0.13, 0.75) * (L.glowSize || 1)); }
     if (this.fur) { const N = cd < 7 ? L.shells : cd < 16 ? Math.ceil(L.shells * 0.7) : cd < 32 ? Math.ceil(L.shells * 0.4) : 0; this.fur.visible = N > 0; this.gltf.uniforms.uFurOn.value = N ? 1 : 0; if (N) { this.gltf.furGeo.instanceCount = N; this.gltf.uniforms.uShells.value = N; } } if (this.mesh.hair) this.mesh.hair.visible = cd < 90;
   }
   // the axis a finger curls around (across the knuckles)

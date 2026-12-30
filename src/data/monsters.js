@@ -45,8 +45,8 @@ export const MONSTERS = {
   },
   skinwalker: {
     name: 'Skinwalker', icon: '🎭', base: 2600, persona: 'Patient mimic', where: 'the Hollow Dunes, mostly at dusk and after dark',
-    guide: 'It wears the skin of a mule deer, a coyote, a pronghorn, a wolf, or sometimes your own dog Hank, and stands out on the dunes behaving almost right. It faces you, does not run, creeps closer whenever you look away, and calls in animal voices at the wrong moments. Get close, stare through binoculars or fire a shot and the skin slides off: a pale, hairless thing on all fours with long arms, white eyes and a mouth too wide. Then it hunts you.',
-    tips: 'An animal that will not run from you is not an animal. Keep your distance, glass it with binoculars from far away and take the photo the moment the skin comes off. Outrun it, drive away or shoot to scare it.',
+    guide: 'It borrows shapes: a mule deer, a coyote, a pronghorn, a wolf, your dog Hank, or a person, even Greg. Then it follows you around without a word, stopping a few paces off to stare. Walk right up to it, stare through binoculars, fire a shot, or catch its eye after it has trailed you a while, and the skin slides off: a pale, hairless thing with long arms, white eyes and a mouth too wide. Then it hunts you.',
+    tips: 'Anything that follows you is not what it looks like. Glass it with binoculars from far away and take the photo the moment the skin comes off. Outrun it, drive away or shoot to scare it.',
     gregLines: ['Greg: Lord have mercy. Is that a deer? ...No. No, that is something wearing a deer. And look at those eyes. Hank, come look at this. Actually, no, Hank, don\'t.', 'Greg: Skinwalker. My grandmother would not even say the word. Pale as a candle, mouth like a door, and it learned that dog\'s bark off our Hank. I hate that I\'m paying you for this.'],
     p: { stare: 6, close: 18, noise: 1.5, hear: 80, hold: 14, sp: 4.2, away: [40, 90] },
   },

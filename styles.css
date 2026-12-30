@@ -179,3 +179,5 @@ body.pgOn #notes{left:calc(min(340px,40vw) + 52px)}
 #cryptidCard h1{margin:0;font:800 42px/1 "Barlow Condensed";text-transform:uppercase}
 #cryptidCard p{margin:3px 0 0;font-size:13px;line-height:1.35}
 @media (max-width:640px){.crGrid{grid-template-columns:1fr}#cryptidCard h1{font-size:34px}}
+/* nothing but the monster while it has you */
+body.caught #hud,body.caught #cryptidCard,body.caught #turretView,body.caught #dialHud{visibility:hidden}

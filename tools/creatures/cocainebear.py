@@ -24,7 +24,7 @@ def veins(s, bone, c, r, look, n, seed):
 def make():
     s = Sculpt('cocainebear'); s.defaults.update(color=FUR, k=0.12, fur=0.75, flow=(0, -0.55, -0.85))
     s.bone('hips', (0, 1.10, -0.78)); s.bone('spine', (0, 1.15, -0.45), 'hips'); s.bone('spine2', (0, 1.17, -0.08), 'spine'); s.bone('chest', (0, 1.17, 0.30), 'spine2'); s.bone('neck', (0, 1.27, 0.72), 'chest'); s.bone('head', hd(0, 0.04, -0.17), 'neck')
-    s.bone('jaw', hd(0, -0.095, 0.03), 'head'); E = hd(0.090, 0.040, 0.108); ER = 0.044; s.bone('eye.L', E, 'head'); s.bone('ear.L', hd(0.155, 0.150, -0.08), 'head')
+    s.bone('jaw', hd(0, -0.095, 0.03), 'head'); E = hd(0.090, 0.040, 0.108); ER = 0.040; s.bone('eye.L', E, 'head'); s.bone('ear.L', hd(0.155, 0.150, -0.08), 'head')
     s.bone('clav.L', (0.12, 1.32, 0.45), 'chest'); S = s.bone('arm.L', (0.285, 1.05, 0.60), 'clav.L'); El = s.bone('fore.L', (0.335, 0.67, 0.43), 'arm.L'); Wr = s.bone('hand.L', (0.325, 0.165, 0.565), 'fore.L')
     L = s.bone('leg.L', (0.235, 1.00, -0.80), 'hips'); K = s.bone('shin.L', (0.315, 0.62, -0.60), 'leg.L'); A = s.bone('foot.L', (0.295, 0.160, -0.86), 'shin.L'); s.bone('toe.L', (0.305, 0.04, -0.62), 'foot.L')
     s.meta['handN'] = [0, 1, 0]; s.meta['handD'] = [0, 0, 1]
@@ -64,8 +64,8 @@ def make():
     # eyes: popping out, never looking the same way
     s.ell('head', E + [0.004, 0, 0.026], (0.046, 0.042, 0.034), rot(0, 20, 0), sym=True, op='-', k=0.018)
     lids(s, 'head', E, ER, 0x8a4a40, open_=1.18, thick=0.17, slant=-0.10, fwd=(0.30, 0.02, 1), k=0.010)
-    lk = norm(v3([0.42, -0.16, 1])), norm(v3([0.02, 0.26, 1])); eye = dict(sclera=0xf2dcd2, iris_r=0.38, pupil_r=0.135, sym=False); s.eye('eye.L', E, ER, 0xa8742c, look=lk[0], **eye); s.eye('eye.R', E * MX, ER, 0xa8742c, look=lk[1] , **eye)
-    veins(s, 'eye.L', E, ER, lk[0], 13, 3); veins(s, 'eye.R', E * MX, ER, lk[1], 13, 5)
+    lk = norm(v3([0.42, -0.16, 1])), norm(v3([0.02, 0.26, 1])); eye = dict(sclera=0xd89a8c, iris_r=0.30, pupil_r=0.085, sym=False); s.eye('eye.L', E, ER, 0xc8481c, look=lk[0], **eye); s.eye('eye.R', E * MX, ER, 0xc8481c, look=lk[1] , **eye)
+    veins(s, 'eye.L', E, ER, lk[0], 26, 3); veins(s, 'eye.R', E * MX, ER, lk[1], 26, 5)
     # small round ears
     ec = hd(0.176, 0.205, -0.080); s.ell('ear.L', ec, (0.072, 0.078, 0.032), rot(-8, 18, -20), sym=True, k=0.035, fur=0.60, flow=(0.3, 1, -0.2)); s.ell('ear.L', ec + [0.010, 0.004, 0.032], (0.046, 0.052, 0.024), rot(-8, 18, -20), sym=True, op='-', k=0.012)
     # teeth: yellowed, and all of them showing

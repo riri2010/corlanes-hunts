@@ -9,7 +9,7 @@ import * as THREE from 'three';
 const SHEET = new URL('../../assets/cryptids.webp', import.meta.url).href, REWARD = 8000, _v = new THREE.Vector3();
 const RUMOUR = {
   bigfoot: 'Loggers swear something walks upright in the deep timber at dusk. It leaves barefoot prints as long as your arm.', yeti: 'Skiers at Frostbite Lodge hear it bellow. Nobody goes past the last lift tower alone.', wendigo: 'In Frostbite Basin, after dark, a voice you know calls your name. Do not answer.', rougarou: 'The trappers won\'t check their bog lines on foggy nights. They say it has a wolf\'s head.',
-  seamonster: 'Every fisherman on Driftwood Bay has a story about the long line of humps out past the shelf.', elilbon: 'Whistling on the Windswept Plains, with nobody there. If it sounds far away, it isn\'t.', skinwalker: 'Out on the Hollow Dunes, watch for the animal that doesn\'t run from you.', cocainebear: 'Something in Edmonton has been eating garbage trucks. The city will only say it is "a bear" and that it is "very awake".',
+  seamonster: 'Every fisherman on Driftwood Bay has a story about the long line of humps out past the shelf.', elilbon: 'Whistling on the Windswept Plains, with nobody there. If it sounds far away, it isn\'t.', skinwalker: 'Out on the Hollow Dunes, check who is walking behind you. Deer, dog or person, it may be none of them.', cocainebear: 'Something in Edmonton has been eating garbage trucks. The city will only say it is "a bear" and that it is "very awake".',
   ufo: 'Somebody pressed perfect circles into the big hay field east of town. Folks have seen a star come down there at night.',
 };
 export const portrait = (id, known = true, size = 100) => { const i = MONSTER_IDS.indexOf(id); return `<div class="crPic${known ? '' : ' unk'}" style="width:${size}px;height:${size}px"><i style="background-image:url(${SHEET});background-position:${(i % 4) * 33.3333}% ${Math.floor(i / 4) * 50}%"></i>${known ? '' : '<b>?</b>'}</div>`; };
@@ -28,10 +28,10 @@ export class Cryptids {
     const g = this.game; if (this.cardT > 0) { const hold = g.modal || g.jumpscare?.busy; this.cardT -= hold ? 0 : dt; this.el.classList.toggle('on', this.cardT > 0 && !hold); } else if (this.queue.length) this.show(this.queue.shift());
     if (!g.playing) return;
     // how close is the nearest one, seen or not?
-    const p = g.player, me = p.vehicle ? p.vehicle.pos : p.pos; let near = 1e9, seen = false;
-    for (const id of MONSTER_IDS) { const m = g[id], at = id === 'seamonster' ? (m?.state !== 'away' ? m?.head : null) : m?.state !== 'gone' ? m?.pos : null; if (!at) continue; const d = Math.hypot(at.x - me.x, at.z - me.z); if (d < near) { near = d; seen = m.model?.visible && (m.seenNow || m.seen); } }
+    const p = g.player, me = p.vehicle ? p.vehicle.pos : p.pos; let near = 1e9, seen = false, who = '';
+    for (const id of MONSTER_IDS) { const m = g[id], at = id === 'seamonster' ? (m?.state !== 'away' ? m?.head : null) : m?.state !== 'gone' ? m?.pos : null; if (!at) continue; const d = Math.hypot(at.x - me.x, at.z - me.z); if (d < near) { near = d; who = id; seen = m.model?.visible && (m.seenNow || m.seen); } }
     const inside = p.interior && !p.interior.porch; this.hush = damp(this.hush, inside ? 0 : clamp(1 - (near - 45) / 90, 0, 1), 0.5, dt);
-    this.saidT -= dt; if (this.hush > 0.45 && !seen && !p.vehicle && this.saidT <= 0 && !g.modal) { this.saidT = 420; g.ui.subtitle(pick((g.weather?.daylight ?? 1) > 0.4 ? ['The birds have stopped singing.', 'It just went very, very quiet.', 'Not a single bird. Something is out here with you.'] : ['The crickets went silent all at once.', 'Even the wind has stopped. You are not alone out here.', 'You get the feeling something is watching you.']), 5); }
+    this.saidT -= dt; if (this.hush > 0.45 && !seen && who !== 'skinwalker' && !p.vehicle && this.saidT <= 0 && !g.modal) { this.saidT = 420; g.ui.subtitle(pick((g.weather?.daylight ?? 1) > 0.4 ? ['The birds have stopped singing.', 'It just went very, very quiet.', 'Not a single bird. Something is out here with you.'] : ['The crickets went silent all at once.', 'Even the wind has stopped. You are not alone out here.', 'You get the feeling something is watching you.']), 5); }
     // first meetings
     this.t -= dt; if (this.t > 0) return; this.t = 0.3; const cam = g.camera;
     for (const m of g.photos?.list() || []) {

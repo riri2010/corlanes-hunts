@@ -65,19 +65,19 @@ class Remote {
   // the monsters hunting this player, shown as ghost copies on everyone else's screen
   updateGhosts(dt, cam) {
     const g = this.mp.game; this.gh ||= {}; const seen = new Set(); const live = this.mo && performance.now() - this.moT < 800 ? this.mo : null;
-    if (live) for (const [i, x, y, z, yaw, sp, ch] of live) {
+    if (live) for (const [i, x, y, z, yaw, sp, ch, shape] of live) {
       const key = MON[i], src = key && g[key]; if (!src) continue; seen.add(key); let o = this.gh[key];
       if (!o) { try { o = this.gh[key] = { m: new src.constructor(g), pos: new THREE.Vector3(x, y, z), yaw }; } catch (e) { continue; } }
-      o.want = [x, y, z, yaw, sp]; o.chase = !!ch;
+      o.want = [x, y, z, yaw, sp, shape]; o.chase = !!ch;
     }
     for (const [key, o] of Object.entries(this.gh)) {
-      if (!seen.has(key)) { o.m.model.visible = false; continue; }
-      const [x, y, z, yaw, sp] = o.want, k = Math.min(1, dt * 10); if (o.pos.distanceTo(new THREE.Vector3(x, y, z)) > 25) { o.pos.set(x, y, z); o.yaw = yaw; } else o.pos.lerp(new THREE.Vector3(x, y, z), k);
+      if (!seen.has(key)) { o.m.model.visible = false; o.m.hideGhost?.(); continue; }
+      const [x, y, z, yaw, sp, shape] = o.want, k = Math.min(1, dt * 10); if (o.pos.distanceTo(new THREE.Vector3(x, y, z)) > 25) { o.pos.set(x, y, z); o.yaw = yaw; } else o.pos.lerp(new THREE.Vector3(x, y, z), k);
       let dy = yaw - o.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; o.yaw += dy * k;
-      if (o.pos.distanceTo(cam.position) > 900) { o.m.model.visible = false; continue; }
+      if (o.pos.distanceTo(cam.position) > 900) { o.m.model.visible = false; o.m.hideGhost?.(); continue; }
       const mine = g[key]; this.joinHunt(key, o, mine);
-      if (mine.state !== 'gone' && mine.model.visible) { o.m.model.visible = false; continue; } // my own copy of this monster is already out: don't draw two
-      o.m.ghost(dt, o.pos.x, o.pos.y, o.pos.z, o.yaw, sp);
+      if (mine.state !== 'gone' && (mine.model.visible || mine.disg)) { o.m.model.visible = false; o.m.hideGhost?.(); continue; } // my own copy of this monster is already out: don't draw two
+      o.m.ghost(dt, o.pos.x, o.pos.y, o.pos.z, o.yaw, sp, shape);
     }
   }
   // a friend's monster that is charging and gets close to me notices me too: my own copy of it appears there and chases me
@@ -110,7 +110,7 @@ class Remote {
     this.rk = damp(this.rk || 0, this.robot ? 1 : 0, 3, dt); const k = this.rk, mv = Math.abs(this.speed), ph = (this.rph = (this.rph || 0) + dt * mv * 0.42), a = Math.min(1, mv / 6);
     u.car.visible = k < 0.97; u.car.scale.setScalar(Math.max(0.02, 1 - k)); u.bot.visible = k > 0.03; u.bot.scale.setScalar(Math.max(0.05, k > 0.97 ? 1 : k)); u.bot.position.y = Math.abs(Math.sin(ph)) * 0.22 * a; u.bot.rotation.z = Math.sin(ph) * 0.05 * a; u.bot.rotation.x = Math.min(1, mv / 17) * 0.14; if (this.tag) this.tag.position.y = 2.4 + k * 6.4;
   }
-  dispose() { for (const o of Object.values(this.gh || {})) this.mp.game.scene.remove(o.m.model); this.gh = null; for (const o of this.parked?.values() || []) this.mp.game.scene.remove(o.g); this.parked = null; this.mp.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose?.(); if (o.material?.map) o.material.map.dispose?.(); }); }
+  dispose() { for (const o of Object.values(this.gh || {})) { this.mp.game.scene.remove(o.m.model); o.m.hideGhost?.(); } this.gh = null; for (const o of this.parked?.values() || []) this.mp.game.scene.remove(o.g); this.parked = null; this.mp.game.scene.remove(this.group); this.group.traverse((o) => { o.geometry?.dispose?.(); if (o.material?.map) o.material.map.dispose?.(); }); }
 }
 
 export class Multiplayer {
@@ -171,7 +171,7 @@ export class Multiplayer {
   mine() {
     const g = this.game, p = g.player, v = p.vehicle, pl = g.plane; const pos = v ? v.pos : p.pos; const s = { k: 's', id: this.role === 'host' ? 'host' : this.myId, n: this.name, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), h: +(((v ? (v.isPlane ? v.yaw : v.yaw) : p.yaw + Math.PI)).toFixed(3)), sp: +(v ? Math.abs(v.speed || 0) : p.speed || 0).toFixed(2) };
     s.of = g.playerBody?.outfitSig(); if (!v && p.stance !== 'stand') s.cr = 1; if (this.riding) s.rd = this.riding;
-    const mo = []; MON.forEach((k, i) => { const m = g[k]; if (!m || !m.model || !m.model.visible || m.state === 'gone' || m.disg) return; if (m.share) { mo.push([i, ...m.share().map((n) => +n.toFixed(2)), m.state === 'chase' ? 1 : 0]); return; } const q = m.model.position; mo.push([i, +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1), +m.model.rotation.y.toFixed(2), +(m.st?.speed || 0).toFixed(1), m.state === 'chase' ? 1 : 0]); }); if (mo.length) s.mo = mo;
+    const mo = []; MON.forEach((k, i) => { const m = g[k]; if (!m || !m.model || m.state === 'gone') return; if (m.disg) { mo.push([i, +m.pos.x.toFixed(1), +m.pos.y.toFixed(1), +m.pos.z.toFixed(1), +m.yaw.toFixed(2), +(m.st?.speed || 0).toFixed(1), 0, m.guiseN]); return; } if (!m.model.visible) return; if (m.share) { mo.push([i, ...m.share().map((n) => +n.toFixed(2)), m.state === 'chase' ? 1 : 0]); return; } const q = m.model.position; mo.push([i, +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1), +m.model.rotation.y.toFixed(2), +(m.st?.speed || 0).toFixed(1), m.state === 'chase' ? 1 : 0]); }); if (mo.length) s.mo = mo;
     this.pvT = (this.pvT || 0) - 1; if (this.pvT <= 0 || !this.pvLast) { this.pvT = 5; const list = []; for (const o of g.vehicles?.owned() || []) { if (o === v || o.test || o.display) continue; if (!VEHICLES[o.kind]) continue; list.push({ u: o.uid, k: o.kind, p: o.paint, x: +o.pos.x.toFixed(2), y: +o.pos.y.toFixed(2), z: +o.pos.z.toFixed(2), h: +o.yaw.toFixed(3) }); if (list.length >= 40) break; } this.pvLast = list; s.pv = list; }
     if (v) { if (v.isPlane) { s.v = 'plane'; s.q = [v.q.x, v.q.y, v.q.z, v.q.w].map((n) => +n.toFixed(4)); s.y = +(pos.y).toFixed(2); } else { s.v = v.kind; s.vp = v.paint; if (v.robot || v.tf) s.rb = 1; } } return s;
   }

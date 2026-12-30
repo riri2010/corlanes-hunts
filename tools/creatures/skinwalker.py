@@ -99,5 +99,5 @@ def make():
 HEAD = (np.array([-0.115, 2.27, 0.02]), np.array([0.115, 2.62, 0.26]))
 def dens(P): h = lambda c, r, w: w * np.exp(-np.maximum(np.linalg.norm((P - c) / r, axis=1) - 0.9, 0) * 4); return np.max([h(hd(0, -0.04, 0.05), [0.11, 0.13, 0.11], 1.0), h(hd(0, 0.04, -0.02), [0.13, 0.13, 0.15], 0.75), 0.48 * ((np.abs(P[:, 0]) > 0.74) & (P[:, 1] < 1.10)), 0.36 * ((P[:, 1] > 1.6) & (np.abs(P[:, 0]) < 0.2)), 0.3 * (P[:, 1] < 0.09), np.full(len(P), 0.21)], 0)
 hb = lambda s_: (np.array([min(0.72 * s_, 1.16 * s_), 0.62, -0.08]), np.array([max(0.72 * s_, 1.16 * s_), 1.08, 0.24]))
-OPTS = dict(h=0.011, focus=[(HEAD[0], HEAD[1], 0.0024), (*hb(1), 0.0055), (*hb(-1), 0.0055), (np.array([-0.2, 1.35, -0.16]), np.array([0.2, 2.15, 0.12]), 0.0060)], low=11000, tex=1024, dens=dens, ao=0.65, soft=0.020, rough=0.6)
+OPTS = dict(h=0.011, focus=[(HEAD[0], HEAD[1], 0.0024), (*hb(1), 0.0055), (*hb(-1), 0.0055), (np.array([-0.2, 1.35, -0.16]), np.array([0.2, 2.15, 0.12]), 0.0060)], low=16000, tex=1024, dens=dens, ao=0.65, soft=0.020, rough=0.6)
 QUICK = dict(h=0.018, focus=[(HEAD[0], HEAD[1], 0.0038), (*hb(1), 0.009), (*hb(-1), 0.009), (np.array([-0.2, 1.35, -0.16]), np.array([0.2, 2.15, 0.12]), 0.010)])

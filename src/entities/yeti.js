@@ -95,6 +95,7 @@ export class Yeti {
   startChase(why) {
     const g = this.game, p = g.player; this.state = 'chase'; this.timer = rand(26, 36); this.chaseSp = 3; this.beatT = 0; this.stompT = 0; this.gruntT = rand(3, 5); this.slammed = false; this.giveUp = 0; this.chaseCool = rand(70, 140); this.roarNow = 1.1;
     g.audio?.animal('roar', this.pos, 1.5); for (const a of g.animals?.list || []) if (!a.dead && a.pos.distanceTo(this.pos) < 160) a.alarm(this.pos, 1);
+    if (this.quiet) { this.stats.chased++; return; } // the Skinwalker does not announce itself
     g.ui.subtitle(why === 'stare' ? 'You blink... and it is not where it was. It drops to all fours and EXPLODES across the snow. RUN!' : 'It lifts its head, roars until the trees shake, and CHARGES. RUN!', 5);
     g.ui.note(`The ${this.lbl} is chasing you! Sprint (hold Shift), get inside the lodge, jump on a sled or truck, or shoot to scare it off.`, 'bad');
     this.stats.chased++;
@@ -117,7 +118,7 @@ export class Yeti {
       for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; this.addPrint(x + Math.sin(a) * 2.4, z + Math.cos(a) * 2.4, a + Math.PI / 2, i % 2 ? 1 : -1); }
       this.mark(new THREE.Vector3(x, 0, z), 'seen'); g.advanceTime?.(0.25); g.ui.fade(0);
       g.ui.subtitle('WHUMP. You hit a drift and the world goes white... You come to face-down in the snow, ears ringing, fingers numb. Giant clawed prints circle the hollow where you lay. It let you live.', 8);
-      g.ui.note(`The ${this.lbl} caught you! (${s.caught} time${s.caught > 1 ? 's' : ''}) Get warm: the lodge is nearby.`, 'bad');
+      g.ui.note(`The ${this.lbl} caught you! (${s.caught} time${s.caught > 1 ? 's' : ''}) ${this.quiet ? '' : 'Get warm: the lodge is nearby.'}`, 'bad');
     }, 800);
   }
   updateChase(dt) {
