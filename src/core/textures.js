@@ -37,6 +37,16 @@ export function worldTex(name) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = texQ.aniso; if (name !== 'turf' && name !== 'dirt') t.colorSpace = THREE.SRGBColorSpace; files.set(name, t); return t;
 }
 export const worldTexReady = () => Promise.all(waits);
+// turf (red) and dirt (green) packed into one picture, so the ground needs one texture instead of two
+let ground = null;
+export function groundTex() {
+  if (ground) return ground; const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#808080'; g.fillRect(0, 0, S, S);
+  const t = ground = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = texQ.aniso;
+  const load = (n) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'assets/textures/' + n + '.webp'; });
+  waits.push(Promise.all([load('turf'), load('dirt')]).then((im) => { const lum = im.map((i) => { if (!i) return null; g.drawImage(i, 0, 0, S, S); return g.getImageData(0, 0, S, S).data; }), out = g.createImageData(S, S), o = out.data;
+    for (let k = 0; k < o.length; k += 4) { for (let q = 0; q < 2; q++) { const d = lum[q]; o[k + q] = d ? d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11 : 128; } o[k + 2] = 128; o[k + 3] = 255; } g.putImageData(out, 0, 0); t.needsUpdate = true; }));
+  return t;
+}
 
 export const Tex = {
   detail() { // terrain multiply detail

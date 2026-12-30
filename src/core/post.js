@@ -1,7 +1,9 @@
-// Hunter vision (the grey world with golden animals while you crouch), and the sky-based environment map that lights every
-// shiny material. The game itself is drawn straight to the screen. Hunter vision copies that finished picture and recolours it,
+// Hunter vision (the grey world with golden animals while you crouch). The game itself is drawn straight to the screen. Hunter vision copies that finished picture and recolours it,
 // so crouching never needs a second version of every shader (that used to freeze the game for a second or two).
 import * as THREE from 'three';
+import { updateLamps } from './lite.js';
+import { DRAW } from '../world/batch.js';
+import { eye, mergeNew } from './rig.js';
 
 export const ANIMAL_LAYER = 2;
 // tag a model so hunter vision highlights it
@@ -48,7 +50,7 @@ const GradeShader = {
 
 export class Post {
   constructor(game) {
-    this.game = game; const { renderer } = game;
+    this.game = game; this.DRAW = DRAW; const { renderer } = game;
     this.grade = new THREE.ShaderMaterial({ ...GradeShader, depthTest: false, depthWrite: false }); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.grade); this.quad.frustumCulled = false; this.quadScene = new THREE.Scene(); this.quadScene.add(this.quad);
     this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.shot = null;
     // hunter vision: animals are also on layer ANIMAL_LAYER; they're drawn white-on-black into a small mask
@@ -57,10 +59,6 @@ export class Post {
       fragmentShader: 'varying float vD; void main(){ gl_FragColor = vec4(1.0, clamp((vD - 25.0) / 220.0, 0.0, 1.0), 0.0, 1.0); }', fog: false });
     this.grade.uniforms.tMask.value = this.maskRT.texture; this.sense = 0;
     this.resize();
-    // image-based lighting from the sky
-    this.pmrem = new THREE.PMREMGenerator(renderer);
-    const alloc = this.pmrem._allocateTargets; let rt = null; this.pmrem._allocateTargets = function () { return (rt ||= alloc.call(this)); }; // always the same picture: a new one each time made three.js re-check every material in view
-    this.envScene = new THREE.Scene(); this.envRT = null; this.envT = 0; this.envKey = '';
   }
   // two dummies that make hunter vision's own shaders ready
   sample() {
@@ -74,6 +72,12 @@ export class Post {
     const mw = Math.max(4, Math.round(s.x * r.getPixelRatio() / 2)), mh = Math.max(4, Math.round(s.y * r.getPixelRatio() / 2));
     this.maskRT.setSize(mw, mh); this.grade.uniforms.uMaskTexel.value.set(1 / mw, 1 / mh);
   }
+  // a small picture from another camera (trail cameras, monster photos), as rows of RGBA from the bottom up. It is drawn in a corner of the screen just before the
+  // real frame covers it: drawing it anywhere else would need a second version of every shader, and building those froze the game
+  capture(W, H, cam) {
+    const r = this.game.renderer, gl = r.getContext(), v = r.getViewport(new THREE.Vector4()), k = r.getPixelRatio(), buf = new Uint8Array(W * H * 4); cam.updateMatrixWorld(); updateLamps(cam); eye.setFromMatrixPosition(cam.matrixWorld); mergeNew(); r.setRenderTarget(null); r.setViewport(0, 0, W / k, H / k); DRAW.on = true;
+    try { r.render(this.game.scene, cam); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf); } finally { DRAW.on = DRAW.proj = false; r.setViewport(v); } return buf;
+  }
   renderMask() {
     const g = this.game, r = g.renderer, scene = g.scene, cam = g.camera;
     const bg = scene.background, ov = scene.overrideMaterial, mask = cam.layers.mask, su = r.shadowMap.needsUpdate, au = r.shadowMap.autoUpdate;
@@ -82,24 +86,12 @@ export class Post {
     scene.matrixWorldAutoUpdate = false; r.setRenderTarget(this.maskRT); r.setClearColor(0x000000, 1); r.clear(); r.render(scene, cam); r.setRenderTarget(null); scene.matrixWorldAutoUpdate = true;
     scene.background = bg; scene.overrideMaterial = ov; cam.layers.mask = mask; r.shadowMap.autoUpdate = au; r.shadowMap.needsUpdate = su; r.setClearColor(cc, ca);
   }
-  // Re-bake the environment from the live sky every few seconds (cheap: sky dome only).
-  updateEnv(dt, force = false) {
-    const g = this.game, W = g.weather; this.envT -= dt;
-    const key = `${(W.daylight * 20) | 0}_${(W.cur.cloud * 10) | 0}_${(W.night * 10) | 0}`;
-    if (!force && this.envT > 0 && key === this.envKey) return;
-    this.envT = 20; this.envKey = key;
-    const wall = W.skyU.uWall.value; W.skyU.uWall.value = 0; const sky = W.sky; const parent = sky.parent; const pos = sky.position.clone();
-    this.envScene.add(sky); sky.position.set(0, 0, 0);
-    const prevFog = this.envScene.fog; const rt = this.pmrem.fromScene(this.envScene, 0, 1, 6000);
-    parent.add(sky); sky.position.copy(pos); this.envScene.fog = prevFog; W.skyU.uWall.value = wall;
-    this.envRT = rt; g.scene.environment = rt.texture;
-  }
   frame(dt) {
     const g = this.game, U = this.grade.uniforms, r = g.renderer; U.uTime.value += dt; U.uVig.value = 0.28 + g.weather.night * 0.25;
     // hunter vision fades in while crouched or prone on foot
     const p = g.player; const want = g.playing && !g.modal && p && !p.vehicle && (p.stance === 'crouch' || p.stance === 'prone') && g.settings.hunterVision !== false ? 1 : 0;
     this.sense += (want - this.sense) * Math.min(1, dt * 5); if (this.sense < 0.002) this.sense = 0;
-    U.uSense.value = this.sense; r.render(g.scene, g.camera); if (this.sense > 0) this.vision();
+    U.uSense.value = this.sense; g.camera.updateMatrixWorld(); updateLamps(g.camera); eye.setFromMatrixPosition(g.camera.matrixWorld); mergeNew(); DRAW.on = true; r.render(g.scene, g.camera); if (this.sense > 0) this.vision(); DRAW.on = DRAW.proj = false;
   }
   vision() {
     const r = this.game.renderer, px = r.getDrawingBufferSize(new THREE.Vector2());

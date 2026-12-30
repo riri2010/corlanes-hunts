@@ -1,6 +1,7 @@
 // Look-at interaction: raycast from the screen centre against registered objects.
 import * as THREE from 'three';
 import { PART_LAYER } from './rig.js';
+import { checkBaked } from '../world/batch.js';
 
 export class Interact {
   constructor(game) { this.game = game; this.list = []; this.ray = new THREE.Raycaster(); this.ray.layers.enable(PART_LAYER); this.target = null; this._v = new THREE.Vector3(); this.proximity = []; }
@@ -9,11 +10,11 @@ export class Interact {
   addProximity(def) { this.proximity.push(def); return def; } // {pos:Vector3, range, prompt, action}
   removeProximity(def) { const i = this.proximity.indexOf(def); if (i >= 0) this.proximity.splice(i, 1); }
   update() {
-    const g = this.game, cam = g.camera; this.target = null;
-    if (g.player.vehicle || g.modal) return null;
+    const g = this.game, cam = g.camera; if (g.player.vehicle || g.modal) return (this.target = null);
+    const now = performance.now(); if (now - (this._at || 0) < 70 && !(this.target && this.target.ia.obj && !this.target.ia.obj.parent)) return this.target; this._at = now; this.target = null;
     const tp = g.camView ? g.player.eye : null; const cp = tp || cam.position; const cands = [];
     for (const o of this.list) {
-      if (!o.parent) continue; o.getWorldPosition(this._v);
+      if (!o.parent) continue; this._v.setFromMatrixPosition(o.matrixWorld);
       const ia = o.userData.ia; if (ia.enabled === false) continue;
       if (this._v.distanceTo(cp) < (ia.range || 2.8) + (ia.size || 3)) cands.push(o);
     }
@@ -36,5 +37,5 @@ export class Interact {
     }
     return this.target;
   }
-  fire(key) { if (this.target && this.target.ia.action) { this.target.ia.action(key); return true; } return false; }
+  fire(key) { if (this.target && this.target.ia.action) { const o = this.target.ia.obj; this.target.ia.action(key); if (o) checkBaked(o); return true; } return false; }
 }

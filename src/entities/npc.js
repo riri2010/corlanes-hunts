@@ -34,7 +34,7 @@ class NPC {
     if (d < range) { const rel = wrapAngle(Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z) - this.yaw); this.st.look = clamp(rel, -1.1, 1.1); } else this.st.look = 0;
     return d;
   }
-  sync() { this.model.position.copy(this.pos); this.model.rotation.y = this.yaw; this.model.visible = this.visible && this.pos.distanceToSquared(this.game.camera.position) < 48400; }
+  sync() { this.model.position.copy(this.pos); this.model.rotation.y = this.yaw; this.model.visible = this.visible && this.pos.distanceToSquared(this.game.camera.position) < 25600; }
   distToPlayer() { return this.pos.distanceTo(this.game.player.pos); }
 }
 
@@ -119,7 +119,7 @@ export class Townsperson extends NPC {
     game.interact.add(this.model, { prompt: () => `Talk to ${name} [E]`, action: () => { this.st.anim = 'talk'; this.animT = 3; game.ui.subtitle(`${name}: ${pick(TOWN_LINES[name] || ['Howdy.'])}`, 5); }, range: 3, size: 2 });
   }
   update(dt) {
-    if (this.distToPlayer() > 260) { this.model.visible = false; return; }
+    const far = this.distToPlayer(); if (far > 170) { this.model.visible = false; return; } if (far > 50) { this._w = (this._w || 0) + dt; if ((this._f = (this._f || 0) + 1) % 4) return; dt = this._w; this._w = 0; }
     if (this.sitting) { this.st.sit = true; this.st.speed = 0; }
     else if (!this.path.length) { this.wait -= dt; if (this.wait <= 0) { this.i = (this.i + 1) % this.points.length; this.goToPoint(this.points[this.i]); this.wait = rand(5, 18); } this.st.anim = this.pump ? 'pump' : this.st.anim; }
     this.animT = (this.animT || 0) - dt; if (this.animT <= 0 && this.st.anim === 'talk') this.st.anim = null;
@@ -136,7 +136,7 @@ export class Shopkeeper extends NPC {
     game.interact.add(this.model, { prompt: () => (this.away ? null : `Talk to ${name} [E]`), action: () => { if (this.away) return; this.st.anim = 'talk'; this.animT = 4; this.talkT = 6; if (lines.length) game.ui.subtitle(`${name}: ${pick(lines)}`, 4); action?.(this); }, range: 3.4, size: 2 });
   }
   update(dt) {
-    const d = this.distToPlayer(); if (d > 200 || this.away) { this.model.visible = false; return; }
+    const d = this.distToPlayer(); if (d > 170 || this.away) { this.model.visible = false; return; } if (d > 50) { this._w = (this._w || 0) + dt; if ((this._f = (this._f || 0) + 1) % 4) return; dt = this._w; this._w = 0; }
     if (this.sit) this.st.sit = true;
     if (d < this.greetRange && !this.greeted && this.hello.length) { this.greeted = true; this.st.anim = 'wave'; this.animT = 2; this.game.ui.subtitle(`${this.name}: ${pick(this.hello)}`, 5); }
     if (d > this.greetRange + 30) this.greeted = false;

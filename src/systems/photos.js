@@ -45,7 +45,7 @@ export class Photos {
   shoot() {
     const g = this.game, R = g.renderer, S = this.stats; this.cool = 1.1; S.shots++;
     this.flash.style.transition = 'none'; this.flash.style.opacity = 0.85; requestAnimationFrame(() => { this.flash.style.transition = 'opacity .5s'; this.flash.style.opacity = 0; }); g.audio?.click(); setTimeout(() => g.audio?.click(), 70);
-    const W = 320, H = 200; this.rt ||= new THREE.WebGLRenderTarget(W, H); this.pc ||= new THREE.PerspectiveCamera(60, W / H, 0.1, 700);
+    const W = 320, H = 200; this.pc ||= new THREE.PerspectiveCamera(60, W / H, 0.1, 700);
     const pc = this.pc; g.camera.updateMatrixWorld(true); pc.fov = g.camera.fov; pc.updateProjectionMatrix(); g.camera.getWorldPosition(pc.position); g.camera.getWorldQuaternion(pc.quaternion); pc.updateMatrixWorld(true);
     // what's in the frame?
     const tanV = Math.tan(THREE.MathUtils.degToRad(pc.fov) / 2); const speed = Math.abs(g.player.vehicle ? g.player.vehicle.speed || 0 : g.player.speed || 0);
@@ -61,10 +61,9 @@ export class Photos {
       if (!best || value > best.value) best = { id: m.id, q, value, dist, action: ACTION.has(m.state), dark: dark < 1, shake: shake < 1, size, state: m.state };
     }
     // picture
-    const night = (g.weather?.daylight ?? 1) < 0.25; R.setRenderTarget(this.rt); R.render(g.scene, pc); R.setRenderTarget(null);
-    const buf = new Uint8Array(W * H * 4); R.readRenderTargetPixels(this.rt, 0, 0, W, H, buf);
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); const img = x.createImageData(W, H); const exp = night ? 4 : 1.6;
-    for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) { const si = ((H - 1 - yy) * W + xx) * 4, di = (yy * W + xx) * 4; for (let c = 0; c < 3; c++) img.data[di + c] = Math.pow(Math.min(1, buf[si + c] / 255 * exp), 1 / 2.2) * 255; img.data[di + 3] = 255; }
+    const night = (g.weather?.daylight ?? 1) < 0.25; const buf = g.post.capture(W, H, pc);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); const img = x.createImageData(W, H); const exp = night ? 1.8 : 1.05;
+    for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) { const si = ((H - 1 - yy) * W + xx) * 4, di = (yy * W + xx) * 4; for (let c = 0; c < 3; c++) img.data[di + c] = Math.min(255, buf[si + c] * exp); img.data[di + 3] = 255; }
     x.putImageData(img, 0, 0);
     if (!best) { g.ui.note('📷 Click. Nice scenery. No monster in frame.', 'info'); return; }
     const M = MONSTERS[best.id], label = rate(best.q);

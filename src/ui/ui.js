@@ -70,14 +70,14 @@ export class UI {
     const g = this.game, p = g.player, t = g.time, W = g.weather;
     const deg = ((-p.yaw * 180 / Math.PI) % 360 + 360) % 360; // 0 = north
     if (!this._compassW || this._compassWAt !== innerWidth) { this._compassW = $('compass').clientWidth; this._compassWAt = innerWidth; }
-    const per = 40 / 15; $('compassStrip').style.transform = `translateX(${(this._compassW / 2 - (24 * 40 + deg * per) - 20).toFixed(1)}px)`;
+    const per = 40 / 15; this.setStyle($('compassStrip'), 'transform', `translateX(${(this._compassW / 2 - (24 * 40 + deg * per) - 20).toFixed(1)}px)`);
     const windTo = Math.atan2(W.windVec().x, -W.windVec().y) * 180 / Math.PI; // bearing wind blows toward
-    $('windArrow').setAttribute('transform', `rotate(${(windTo - deg).toFixed(1)} 20 20)`);
+    const wa = Math.round(windTo - deg); if (wa !== this._wa) { this._wa = wa; $('windArrow').setAttribute('transform', `rotate(${wa} 20 20)`); }
     const h = g.hunting;
     this.setStyle($('crosshair'), 'display', (h?.aiming && h.scoped) || h?.binos ? 'none' : '');
-    this._radioShow = (this._radioShow || 0) - 1 / 60;
-    if ((this._mmF = (this._mmF || 0) + 1) % 2 === 0) this.drawMinimap();
-    this._hudT = (this._hudT || 0) - 1; if (this._hudT > 0) return; this._hudT = 6;
+    this._radioShow = (this._radioShow || 0) - 1 / 20;
+    if ((this._mmF = (this._mmF || 0) + 1) % 3 === 0) this.drawMinimap();
+    this._hudT = (this._hudT || 0) - 1; if (this._hudT > 0) return; this._hudT = 3;
     this.setText('clock', t.clock());
     this.setText('wx', `${t.dateStr()} · ${W.label()} · ${Math.round(W.tempAt(p.pos.y))}°C`);
     this.setText('windTxt', `${Math.round(W.windSpeed)} km/h`);
@@ -237,7 +237,7 @@ export class UI {
     }
   }
   drawMinimap() {
-    const g = this.game, c = $('minimap'); if (!c) return;
+    const g = this.game, c = $('minimap'); if (!c) return; { const v = g.player.vehicle, q = v ? v.pos : g.player.pos, k = Math.round(q.x * 1.5) + ',' + Math.round(q.z * 1.5) + ',' + Math.round((v ? v.yaw : g.player.yaw) * 25) + g.modal + g.settings.minimap, now = performance.now(); if (k === this._mmK && now - this._mmT < 1000) return; this._mmK = k; this._mmT = now; }
     const show = g.settings.minimap !== false && !g.modal; this.setStyle(c, 'display', show ? '' : 'none'); if (!show) return;
     if (g.regions?.inC) { const p = g.player, pl = p.vehicle ? p.vehicle.pos : p.pos, yaw = p.vehicle ? p.vehicle.yaw + Math.PI : p.yaw, now = performance.now(); const W = c.width, R = W / 2, x = c.getContext('2d');
       if (!this._cmm || now - this._cmmT > 400 || Math.hypot(pl.x - this._cmmP.x, pl.z - this._cmmP.z) > 25) { this._cmm = this.cityCanvas(pl.x, pl.z, 600, 150); this._cmmT = now; this._cmmP = { x: pl.x, z: pl.z }; }

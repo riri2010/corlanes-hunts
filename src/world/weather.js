@@ -4,39 +4,33 @@ import { clamp, lerp, smoothstep, rand, pick } from '../core/utils.js';
 import { seasonUniforms, hazeUniforms } from '../core/shaders.js';
 import { FROSTBITE } from './layout.js';
 
-const SKY_VS = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`;
+const SKY_VS = `uniform vec3 uSunDir, uZenith, uHorizon, uGround, uSunCol; uniform float uCloud, uSunVis; varying vec3 vDir, vSky; varying float vGlow;
+void main(){ vDir = position; vec3 d = normalize(position); float h = d.y, sd = max(dot(d, uSunDir), 0.0);
+  vSky = mix(mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.45)), uGround, smoothstep(0.0, -0.2, h)) + uSunCol * (pow(sd, 10.0) * 0.35 + pow(sd, 3.0) * 0.08) * uSunVis * (1.0 - uCloud * 0.85); vGlow = pow(sd, 5.0) * 0.4 * uSunVis;
+  vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`;
+// The gradient and the sun's glow are worked out per corner of the dome; only the sun's disc, the stars and three cloud lookups are per pixel
 const SKY_FS = `
-uniform vec3 uSunDir; uniform vec3 uMoonDir; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround; uniform vec3 uSunCol; uniform vec3 uCloudCol;
-uniform sampler2D uNoise; uniform float uCloud; uniform float uNight; uniform float uSunVis; uniform float uFlash; uniform vec2 uWindOff; uniform float uWall; uniform vec3 uWallCol;
-varying vec3 vDir;
+uniform vec3 uSunDir, uMoonDir, uSunCol, uCloudCol, uWallCol; uniform sampler2D uNoise; uniform float uCloud, uNight, uSunVis, uFlash, uWall; uniform vec2 uWindOff;
+varying vec3 vDir, vSky; varying float vGlow;
 float hash3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
-float fbm(vec2 p){ return texture2D(uNoise, p * 0.125).r; } // ready-made cloud noise: a few lookups instead of 20 layers of maths per pixel
 void main(){
-  vec3 d = normalize(vDir); float h = d.y;
-  vec3 col = mix(uHorizon, uZenith, pow(clamp(h,0.0,1.0), 0.45));
-  col = mix(col, uGround, smoothstep(0.0, -0.2, h));
-  float sd = max(dot(d, uSunDir), 0.0);
-  col += uSunCol * (pow(sd, 900.0) * 30.0 + pow(sd, 10.0) * 0.35 + pow(sd, 3.0) * 0.08) * uSunVis * (1.0 - uCloud * 0.85);
-  if (h > 0.0 && uNight > 0.01) {
-    vec3 p = floor(d * 420.0); float r = hash3(p);
-    float star = step(0.9975, r) * (0.5 + 0.5 * hash3(p + 3.1));
-    col += vec3(star) * uNight * (1.0 - uCloud) * smoothstep(0.0, 0.25, h) * 1.4;
-    float md = dot(d, uMoonDir); col += vec3(0.85, 0.88, 1.0) * smoothstep(0.99955, 0.9998, md) * uNight * 1.5 + vec3(0.06,0.07,0.1) * pow(max(md,0.0), 40.0) * uNight;
+  vec3 d = normalize(vDir), col = vSky; float h = d.y;
+  col += uSunCol * smoothstep(0.9988, 0.9996, dot(d, uSunDir)) * 12.0 * uSunVis * (1.0 - uCloud * 0.85);
+  if (uNight > 0.01 && h > 0.0) {
+    vec3 p = floor(d * 420.0); float r = hash3(p); if (r > 0.9975) col += vec3(0.5 + 0.5 * hash3(p + 3.1)) * uNight * (1.0 - uCloud) * smoothstep(0.0, 0.25, h) * 1.4;
+    float md = max(dot(d, uMoonDir), 0.0); md *= md; md *= md; md *= md; md *= md; col += (vec3(0.85, 0.88, 1.0) * smoothstep(0.9929, 0.9968, md) * 1.5 + vec3(0.06, 0.07, 0.1) * md * md) * uNight;
   }
   if (h > -0.02) {
-    vec2 uv = d.xz / (max(h, 0.0) + 0.12) * 0.9 + uWindOff;
-    float n = fbm(uv * 0.55) * 0.7 + fbm(uv * 1.7 + 4.0) * 0.3;
-    float c = smoothstep(1.0 - uCloud - 0.18, 1.0 - uCloud + 0.32, n);
-    vec2 toSun = uSunDir.xz / (abs(uSunDir.y) + 0.35) * 0.30; float n2 = fbm((uv + toSun) * 0.55) * 0.7 + fbm((uv + toSun) * 1.7 + 4.0) * 0.3; // thinner towards the sun = lit edge, thicker = shaded belly
-    vec3 cc = uCloudCol * clamp(0.93 + (n - n2) * 1.9 * uSunVis - max(0.0, n - 0.62) * 0.9, 0.55, 1.28);
-    cc += uSunCol * pow(sd, 5.0) * 0.4 * uSunVis;
+    vec2 uv = (d.xz / (max(h, 0.0) + 0.12) * 0.9 + uWindOff) * 0.06875;
+    float a = texture2D(uNoise, uv).r, n = a * 0.7 + texture2D(uNoise, uv * 3.09 + 0.5).r * 0.3, n2 = texture2D(uNoise, uv + uSunDir.xz * 0.02).r;
+    float c = smoothstep(0.82 - uCloud, 1.32 - uCloud, n);
+    vec3 cc = uCloudCol * clamp(0.93 + (a - n2) * 1.6 * uSunVis - max(0.0, n - 0.62) * 0.9, 0.55, 1.28) + uSunCol * vGlow;
     col = mix(col, cc, c * smoothstep(-0.02, 0.18, h) * 0.97);
   }
-  col += vec3(uFlash);
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col + uFlash, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, uWallCol, uWall * (1.0 - smoothstep(0.1, 0.5, h))); // short view: the foot of the sky is the same fog that hides the land
+  if (uWall > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, uWallCol, uWall * (1.0 - smoothstep(0.02, 0.3, h))); // short view: the foot of the sky is the same fog that hides the land
 }`;
 
 const PRECIP_VS = `
@@ -96,8 +90,8 @@ export class Weather {
       uGround: { value: new THREE.Color(0.08, 0.09, 0.08) }, uSunCol: { value: new THREE.Color(1, 0.9, 0.7) }, uCloudCol: { value: new THREE.Color(1, 1, 1) },
       uCloud: { value: 0.3 }, uNight: { value: 0 }, uSunVis: { value: 1 }, uFlash: { value: 0 }, uWindOff: { value: this.windOff }, uNoise: { value: cloudNoise() }, uWall: { value: 0 }, uWallCol: { value: new THREE.Color() },
     };
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 16), new THREE.ShaderMaterial({ uniforms: this.skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false }));
-    sky.frustumCulled = false; sky.renderOrder = -10; this.sky = sky; scene.add(sky);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 40), new THREE.ShaderMaterial({ uniforms: this.skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false }));
+    sky.frustumCulled = false; sky.renderOrder = 50; /* last: only the part nothing else covers is worked out */ this.sky = sky; scene.add(sky);
 
     this.sun = new THREE.DirectionalLight(0xffffff, 2.5);
     this.sun.castShadow = false;
@@ -223,11 +217,7 @@ export class Weather {
     this.sun.castShadow = false;
     this.hemi.color.copy(zen).lerp(new THREE.Color(1, 1, 1), 0.35).lerp(new THREE.Color(0.3, 0.42, 0.75), 1 - day); // the sky still glows blue after sunset
     this.hemi.groundColor.setRGB(0.32, 0.28, 0.2).lerp(new THREE.Color(0.07, 0.09, 0.14), 1 - day);
-    const ibl = !!this.game.scene.environment; // sky image-based lighting carries most of the ambient when on
-    // (Lambert foliage/terrain props still rely on the hemisphere light; PBR materials also get the sky map)
-    this.hemi.intensity = lerp(lerp(0.75, 0.34, night), ibl ? 0.78 : 1.05, day) * (1 - indoor * 0.35) + this.flash * 3;
-    this.game.scene.environmentIntensity = lerp(0.3, 0.6, day) * (1 - indoor * 0.6) + night * 0.3;
-    seasonUniforms.uAmb.value = lerp(1.3, 1.8, day);
+    this.hemi.intensity = lerp(lerp(0.98, 0.5, night), 1.4, day) * (1 - indoor * 0.35) + this.flash * 3; // the only sky light there is
     // fog
     const fog = this.game.scene.fog; fog.color.copy(hor).lerp(zen, 0.32 * (1 - cloud) * day);
     fog.density = this.cur.fog * (this.game.settings?.fogMul || 1);

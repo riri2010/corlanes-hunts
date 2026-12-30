@@ -5,16 +5,17 @@
 //   finish()  waits for them without freezing the page, moving the bar along
 //   upload()  draws everything once into a single pixel, so models and textures are on the card before you turn around and look at them
 import * as THREE from 'three';
+import { unlist, trackLamps } from './lite.js';
 
 export function lamps(scene, camera) {
-  const point = (c, d, k) => { const l = new THREE.PointLight(c, 0, d, k); scene.add(l); return l; }, spot = (parent, ...a) => { const l = new THREE.SpotLight(...a); parent.add(l, l.target); return l; };
-  return { pool: Array.from({ length: 8 }, () => point(0xffffff, 20, 1.6)), fire: point(0xff8a3a, 14, 1.6), flash: point(0xffffff, 60, 1.2),
-    truck: spot(scene, 0xfff4dd, 0, 90, 0.55, 0.45, 1.2), jeep: spot(scene, 0xfff2cc, 0, 130, 0.55, 0.6, 1.1), head: spot(camera, 0xfff2dd, 0, 45, 0.5, 0.5, 1.3) };
+  const point = (c, d, k) => { const l = unlist(new THREE.PointLight(c, 0, d, k)); scene.add(l); return l; }, spot = (parent, ...a) => { const l = unlist(new THREE.SpotLight(...a)); parent.add(l, l.target); return l; };
+  const L = { pool: Array.from({ length: 8 }, () => point(0xffffff, 20, 1.6)), fire: point(0xff8a3a, 14, 1.6), flash: point(0xffffff, 60, 1.2),
+    truck: spot(scene, 0xfff4dd, 0, 90, 0.55, 0.45, 1.2), jeep: spot(scene, 0xfff2cc, 0, 130, 0.55, 0.6, 1.1), head: spot(camera, 0xfff2dd, 0, 45, 0.5, 0.5, 1.3) }; trackLamps(Object.values(L).flat()); return L;
 }
 
 // the next frame, or a moment later if the tab is in the background (so loading carries on while you do something else)
 export const nextFrame = () => new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 150); });
-const drawable = (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.geometry;
+const drawable = (o) => !o._skip && (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.geometry;
 
 // a throwaway copy that shares the model and material (never make a real object the prototype of another one: the browser then treats it as a slow object for good)
 function standIn(o) {
@@ -49,7 +50,7 @@ export class Warmup {
   }
   // roots: what to send. budget: ms per frame
   async upload(roots, { step = () => {}, budget = 30, near = null } = {}) {
-    const g = this.g, R = g.renderer, gl = R.getContext(), S = (this.scene ||= Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false })), list = [], L = Object.values(g.lights).flat().concat(g.weather.sun, g.weather.hemi);
+    const g = this.g, R = g.renderer, gl = R.getContext(), S = (this.scene ||= Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false })), list = [], L = [g.weather.sun, g.weather.hemi];
     for (const root of roots) root?.traverse((o) => { if (drawable(o) && o.layers.test(g.camera.layers) && !this.sent.has(o)) { this.sent.add(o); list.push(o); } });
     if (near) { const d = new Map(list.map((o) => { const e = o.matrixWorld.elements; return [o, Math.hypot(e[12] - near.x, e[14] - near.z)]; })); list.sort((a, b) => d.get(a) - d.get(b)); }
     const cut = [], one = (o) => { // one triangle of each is enough: everything it is made of gets sent all the same

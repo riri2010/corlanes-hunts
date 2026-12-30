@@ -6,35 +6,39 @@
 // The model stands at the origin facing +z. Sizes are in metres for a person 1.83 m tall; h.s scales the lot.
 import * as THREE from 'three';
 import { Tex } from '../core/textures.js';
-import { solid, PartSkeleton, PART_LAYER } from '../core/rig.js';
+import { solid, slim, hasOwnDraw, PartSkeleton, PART_LAYER, page, packGeometry } from '../core/rig.js';
 import { clamp, damp, lerp, rand, smoothstep } from '../core/utils.js';
 
 const PI = Math.PI, HIP = 0.95, THIGH = 0.46, SHIN = 0.40, ANKLE = 0.09, SHY = 1.46, UPPER = 0.27, FORE = 0.265;
 const G = (x, w) => Math.exp(-(x * x) / (w * w)), _col = new THREE.Color();
 const rgb = (c, k = 1) => { _col.set(c); return [_col.r * k, _col.g * k, _col.b * k]; };
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const mats = new Map(), cloth = (key, f) => { if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ map: f(), roughness: 0.9, vertexColors: true })); return mats.get(key); };
+const cloths = new Map(), cloth = (key, f) => { if (!cloths.has(key)) cloths.set(key, Math.max(0, page(f()))); return cloths.get(key); }; // which page of the shared picture book
 
 // ---------------------------------------------------------------- collecting vertices: `B` is one body part, joined to the rest at the end
 class Skin {
-  constructor() { this.sets = new Map(); }
-  set(k) { let s = this.sets.get(k); if (!s) this.sets.set(k, (s = { p: [], n: [], c: [], q: [], uv: [], si: [], sw: [], ix: [] })); return s; }
-  // rows of points -> a surface. at(i, j) returns { p, c, w: [bone, weight, bone2] , q: [roughness, metal] }
+  constructor(layers = {}, rough = 1) { this.rough = rough; this.d = { p: [], n: [], c: [], uv: [], si: [], sw: [], ix: [] }; this.layers = layers; }
+  // rows of points -> a surface. at(i, j) returns { p, c, w: [bone, weight, bone2] }. Rows and columns that hardly change the shape or the colours are left out
   grid(k, rows, cols, at, { wrap = true, caps = 0, out = null, uv = null } = {}) {
-    const s = this.set(k), b = s.p.length / 3, W = cols + 1, P = [], N = new Float32Array(rows * W * 3), ix = [];
-    for (let i = 0; i < rows; i++) for (let j = 0; j <= cols; j++) {
-      const v = at(i, wrap && j === cols ? 0 : j, j); P.push(v.p[0], v.p[1], v.p[2]); s.c.push(...v.c); s.q.push(...(v.q || [0.85, 0])); s.uv.push(...(uv ? uv(v.p, j / cols, i) : [0, 0]));
-      const w = v.w, two = w.length > 2 && w[1] < 0.999; s.si.push(w[0], two ? w[2] : 0, 0, 0); s.sw.push(two ? w[1] : 1, two ? 1 - w[1] : 0, 0, 0);
+    const V = []; let lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < rows; i++) { const r = []; for (let j = 0; j <= cols; j++) { const v = wrap && j === cols ? r[0] : at(i, j, j); r.push(v); for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], v.p[e]); hi[e] = Math.max(hi[e], v.p[e]); } } V.push(r); }
+    const size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); const K = this.rough; if (size < 0.016 * K) return; const mid = (hi[1] > 1.6 ? 0.0026 : 0.0052) * K, tol = Math.min(mid, size * 0.07 * K), s = this.d, b = s.p.length / 3, L = this.layers[k] || 0;
+    const off = (a, v, c) => { let d = 0, q = 0, l = 0; for (let e = 0; e < 3; e++) { const x = c.p[e] - a.p[e]; d += x * (v.p[e] - a.p[e]); l += x * x; } const t = l > 0 ? clamp(d / l, 0, 1) : 0; for (let e = 0; e < 3; e++) q += (a.p[e] + (c.p[e] - a.p[e]) * t - v.p[e]) ** 2; let m = 0; for (let e = 0; e < 3; e++) m = Math.max(m, Math.abs(Math.sqrt(a.c[e]) * (1 - t) + Math.sqrt(c.c[e]) * t - Math.sqrt(v.c[e]))); return Math.sqrt(q) + m * 0.012; };
+    const thin = (n, m, get, least) => { const keep = Array.from({ length: n }, (_, i) => i), cost = (q) => { const a = keep[q - 1], c = keep[q + 1]; let w = 0; for (let i = a + 1; i < c; i++) for (let j = 0; j < m; j++) w = Math.max(w, off(get(a, j), get(i, j), get(c, j))); return w; }, cs = keep.map((_, q) => (q && q < n - 1 ? cost(q) : 1e9));
+      while (keep.length > least) { let q = 1; for (let i = 2; i < keep.length - 1; i++) if (cs[i] < cs[q]) q = i; if (!(cs[q] < tol)) break; keep.splice(q, 1); cs.splice(q, 1); if (q > 1) cs[q - 1] = cost(q - 1); if (q < keep.length - 1) cs[q] = cost(q); } return keep; };
+    const J = cols < 3 ? Array.from({ length: cols + 1 }, (_, i) => i) : thin(cols + 1, rows, (j, i) => V[i][j], wrap ? (size < 0.06 ? 4 : 6) : 3), I = rows < 3 ? Array.from({ length: rows }, (_, i) => i) : thin(rows, J.length, (i, j) => V[i][J[j]], 2); const R = I.length, W = J.length, P = [], N = new Float32Array(R * W * 3), ix = [];
+    for (let i = 0; i < R; i++) for (let j = 0; j < W; j++) {
+      const v = V[I[i]][J[j]]; P.push(v.p[0], v.p[1], v.p[2]); s.c.push(v.c[0], v.c[1], v.c[2]); const t = uv && L ? uv(v.p, J[j] / cols, I[i]) : [0, 0]; s.uv.push(t[0], t[1], L);
+      const w = v.w, two = w.length > 2 && w[1] < 0.999; if (two && w[1] < 0.5) { s.si.push(w[2], w[0]); s.sw.push(1 - w[1], w[1]); } else { s.si.push(w[0], two ? w[2] : 0); s.sw.push(two ? w[1] : 1, two ? 1 - w[1] : 0); }
       if (i && j) { const d = i * W + j, a = d - W - 1; ix.push(a, a + 1, d, a, d, d - 1); }
     }
     // which way is out? closed shapes: from the volume they enclose; sheets: from the given direction
     let vol = 0; const cx = [0, 0, 0]; for (let i = 0; i < P.length; i++) cx[i % 3] += P[i] / (P.length / 3);
     for (let t = 0; t < ix.length; t += 3) { const [a, c, d] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3], ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[c] - ax, uy = P[c + 1] - ay, uz = P[c + 2] - az, vx = P[d] - ax, vy = P[d + 1] - ay, vz = P[d + 2] - az, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       vol += out ? nx * out[0] + ny * out[1] + nz * out[2] : nx * (ax - cx[0]) + ny * (ay - cx[1]) + nz * (az - cx[2]); for (const e of [a, c, d]) { N[e] += nx; N[e + 1] += ny; N[e + 2] += nz; } }
-    const f = vol < 0 ? -1 : 1; if (wrap) for (let i = 0; i < rows; i++) { const a = i * W * 3, c = a + cols * 3; for (let e = 0; e < 3; e++) N[a + e] = N[c + e] = N[a + e] + N[c + e]; }
-    if (caps & 1) this.flat(N, 0, cols); if (caps & 2) this.flat(N, (rows - 1) * W, cols);
+    const f = vol < 0 ? -1 : 1; if (wrap) for (let i = 0; i < R; i++) { const a = i * W * 3, c = a + (W - 1) * 3; for (let e = 0; e < 3; e++) N[a + e] = N[c + e] = N[a + e] + N[c + e]; }
+    if (caps & 1) this.flat(N, 0, W - 1); if (caps & 2) this.flat(N, (R - 1) * W, W - 1);
     for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; s.n.push(N[i] / l * f, N[i + 1] / l * f, N[i + 2] / l * f); }
-    s.p.push(...P); for (let t = 0; t < ix.length; t += 3) s.ix.push(b + ix[t], b + ix[t + (f < 0 ? 2 : 1)], b + ix[t + (f < 0 ? 1 : 2)]);
+    for (const v of P) s.p.push(v); const q3 = (i) => P[i * 3] + P[i * 3 + 1] * 7 + P[i * 3 + 2] * 31; for (let t = 0; t < ix.length; t += 3) { const x = q3(ix[t]), y = q3(ix[t + 1]), z = q3(ix[t + 2]); if (Math.abs(x - y) < 1e-6 || Math.abs(y - z) < 1e-6 || Math.abs(x - z) < 1e-6) continue; s.ix.push(b + ix[t], b + ix[t + (f < 0 ? 2 : 1)], b + ix[t + (f < 0 ? 1 : 2)]); }
   }
   flat(N, at, cols) { const v = [0, 0, 0]; for (let j = 0; j <= cols; j++) for (let e = 0; e < 3; e++) v[e] += N[(at + j) * 3 + e]; for (let j = 0; j <= cols; j++) for (let e = 0; e < 3; e++) N[(at + j) * 3 + e] = v[e]; } // one shared normal where a tube closes to a point
   // stacked outlines: rings = [y, half width, half depth, z centre, roundness (2 = ellipse, more = boxier), shade]
@@ -50,10 +54,7 @@ class Skin {
     this.grid(k, m + 2, n, (i, j) => { const e = clamp(i - 1, 0, m - 1), r = i === 0 || i === m + 1 ? 0.0004 : radii[e] ?? radii[0], a = j / n * PI * 2, [A, B] = fr[e], x = Math.cos(a) * r, y = Math.sin(a) * r * flatX; return { p: [V[e].x + A.x * x + B.x * y, V[e].y + A.y * x + B.y * y, V[e].z + A.z * x + B.z * y], c, w, q }; }, { caps: 3 });
   }
   ball(k, [x, y, z], [rx, ry, rz], n, { c, w, q }) { const m = Math.max(5, Math.round(n * 0.7)); this.grid(k, m, n, (i, j) => { const t = i / (m - 1) * PI, a = j / n * PI * 2, s = Math.sin(t); const u = [Math.sin(a) * s, Math.cos(t), Math.cos(a) * s]; return { p: [x + u[0] * rx, y + u[1] * ry, z + u[2] * rz], c: typeof c === 'function' ? c(u) : c, w, q }; }, { caps: 3 }); }
-  geometry(k, s) {
-    const d = this.sets.get(k), g = new THREE.BufferGeometry(), F = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n); g.setAttribute('position', F(s === 1 ? d.p : d.p.map((v) => v * s), 3)); g.setAttribute('normal', F(d.n, 3)); g.setAttribute('color', F(d.c, 3)); if (k === 'solid') g.setAttribute('aShine', F(d.q, 2)); else g.setAttribute('uv', F(d.uv, 2));
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(d.si), 4)); g.setAttribute('skinWeight', F(d.sw, 4)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(d.ix), 1)); return g;
-  }
+  geometry(s) { const d = this.d; if (s !== 1) d.p = d.p.map((v) => v * s); return packGeometry(d); }
 }
 
 // ---------------------------------------------------------------- the head, in metres from its middle. Rows are bunched up around the eyes, nose and mouth
@@ -127,8 +128,8 @@ function headParts(S, o, at, bone, skin) {
 
 // ---------------------------------------------------------------- body
 const cache = new Map();
-function model(o, bone) {
-  const uvK = o.shirtTex === 'camo' || o.pantsTex === 'camo' ? 0.5 : 1, S = new Skin(), wide = o.wide || 1, belly = o.belly || 1, F = o.fem ? 1 : 0, skin = rgb(o.skin || 0xe0b090), shirt = rgb(o.shirt || 0x3a5a7a), pants = rgb(o.pants || 0x2f3f5a), boots = rgb(o.boots || 0x3a2a1a), k = (c, n) => [c[0] * n, c[1] * n, c[2] * n], one = [1, 1, 1];
+function model(o, bone, rough = 1) {
+  const uvK = o.shirtTex === 'camo' || o.pantsTex === 'camo' ? 0.5 : 1, S = new Skin({ shirt: o.shirtTex ? (o.shirtTex === 'plaid' ? cloth(`plaid${o.shirt}|${o.shirt2}`, () => Tex.plaid(o.shirt, o.shirt2 || 0x1d1d1d)) : cloth('camo' + o.shirt, () => Tex.camo(o.shirt))) : 0, pants: o.pantsTex ? cloth('camo' + o.pants, () => Tex.camo(o.pants)) : 0, tag: o.tag ? cloth('tag' + o.tag, () => Tex.sign(o.tag, { w: 256, h: 96, bg: '#f4ead0', fg: '#1e3a2a', border: '#1e3a2a' })) : 0 }, rough), wide = o.wide || 1, belly = o.belly || 1, F = o.fem ? 1 : 0, skin = rgb(o.skin || 0xe0b090), shirt = rgb(o.shirt || 0x3a5a7a), pants = rgb(o.pants || 0x2f3f5a), boots = rgb(o.boots || 0x3a2a1a), k = (c, n) => [c[0] * n, c[1] * n, c[2] * n], one = [1, 1, 1];
   const top = o.shirtTex ? 'shirt' : 'solid', low = o.pantsTex ? 'pants' : 'solid', sc = o.shirtTex ? one : shirt, pc = o.pantsTex ? one : pants, around = (r, n) => (p, u) => [u * 2 * PI * r * n * uvK, p[1] * n * uvK], Cq = [0.92, 0], sw = (F ? 0.9 : 1) * wide, hw = (F ? 1.05 : 1) * wide;
   const wr = (f, d) => (y, a) => (Math.sin(y * f + Math.sin(a * 2 + y * 9) * 1.8) + 0.5 * Math.sin(y * f * 1.7 - a * 3)) * d; // cloth creases
   // trousers
@@ -167,7 +168,8 @@ function model(o, bone) {
     S.tube('solid', [[x - sd * 0.004, 0.9, 0.026], [x - sd * 0.012, 0.878, 0.046], [x - sd * 0.018, 0.853, 0.056], [x - sd * 0.024, 0.83, 0.058]], [0.013, 0.0125, 0.0105, 0.008].map((r) => r * (o.gloves ? 1.15 : 1)), 8, { c: red, w: hb, q: hq });
   }
   if (!o.noHead) headParts(S, o, 1.71, bone, skin);
-  const g = {}; for (const q of S.sets.keys()) g[q] = S.geometry(q, o.scale || 1); return { g, tagZ: surf(1.42, 0.085 * sw, v ? 0.0175 : 0.01) };
+  if (o.tag) { const z = surf(1.42, 0.085 * sw, v ? 0.0175 : 0.01); S.grid('tag', 2, 2, (i, j) => { const x = (j / 2 - 0.5) * 0.075; return { p: [0.085 * sw + x * 0.955, 1.42 + (0.5 - i) * 0.028, z - x * 0.296 + 0.001], c: one, w: [bone.torso, 1] }; }, { wrap: false, out: [0, 0, 1], uv: (p, u, i) => [u, 1 - i] }); }
+  return S.geometry(o.scale || 1);
 }
 
 export function buildHuman(o) {
@@ -176,17 +178,13 @@ export function buildHuman(o) {
   const legs = [-1, 1].map((sd) => { const hip = J(hips, sd * 0.095 * hw, 0), knee = J(hip, 0, -THIGH), foot = J(knee, 0, -SHIN); return { hip, knee, foot, sd }; });
   const arms = [-1, 1].map((sd) => { const sh = J(torso, sd * 0.191 * sw, SHY - HIP), el = J(sh, 0, -UPPER), hand = J(el, 0, -FORE); return { sh, el, hand, sd }; });
   const bone = { hips: hips.bi, torso: torso.bi, neck: neck.bi, head: head.bi, skull: skull.bi, jaw: jaw.bi, lids: lids.bi, legs: legs.map((l) => ({ hip: l.hip.bi, knee: l.knee.bi, foot: l.foot.bi })), arms: arms.map((a) => ({ sh: a.sh.bi, el: a.el.bi, hand: a.hand.bi })) };
-  const key = JSON.stringify(o); let M = cache.get(key); if (!M) cache.set(key, (M = model(o, bone)));
+  const key = JSON.stringify(o); let M = cache.get(key); if (!M) cache.set(key, (M = { near: model(o, bone), far: model(o, bone, 5) }));
   root.updateMatrixWorld(true); const sk = new PartSkeleton(parts, parts.map((p) => p.matrixWorld.clone().invert()), root), I = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(0, 0.95 * s, 0), 1.7 * s);
-  for (const [k, g] of Object.entries(M.g)) {
-    const mat = k === 'solid' ? solid : k === 'shirt' ? (o.shirtTex === 'plaid' ? cloth(`plaid${o.shirt}|${o.shirt2}`, () => Tex.plaid(o.shirt, o.shirt2 || 0x1d1d1d)) : cloth('camo' + o.shirt, () => Tex.camo(o.shirt))) : cloth('camo' + o.pants, () => Tex.camo(o.pants));
-    const m = new THREE.SkinnedMesh(g, mat); m.bindMode = THREE.DetachedBindMode; m.bind(sk, I); m.boundingSphere = ball; m.boundingBox = new THREE.Box3(); m.raycast = () => {}; m.name = 'person'; m.userData.shared = true; root.add(m);
-  }
-  if (o.tag) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.075 * s, 0.028 * s), tagMat(o.tag)); t.position.set(0.085 * sw * s, (1.42 - HIP) * s, M.tagZ * s); t.rotation.y = 0.3; torso.add(t); }
+  const m = new THREE.SkinnedMesh(M.near, solid); sk.lod = { mesh: m, near: M.near, far: M.far }; m.bindMode = THREE.DetachedBindMode; m.bind(sk, I); m.boundingSphere = ball; m.boundingBox = new THREE.Box3(); m.raycast = () => {}; m.name = 'person'; m.userData.shared = true; root.add(m);
   const hit = new THREE.Mesh(HIT, HITM); hit.layers.set(PART_LAYER); hit.scale.setScalar(s); hips.add(hit); // what the "talk to" ray hits; no camera sees it
-  for (const a of arms) a.sh.rotation.z = a.sd * 0.09; root.userData.h = { hips, torso, head, neck, skull, jaw, lids, legs, arms, s, sw, seed: rand(0, 50), blink: rand(1, 4) }; return root;
+  slim(root, hasOwnDraw); for (const a of arms) a.sh.rotation.z = a.sd * 0.09; root.userData.h = { hips, torso, head, neck, skull, jaw, lids, legs, arms, s, sw, seed: rand(0, 50), blink: rand(1, 4) }; return root;
 }
-const HIT = new THREE.BoxGeometry(0.62, 1.85, 0.42), HITM = new THREE.MeshBasicMaterial(), tags = new Map(), tagMat = (t) => { if (!tags.has(t)) tags.set(t, new THREE.MeshStandardMaterial({ map: Tex.sign(t, { w: 256, h: 96, bg: '#f4ead0', fg: '#1e3a2a', border: '#1e3a2a' }) })); return tags.get(t); };
+const HIT = new THREE.BoxGeometry(0.62, 1.85, 0.42), HITM = new THREE.MeshBasicMaterial();
 
 // ---------------------------------------------------------------- movement
 // how high the hips must be for the lowest foot to stand on the ground, from the bend of the legs
@@ -195,6 +193,7 @@ export function plant(h) {
 }
 const frac = (x) => x - Math.floor(x);
 export function animateHuman(root, st, dt) {
+  if (root._far > 30) { st._wait = (st._wait || 0) + dt; if ((st._n = (st._n || 0) + 1) % (root._far > 90 ? 6 : 3)) return; dt = Math.min(0.15, st._wait); st._wait = 0; } // far away: fewer poses a second
   const h = root.userData.h, t = (st.t = (st.t ?? h.seed) + dt), sp = st.sit ? 0 : Math.abs(st.speed || 0), D = (o, k, v, r = 10) => { o[k] = damp(o[k], v, r, dt); }, sit = !!st.sit, A = st.anim;
   const v = (st.mv = damp(st.mv ?? sp, sp, 9, dt)), run = smoothstep(3.3, 6, v), w = clamp(v / 0.55, 0, 1), stride = lerp(0.6 + 0.52 * v, 1.55 + 0.27 * v, run); st.ph = frac((st.ph || 0) + (st.back ? -1 : 1) * sp * dt / stride);
   const amp = Math.asin(clamp(stride * 0.25 / 0.86, 0, 0.62 + 0.1 * run)) * w, duty = lerp(0.6, 0.36, run), c = Math.cos(st.ph * PI * 2), s = Math.sin(st.ph * PI * 2), sway = Math.sin(t * 0.42) * (1 - w), T = h.torso.rotation, H = h.hips;

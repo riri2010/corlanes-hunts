@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mulberry32, smoothstep, clamp, rand, pick, damp } from '../core/utils.js';
 import { Tex } from '../core/textures.js';
 import { addSeason } from '../core/shaders.js';
+import { batchStatic } from './batch.js';
 
 function canvasTex(w, h, draw, repeat = false) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -40,39 +41,43 @@ export class SwampLife {
     const reedGeo = (() => { const a = new THREE.PlaneGeometry(1.1, 1.9); a.translate(0, 0.95, 0); const b = a.clone(); b.rotateY(Math.PI / 2); const g = new THREE.BufferGeometry(); const pa = [...a.attributes.position.array, ...b.attributes.position.array], ua = [...a.attributes.uv.array, ...b.attributes.uv.array], na = [...a.attributes.normal.array, ...b.attributes.normal.array]; g.setAttribute('position', new THREE.Float32BufferAttribute(pa, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(ua, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(na.map((v, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex([0, 2, 1, 2, 3, 1, 4, 6, 5, 6, 7, 5]); return g; })();
     const padGeo = new THREE.CircleGeometry(1, 10, 0.35, Math.PI * 2 - 0.7); padGeo.rotateX(-Math.PI / 2);
     const padMat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-    const flowerGeo = new THREE.ConeGeometry(0.07, 0.07, 6); const flowerMat = new THREE.MeshLambertMaterial({ color: 0xf6f0e8, emissive: 0x332f28 });
-    const scumMat = new THREE.MeshLambertMaterial({ map: scumTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
-    this.mistMat = new THREE.SpriteMaterial({ map: mistTex(), color: 0xdfe6e2, transparent: true, opacity: 0, depthWrite: false, fog: true });
+    const scumMat = new THREE.MeshLambertMaterial({ map: scumTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), scumG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
     for (const S of T.swamps) {
-      const r = mulberry32(S.deep ? 41 : 17), N = T.noise; const reeds = [], pads = [], flowers = [];
+      const r = mulberry32(S.deep ? 41 : 17), N = T.noise; const reeds = [], pads = [];
       const R = S.maxR + 30, step = S.deep ? 2.4 : 3.2;
       for (let z = S.z - R; z < S.z + R; z += step) for (let x = S.x - R; x < S.x + R; x += step) {
         const px = x + (r() - 0.5) * step, pz = z + (r() - 0.5) * step; const se = T.swampEdge(px, pz); if (se > 18) continue;
         const h = T.heightAt(px, pz), dep = S.level - h, clump = N[3](px / 22 + S.x, pz / 22);
-        if (dep > -0.35 && dep < 0.55 && clump > -0.05 && r() < 0.75) { const n = 1 + (r() < 0.5 ? 1 : 0); for (let i = 0; i < n; i++) reeds.push([px + (r() - 0.5) * 1.5, Math.min(h, S.level + 0.1) - 0.05, pz + (r() - 0.5) * 1.5, 0.7 + r() * 0.6, r() * 6]); }
-        else if (dep > 0.3 && dep < 2.2 && N[2](px / 14 - S.z, pz / 14) > 0.15 && r() < 0.55) { const s = 0.16 + r() * 0.22; pads.push([px, S.level + 0.02, pz, s, r() * 6]); if (r() < 0.07) flowers.push([px + 0.05, S.level + 0.05, pz, 1, 0]); }
+        if (dep > -0.35 && dep < 0.55 && clump > -0.05 && r() < 0.75) { reeds.push([px + (r() - 0.5) * 1.5, Math.min(h, S.level + 0.1) - 0.05, pz + (r() - 0.5) * 1.5, 0.85 + r() * 0.6, r() * 6]); }
+        else if (dep > 0.3 && dep < 2.2 && N[2](px / 14 - S.z, pz / 14) > 0.15 && r() < 0.55) { const s = 0.16 + r() * 0.22; pads.push([px, S.level + 0.02, pz, s, r() * 6]); if (r() < 0.07) pads.push([px + 0.05, S.level + 0.06, pz, 0.07, 0, 1]); }
       }
+      const cells = (geo, mat, list, far, colors) => { const by = new Map(); for (const e of list) { const k = Math.floor(e[0] / 100) + ',' + Math.floor(e[2] / 100); if (!by.has(k)) by.set(k, []); by.get(k).push(e); } return [...by.values()].map((l) => { const m = inst(geo, mat, l, colors && ((i) => colors(i, l[i]))); m.userData.far = far; m.visible = false; return m; }); };
       const inst = (geo, mat, list, colors, cast = false) => {
         if (!list.length) return null; const mesh = new THREE.InstancedMesh(geo, mat, list.length);
         list.forEach(([x, y, z, s, rot], i) => { e.set(0, rot, 0); q.setFromEuler(e); m4.compose(p.set(x, y, z), q, sc.set(s, s, s)); mesh.setMatrixAt(i, m4); if (colors) mesh.setColorAt(i, col.setHex(colors(i))); });
         mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.castShadow = cast; this.group.add(mesh); return mesh;
       };
-      const meshes = [inst(reedGeo, reedMat, reeds, null, false), inst(padGeo, padMat, pads, () => pick([0x3f5e2a, 0x4a6a2e, 0x34522a, 0x587a34])), inst(flowerGeo, flowerMat, flowers)].filter(Boolean);
+      const meshes = [...cells(reedGeo, reedMat, reeds, 130), ...cells(padGeo, padMat, pads, 80, (i, e) => (e[5] ? 0xf6f0e8 : pick([0x3f5e2a, 0x4a6a2e, 0x34522a, 0x587a34])))];
       // green duckweed scum drifting in the calm bays
-      for (let i = 0; i < (S.deep ? 40 : 12); i++) {
+      const scum = []; for (let i = 0; i < (S.deep ? 40 : 12); i++) {
         const a = r() * Math.PI * 2, d = Math.sqrt(r()) * S.r * 0.95; const x = S.x + Math.cos(a) * d, z = S.z + Math.sin(a) * d; if (T.waterDepth(x, z) < 0.15) continue;
-        const s = 8 + r() * 18; const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), scumMat); m.rotation.set(-Math.PI / 2, 0, r() * 6); m.position.set(x, S.level + 0.015, z); m.renderOrder = 3; this.group.add(m); meshes.push(m);
+        const s = 8 + r() * 18; scum.push([x, S.level + 0.015, z, s, r() * 6]);
       }
+      const sm = inst(scumG, scumMat, scum); if (sm) { sm.renderOrder = 11; sm.userData.far = 200; meshes.push(sm); }
       // low mist banks
       for (let i = 0; i < (S.deep ? 30 : 10); i++) {
-        const a = r() * Math.PI * 2, d = Math.sqrt(r()) * S.r; const sp = new THREE.Sprite(this.mistMat); const w = 22 + r() * 26; sp.scale.set(w, w * 0.28, 1);
-        sp.position.set(S.x + Math.cos(a) * d, S.level + 1.2 + r() * 1.6, S.z + Math.sin(a) * d); sp.userData = { S, drift: r() * 6 }; this.group.add(sp); this.mist.push(sp);
+        const a = r() * Math.PI * 2, d = Math.sqrt(r()) * S.r; const sp = { position: new THREE.Vector3(), w: 22 + r() * 26, userData: null };
+        sp.position.set(S.x + Math.cos(a) * d, S.level + 1.2 + r() * 1.6, S.z + Math.sin(a) * d); sp.userData = { S, drift: r() * 6 }; this.mist.push(sp);
       }
       this.sets.push({ S, meshes, reeds: reeds.length, pads: pads.length });
       if (S.deep) { this.buildLodge(S, r); this.buildBoardwalk(S); for (let i = 0; i < 4; i++) this.addWisp(S, r); }
     }
-    game.scene.add(this.group);
+    // every mist bank in one draw: cards that turn to face you
+    this.mistMat = new THREE.MeshBasicMaterial({ map: mistTex(), color: 0xdfe6e2, transparent: true, opacity: 0, depthWrite: false });
+    this.mistMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0); mvPosition.xy += position.xy * vec2(instanceMatrix[0].x, instanceMatrix[1].y); gl_Position = projectionMatrix * mvPosition;'); };
+    this.mistMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.mistMat, this.mist.length); this.mistMesh.frustumCulled = false; this.mistMesh.renderOrder = 60; this.mistMesh.name = 'mist'; this.mist.forEach((m, i) => { m4.makeScale(m.w, m.w * 0.28, 1).setPosition(m.position); this.mistMesh.setMatrixAt(i, m4); }); this.group.add(this.mistMesh);
+    batchStatic(this.group, [...this.sets.flatMap((q) => q.meshes), this.mistMesh]); game.scene.add(this.group);
   }
 
   buildLodge(S, r) {
@@ -132,12 +137,14 @@ export class SwampLife {
     if (this.pending && g.interact) { for (const f of this.pending) f(); this.pending = null; } // registered once the game is fully up
     const hour = g.time.hour + (g.time.minute || 0) / 60, night = W.night || 0, month = g.time.month;
     let nearest = null, nd = 1e9;
-    for (const set of this.sets) { const d = Math.hypot(pos.x - set.S.x, pos.z - set.S.z) - set.S.maxR; set.d = d; const vis = d < 520; for (const m of set.meshes) m.visible = vis; if (d < nd) { nd = d; nearest = set.S; } }
+    for (const set of this.sets) { const d = Math.hypot(pos.x - set.S.x, pos.z - set.S.z) - set.S.maxR; set.d = d; if (d < nd) { nd = d; nearest = set.S; } }
+    if ((this._cullT = (this._cullT || 0) - dt) <= 0) { this._cullT = 0.3; const c = g.camera.position; for (const set of this.sets) for (const m of set.meshes) { const b = m.boundingSphere; m.visible = set.d < 300 && Math.hypot(b.center.x - c.x, b.center.z - c.z) - b.radius < m.userData.far; } }
     // mist: thick at dawn, rising at dusk, thin by midday
     const dawn = smoothstep(4, 6, hour) * smoothstep(10, 7.5, hour), dusk = smoothstep(18, 20.5, hour) + smoothstep(4.5, 3, hour);
     const mo = clamp(0.06 + dawn * 0.4 + dusk * 0.25 + (W.cur?.fog || 0) * 0.3, 0, 0.5); this.mistMat.opacity = damp(this.mistMat.opacity, mo, 0.5, dt);
     const wind = W.windVec ? W.windVec() : { x: 0, y: 0 };
-    for (const m of this.mist) { const u = m.userData; u.drift += dt * 0.05; m.position.x += (wind.x * 0.15 + Math.sin(u.drift) * 0.1) * dt; m.position.z += (wind.y * 0.15 + Math.cos(u.drift * 0.7) * 0.1) * dt; const S = u.S; if (Math.hypot(m.position.x - S.x, m.position.z - S.z) > S.r) { m.position.x = S.x + (S.x - m.position.x) * 0.8; m.position.z = S.z + (S.z - m.position.z) * 0.8; } m.visible = nd < 600; }
+    const misty = (this.mistMesh.visible = nd < 260 && this.mistMat.opacity > 0.03), A = this.mistMesh.instanceMatrix; if (misty) A.needsUpdate = true;
+    if (misty) for (let i = 0; i < this.mist.length; i++) { const m = this.mist[i], u = m.userData; u.drift += dt * 0.05; m.position.x += (wind.x * 0.15 + Math.sin(u.drift) * 0.1) * dt; m.position.z += (wind.y * 0.15 + Math.cos(u.drift * 0.7) * 0.1) * dt; const S = u.S; if (Math.hypot(m.position.x - S.x, m.position.z - S.z) > S.r) { m.position.x = S.x + (S.x - m.position.x) * 0.8; m.position.z = S.z + (S.z - m.position.z) * 0.8; } A.array[i * 16 + 12] = m.position.x; A.array[i * 16 + 13] = m.position.y; A.array[i * 16 + 14] = m.position.z; }
     // will-o'-the-wisps: only on dark nights, and they fade away if you get close
     for (const w of this.wisps) {
       const u = w.userData; u.t += dt; const want = night > 0.6 && Math.hypot(pos.x - w.position.x, pos.z - w.position.z) > 28 ? 1 : 0;

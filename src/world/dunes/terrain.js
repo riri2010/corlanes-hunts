@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Terrain } from '../terrain.js';
 import { makeNoise2D, fbm, ridged, smoothstep, clamp, lerp, resample, SpatialHash, srgb } from '../../core/utils.js';
 import { Tex } from '../../core/textures.js';
-import { addHaze } from '../../core/shaders.js';
+import { addHaze, addWater } from '../../core/shaders.js';
 import { DUNES, LAKE, DUNEFIELD, PORTAL, TOWNS } from './layout.js';
 
 const C = {
@@ -177,7 +177,7 @@ export class DunesTerrain extends Terrain {
   buildWater() {
     const group = new THREE.Group(); group.name = 'water';
     const nrm = Tex.water(); nrm.repeat.set(30, 30);
-    this.waterMat = new THREE.MeshStandardMaterial({ color: 0x2f6b78, roughness: 0.1, metalness: 0.12, transparent: true, opacity: 0.88, normalMap: nrm, normalScale: new THREE.Vector2(0.3, 0.3), depthWrite: false });
+    this.waterMat = addWater(new THREE.MeshLambertMaterial({ color: 0x2f6b78, transparent: true, opacity: 0.88, normalMap: nrm, depthWrite: false }), 0.7);
     this.nrm = nrm;
     const lake = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r * 1.3 + 40, 64), this.waterMat); lake.rotation.x = -Math.PI / 2; lake.position.set(LAKE.x, LAKE.level, LAKE.z); group.add(lake);
     for (const P of this.ponds) { const m = new THREE.Mesh(new THREE.CircleGeometry(P.r + 8, 28), this.waterMat); m.rotation.x = -Math.PI / 2; m.position.set(P.x, P.level, P.z); group.add(m); }

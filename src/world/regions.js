@@ -10,7 +10,7 @@ import { OX, SPLIT, PORTAL, LAKE, DUNES, roadZ, A_PORTAL, B_PORTAL } from './dun
 import { CX, SPLITC, roadZE, AE_PORTAL, C_PORTAL } from './edmonton/layout.js';
 import { CityTerrain, City } from './edmonton/city.js';
 import { buildTunnel } from './dunes/tunnel.js';
-import { batchStatic, batchSteps } from './batch.js';
+import { batchStatic, batchSteps, dropBaked } from './batch.js';
 import { nextFrame } from '../core/warmup.js';
 import { setupDunesWorld } from './dunes/world.js';
 export { OX, SPLIT, CX, SPLITC };
@@ -55,7 +55,7 @@ export class Regions {
       const P = g.physics, oB = P.addBox, oC = P.addCircle; // remember every collider the builders make, so unload can drop them
       this.watch = (on) => { P.addBox = on ? (...a) => { const c = oB.apply(P, a); this.colliders.push(c); return c; } : oB; P.addCircle = on ? (...a) => { const c = oC.apply(P, a); this.colliders.push(c); return c; } : oC; };
       try { for (const fn of this.builders || []) { this.watch(true); await fn(this, onStep); await this.beat(); } } finally { this.watch(false); this.watch = null; }
-      const keep = [...g.interact.list, ...(g.doors || []).map((d) => d.pivot), ...(g.slidingDoors || []).flatMap((d) => d.panels.map((q) => q.g))];
+      const keep = [...(g.doors || []).map((d) => d.pivot), ...(g.slidingDoors || []).flatMap((d) => d.panels.map((q) => q.g))];
       const bs = await this.paced(batchSteps(this.world, keep)); console.info('dunes batching', bs); await this.beat();
       this.state = 'ready'; console.info('dunes ready in', Math.round(performance.now() - t0), 'ms'); this.ready([this.group, this.world]);
     })();
@@ -67,7 +67,7 @@ export class Regions {
   unload() {
     if (this.state === 'unloaded') return; const g = this.g;
     this.teardown?.forEach((fn) => fn(this));
-    for (const root of [this.group, this.world]) if (root) { g.scene.remove(root); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    for (const root of [this.group, this.world]) if (root) { dropBaked(root); g.scene.remove(root); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     for (const c of this.colliders || []) g.physics.remove(c);
     this.B = null; this.group = null; this.world = null; this.state = 'unloaded'; this.promise = null; this.colliders = []; this.parts = {};
     this.setAt('A');
@@ -146,9 +146,9 @@ export class Regions {
     const g = this.g; const A = this.A;
     const west = new THREE.Group(); west.name = 'dunesPortalA'; g.scene.add(west);
     buildTunnel(g, west, { name: 'Hollow Dunes Tunnel', sign: 'HOLLOW DUNES TUNNEL', sub: 'HWY 77 WEST · 14 KM', mouth: { x: A_PORTAL.mouthX, z: roadZ(A_PORTAL.mouthX) }, end: { x: A_PORTAL.endX, z: roadZ(A_PORTAL.endX) }, hAt: (x, z) => A.heightAt(x, z) });
-    batchStatic(west, [...g.interact.list]);
+    batchStatic(west);
     const east = new THREE.Group(); east.name = 'edmontonPortalA'; g.scene.add(east);
     buildTunnel(g, east, { name: 'Edmonton Tunnel', sign: 'EDMONTON', sub: 'HWY 77 EAST · CITY CENTRE', mouth: { x: AE_PORTAL.mouthX, z: roadZE(AE_PORTAL.mouthX) }, end: { x: AE_PORTAL.endX, z: roadZE(AE_PORTAL.endX) }, hAt: (x, z) => A.heightAt(x, z), mound: true });
-    batchStatic(east, [...g.interact.list]);
+    batchStatic(east);
   }
 }

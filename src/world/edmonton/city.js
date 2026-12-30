@@ -5,7 +5,6 @@
 //    is so thick and the draw distance so short.
 import * as THREE from 'three';
 import { addStreet, streetUniforms } from '../../core/shaders.js';
-import { worldTex } from '../../core/textures.js';
 import { CX, PITCH, WALK } from './layout.js';
 
 // ------------------------------------------------------------------ deterministic noise on the block grid
@@ -117,7 +116,7 @@ export class City {
     const win = winTex('day'), lit = winTex('lit'), shine = winTex('shine');
     this.mats = {
       bldg: new THREE.MeshStandardMaterial({ map: win, emissiveMap: lit, emissive: 0xffe0b0, emissiveIntensity: 0, vertexColors: true, roughnessMap: shine, metalnessMap: shine, roughness: 1, metalness: 1 }),
-      flat: addStreet(new THREE.MeshLambertMaterial({ vertexColors: true }), worldTex('turf'), worldTex('dirt')),
+      flat: addStreet(new THREE.MeshLambertMaterial({ vertexColors: true })),
       lamp: new THREE.MeshBasicMaterial({ vertexColors: true }),
     };
     // one instanced mesh for every smoke plume in range
@@ -185,9 +184,7 @@ export class City {
 
   // the same spruce and aspen that grow around Corlanes
   plant(grp, list, seed) {
-    const V = this.g.vegetation; if (!list.length || !V?.geos) return; const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
-    const by = { spruce: [], aspenTrunk: [] }; list.forEach((t, k) => by[(k * 5 + seed) % 3 ? 'aspenTrunk' : 'spruce'].push(t));
-    for (const [k, l] of Object.entries(by)) for (const part of k === 'spruce' ? ['spruce'] : ['aspenTrunk', 'aspenLeaf']) { if (!l.length) continue; const m = new THREE.InstancedMesh(V.geos[part], V.mats[part], l.length); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.length * 3).fill(1), 3); /* like the trees in the forest, so they share a shader */ l.forEach(([x, z, s], n) => m.setMatrixAt(n, M.compose(p.set(x, 0.1, z), q.setFromAxisAngle(up, x * 3 + z), sc.setScalar(s * 0.62)))); m.computeBoundingSphere(); m.userData.shared = true; m.matrixAutoUpdate = false; grp.add(m); }
+    const V = this.g.vegetation; if (!list.length || !V?.near) return; const m = V.grove(list.map(([x, z, s], k) => [x, 0.1, z, s * 0.62, (k * 5 + seed) % 3 ? 3 : k % 2])); grp.add(m);
   }
 
   update(dt, pp, night) {

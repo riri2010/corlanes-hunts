@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { WORLD, TOWN, LAKE, SWAMP, SWAMPS, swampR, RIVERS, ROADS, PADS, FIELDS, CUTBLOCKS, FROSTBITE, OCEAN, PLAINS, AIRSTRIP, stripDist, stripClear } from './layout.js';
 import { makeNoise2D, fbm, ridged, smoothstep, clamp, lerp, resample, SpatialHash, srgb, mulberry32 } from '../core/utils.js';
-import { Tex, worldTex } from '../core/textures.js';
-import { addSeason, addHaze, addGround } from '../core/shaders.js';
+import { Tex, groundTex } from '../core/textures.js';
+import { addSeason, addHaze, addGround, addWater } from '../core/shaders.js';
 
 const C = {
   grass: srgb(0x6a7a3c), forest: srgb(0x4a4e2e), hay: srgb(0xa89c55), rock: srgb(0x7a766d), alpine: srgb(0x8d8779),
@@ -335,7 +335,7 @@ export class Terrain {
       this.normalAt(x, z, tmp); nor[k * 3] = tmp.x; nor[k * 3 + 1] = tmp.y; nor[k * 3 + 2] = tmp.z;
       const c = this.colorAt(x, z, y, tmp.y); col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
     } }
-    const mat = addGround(addSeason(new THREE.MeshLambertMaterial({ vertexColors: true }), { snowTex: 'mix(vec3(0.74, 0.83, 1.0), vec3(1.06, 1.05, 1.03), smoothstep(0.25, 0.95, texture2D(uDirt, vGw.xz * 0.023).g * 0.9 + texture2D(uDirt, vGw.zx * 0.19).g * 0.45))' }), 'land', worldTex('turf'), worldTex('dirt'));
+    const mat = addGround(addSeason(new THREE.MeshLambertMaterial({ vertexColors: true }), { snowTex: 'mix(vec3(0.74, 0.83, 1.0), vec3(1.06, 1.05, 1.03), smoothstep(0.2, 0.7, gFar.g))' }), 'land');
     const TILE = 50, STEPS = [1, 2, 5], SKIRT = 18;
     const group = new THREE.Group(); group.name = 'terrain'; this.tiles = [];
     const tileGeo = (ti, tj, step) => {
@@ -371,7 +371,7 @@ export class Terrain {
     };
     const tilesPer = this.seg / TILE;
     for (let tj = 0; tj < tilesPer; tj++) for (let ti = 0; ti < tilesPer; ti++) { yield;
-      const lods = STEPS.map((s, li) => { const m = new THREE.Mesh(tileGeo(ti, tj, s), mat); m.receiveShadow = li === 0; m.visible = false; m.name = 'terrainTile'; group.add(m); return m; });
+      const lods = STEPS.map((s, li) => { const m = new THREE.Mesh(tileGeo(ti, tj, s), mat); m.renderOrder = 10; m.visible = false; m.name = 'terrainTile'; group.add(m); return m; });
       const cx = -half + (ti + 0.5) * TILE * cell, cz = -half + (tj + 0.5) * TILE * cell;
       this.tiles.push({ cx, cz, r: TILE * cell * 0.71, lods, cur: -1 });
     }
@@ -392,9 +392,10 @@ export class Terrain {
 
   buildRoads() {
     const group = new THREE.Group(); group.name = 'roads';
-    const dirt = worldTex('dirt'), gravelMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: dirt, color: 0x9d9486, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { autumn: false, snowAmt: 0.6 }), 'gravel', dirt, dirt);
-    const pavedMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: Tex.road(), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), { autumn: false, snowAmt: 0.25 }), 'paved', dirt, dirt);
-    const trailMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: dirt, color: 0x82745c, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { autumn: false }), 'gravel', dirt, dirt);
+    const dirt = groundTex(), gravelMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: dirt, color: 0x9d9486, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { autumn: false, snowAmt: 0.6 }), 'gravel');
+    const pavedMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: Tex.road(), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), { autumn: false, snowAmt: 0.25 }), 'paved');
+    pavedMat.defines = { ...pavedMat.defines, SHEEN: '' };
+    const trailMat = addGround(addSeason(new THREE.MeshLambertMaterial({ map: dirt, color: 0x82745c, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { autumn: false }), 'gravel');
     for (const R of this.roads) {
       const ss = R.samples; const paved = R.def.type === 'paved';
       const layers = paved ? [{ w: R.def.half + 1.4, mat: gravelMat, lift: 0.08, tile: 6 }, { w: R.def.half, mat: pavedMat, lift: 0.13, tile: 10 }] : [{ w: R.def.half, mat: R.def.type === 'trail' ? trailMat : gravelMat, lift: 0.1, tile: 6 }];
@@ -421,18 +422,18 @@ export class Terrain {
   buildWater() {
     const group = new THREE.Group(); group.name = 'water';
     const nrm = Tex.water(); nrm.repeat.set(30, 30);
-    this.waterMat = new THREE.MeshStandardMaterial({ color: 0x2b4752, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.9, normalMap: nrm, normalScale: new THREE.Vector2(0.25, 0.25), depthWrite: false });
-    this.swampMat = new THREE.MeshStandardMaterial({ color: 0x2b2a1b, roughness: 0.2, metalness: 0.05, transparent: true, opacity: 0.92, normalMap: nrm, normalScale: new THREE.Vector2(0.1, 0.1), depthWrite: false });
+    this.waterMat = addWater(new THREE.MeshLambertMaterial({ color: 0x2b4752, transparent: true, opacity: 0.9, normalMap: nrm, depthWrite: false }), 0.7);
+    this.swampMat = addWater(new THREE.MeshLambertMaterial({ color: 0x2b2a1b, transparent: true, opacity: 0.92, normalMap: nrm, depthWrite: false }), 0.3);
     const lake = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r * 1.3 + 60, 72), this.waterMat);
     lake.rotation.x = -Math.PI / 2; lake.position.set(LAKE.x, this.lakeLevel, LAKE.z); group.add(lake);
     this.nrm = nrm;
     // Driftwood Bay: one big sheet clipped to the shoreline's far side, with a slow rolling normal map
     const onrm = nrm.clone(); onrm.needsUpdate = true; onrm.repeat.set(0.07, 0.07);
-    this.seaMat = new THREE.MeshStandardMaterial({ color: 0x1d4a60, roughness: 0.07, metalness: 0.2, transparent: true, opacity: 0.9, normalMap: onrm, normalScale: new THREE.Vector2(0.55, 0.55), depthWrite: false });
+    this.seaMat = addWater(new THREE.MeshLambertMaterial({ color: 0x1d4a60, transparent: true, opacity: 0.9, normalMap: onrm, depthWrite: false }), 1.1);
     { const O = OCEAN, tx = O.nz, tz = -O.nx; const P = (t, d) => [O.ax + tx * t + O.nx * d, O.az + tz * t + O.nz * d];
       const poly = [P(-5200, -70), P(5200, -70), P(5200, 7000), P(-5200, 7000)]; const shape = new THREE.Shape(); poly.forEach(([px, pz], i) => (i ? shape.lineTo(px, -pz) : shape.moveTo(px, -pz)));
       const sea = new THREE.Mesh(new THREE.ShapeGeometry(shape), this.seaMat); sea.rotation.x = -Math.PI / 2; sea.position.y = this.seaLevel; sea.frustumCulled = false; sea.name = 'sea'; group.add(sea); }
-    this.blackMat = new THREE.MeshStandardMaterial({ color: 0x1a2114, roughness: 0.3, metalness: 0.05, transparent: true, opacity: 0.95, normalMap: nrm, normalScale: new THREE.Vector2(0.06, 0.06), depthWrite: false }); // still, tea-black water with a green scum
+    this.blackMat = addWater(new THREE.MeshLambertMaterial({ color: 0x1a2114, transparent: true, opacity: 0.95, normalMap: nrm, depthWrite: false }), 0.2); // still, tea-black water with a green scum
     for (const S of this.swamps) { // water sheet that follows each swamp's own shoreline, so it never spills past the rim
       const shape = new THREE.Shape(); for (let a = 0; a <= 96; a++) { const ang = a / 96 * Math.PI * 2, rr = swampR(S, ang) + 45; const px = Math.cos(ang) * rr, py = -Math.sin(ang) * rr; a ? shape.lineTo(px, py) : shape.moveTo(px, py); }
       const sw = new THREE.Mesh(new THREE.ShapeGeometry(shape, 1), S.deep ? this.blackMat : this.swampMat); sw.rotation.x = -Math.PI / 2; sw.position.set(S.x, S.level, S.z); group.add(sw);

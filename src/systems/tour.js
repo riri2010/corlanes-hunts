@@ -6,6 +6,8 @@ import { buildHuman, animateHuman } from '../entities/npc.js';
 import { cutout, photoHead } from '../entities/cutouts.js';
 import { Tex } from '../core/textures.js';
 import { rand, pick } from '../core/utils.js';
+import { mergeRig } from '../core/rig.js';
+import { mergeChildren } from '../world/batch.js';
 
 const PRICE = 350;
 export const RILEY_LOOK = { skin: 0xd0a07c, shirt: 0x202224, vest: 0x1a1a1a, pants: 0x3a3a32, boots: 0x2a1e14, cap: 0x2f5a3a, capLogo: 0xe8dcb8, beard: 0x6a5040, hair: 0x4a3a2a, tag: 'RILEY', wide: 1.08, belly: 1.12, glasses: true };
@@ -50,8 +52,7 @@ function buildJeep() {
   // door decals and a roof banner
   const decal = (txt, x, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.42), new THREE.MeshStandardMaterial({ map: Tex.sign(txt, { w: 512, h: 150, bg: '#f4ead0', fg: '#2f4a2a', border: '#2f4a2a', sub: 'BIGFOOT JEEP TOURS', subColor: '#8a3a2a' }), roughness: 0.7 })); m.position.set(x, 1.42, 0.2); m.rotation.y = ry; g.add(m); };
   decal("RILEY'S TOURS", 0.91, Math.PI / 2); decal("RILEY'S TOURS", -0.91, -Math.PI / 2);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return g;
+  mergeChildren(g, g.userData.lamps); return mergeRig(g);
 }
 
 export class BigfootTour {

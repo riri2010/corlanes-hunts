@@ -1,0 +1,11 @@
+// adds up a Firefox profile: samples of the page's main thread by function
+const P = await Services.profiler.getProfileDataAsync(); await Services.profiler.StopProfiler();
+const all = []; (function go(p) { for (const t of p.threads) all.push([p, t]); for (const q of p.processes || []) go(q); })(P);
+const out = []; const pages = all.filter(([, t]) => t.name === 'GeckoMain' && t.samples.data.length > 50);
+let best = null, bn = -1; for (const [p, t] of pages) { let n = 0; for (const s of t.stringTable) if (/three|corlanes|loop /.test(s)) n++; if (n > bn) { bn = n; best = t; } }
+const T = best, F = T.frameTable.data, S = T.stackTable.data, str = T.stringTable, name = (f) => str[F[f][0]].replace(/https?:\/\/[^ )]*\/(npm\/|src\/)?/, '').slice(0, 90); const self = {}, tot = {}; let n = 0, idle = 0, busy = 0;
+const sc = T.samples.schema, cpuI = sc.threadCPUDelta;
+for (const s of T.samples.data) { let st = s[sc.stack]; if (st == null) continue; n++; const seen = new Set(); let first = true; const names = []; while (st != null) { const [pre, fr] = S[st]; names.push(name(fr)); st = pre; } if (!names.some((q) => /loop |RefreshDriver|js::|GC|\(root\)/.test(q)) ) idle++; let leaf = names.find((q) => !/^0x/.test(q)) || names[0]; self[leaf] = (self[leaf] || 0) + 1; const im = names.findIndex((q) => /DecodePool/.test(q)); if (im >= 0) { const k = 'DECODE from ' + names.slice(im + 1, im + 9).join(' < '); tot[k] = (tot[k] || 0) + 1000; } for (const q of new Set(names)) tot[q] = (tot[q] || 0) + 1; }
+const top = (o, k) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k).map(([q, v]) => (v / n * 100).toFixed(1).padStart(5) + '%  ' + q).join('\n');
+const m = T.markers, gc = {}; for (const q of m.data) { const nm = str[q[m.schema.name]], d = (q[m.schema.endTime] || 0) - (q[m.schema.startTime] || 0); if (d > 0) { const e = (gc[nm] ||= [0, 0, 0]); e[0]++; e[1] += d; e[2] = Math.max(e[2], d); } }
+return n + ' samples, ' + pages.length + ' processes\nSELF\n' + top(self, 45) + '\nTOTAL\n' + top(tot, 45) + '\nMARKERS (count, total ms, longest)\n' + Object.entries(gc).sort((a, b) => b[1][1] - a[1][1]).slice(0, 14).map(([k, v]) => k + ' ' + v[0] + ' ' + v[1].toFixed(0) + ' ' + v[2].toFixed(1)).join('\n');

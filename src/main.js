@@ -15,8 +15,11 @@ import { Property } from './world/property.js';
 import { buildSites } from './world/sites.js';
 import { buildMxTrack } from './world/mxtrack.js';
 import { POIS } from './world/layout.js';
-import { batchStatic } from './world/batch.js';
+import { Sharpness } from './core/sharpness.js';
+import { batchStatic, gate, cullBaked, watchBaked, setGlow } from './world/batch.js';
 import { Post } from './core/post.js';
+import { hazeUniforms } from './core/shaders.js';
+import { lampU } from './core/lite.js';
 import { Player } from './entities/player.js';
 import { Greg, Dale, Hank, Cash, Townsperson, Shopkeeper } from './entities/npc.js';
 import { HayCrew } from './entities/haycrew.js';
@@ -72,7 +75,7 @@ import { Hunting } from './systems/hunting.js';
 import { Butcher } from './systems/butcher.js';
 import { SaveSystem } from './systems/save.js';
 import { esc } from './core/utils.js';
-import { fastScene } from './core/rig.js';
+import { fastScene, watchAdds, mergeNew } from './core/rig.js';
 import { GroundShade } from './world/groundShade.js';
 import { ViewLimit } from './core/viewLimit.js';
 import { Warmup, lamps, nextFrame } from './core/warmup.js';
@@ -116,8 +119,10 @@ async function boot() {
   const spec = game.spec = detectLowSpec(); game.lowSpec = spec.low; console.info('hardware', spec);
   const cheap = spec.low;
   setTexQuality(true);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !cheap, powerPreference: 'high-performance', stencil: false });
-  renderer.setPixelRatio(cheap ? 0.8 : 1); renderer.setSize(innerWidth, innerHeight);
+  // made by hand because three.js always asks for a see-through canvas, which the browser then has to blend over the page every frame
+  const context = canvas.getContext('webgl2', { alpha: false, antialias: !cheap, depth: true, stencil: false, powerPreference: 'high-performance' }) || undefined;
+  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: !cheap, powerPreference: 'high-performance', stencil: false });
+  game.sharp = new Sharpness(game, renderer, cheap ? [0.8, 0.72, 0.64] : [1, 0.85, 0.7]); renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = false; // trees, animals and vehicles bring their own soft ground shadows
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(); fastScene(scene); const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 6000);
@@ -136,7 +141,7 @@ async function boot() {
   game.swamps = new SwampLife(game);
   game.time = new GameTime(); game.weather = new Weather(game); game.weather.setType('partly', true);
   game.post = new Post(game); game.warm = new Warmup(game); game.viewLimit = new ViewLimit(game);
-  game.weather.update(0.01, camera.position); game.post.updateEnv(0, true); game.warm.begin(scene); // the sky must light things before their shaders are made, or they're all made twice
+  game.weather.update(0.01, camera.position); game.warm.begin(scene); // the sky must light things before their shaders are made, or they're all made twice
 
   await setLoad('Opening up Corlanes…', 0.5);
   await Promise.race([document.fonts?.load('800 40px "Barlow Condensed"').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); // the signs are painted once, so their lettering has to be here first
@@ -149,17 +154,14 @@ async function boot() {
   game.lightAnchors = [];
   const world = new THREE.Group(); scene.add(world); game.world = world;
   buildCorlanes(game, world);
-  game.warm.begin(world);
   await setLoad('Washing trucks at Northern Ridge Powersports…', 0.6);
   buildDealership(game, world); buildFuelStation(game, world); buildBuildingSupply(game, world); buildMotel(game, world); buildTownFiller(game, world); buildTownStores(game, world); buildBridges(game, world); buildNewTowns(game, world);
-  game.warm.begin(world);
   await setLoad('Building your cabin on Loon Lake…', 0.68);
   game.property = new Property(game); game.property.build(world);
   buildSites(game, world); buildFrostbite(game, world); buildPlains(game, world); buildAirfield(game, world); buildMxTrack(game, world);
   game.camp.building = false;
   game.dealer = null;
 
-  game.warm.begin(world);
   await setLoad('Hank is waking up…', 0.74);
   game.talk = new Talk(game); game.jobs = new Jobs(game);
   game.greg = new Greg(game); game.haycrew = new HayCrew(game); game.hank = new Hank(game, game.greg); game.cash = new Cash(game, game.greg); game.dale = new Dale(game); game.dogs = new Dogs(game); game.bigfoot = new Bigfoot(game); game.yeti = new Yeti(game); game.wendigo = new Wendigo(game); game.skinwalker = new Skinwalker(game); game.cocainebear = new CocaineBear(game); game.mp = new Multiplayer(game); game.seamonster = new SeaMonster(game); game.rougarou = new Rougarou(game); game.elilbon = new ElIlbon(game); game.ufo = new Ufo(game); game.weatherfauna = new WeatherFauna(game); game.yachting = new Yachting(game); game.taxes = new Taxes(game); game.photos = new Photos(game); game.jumpscare = new Jumpscare(game); for (const id of ['bigfoot', 'yeti', 'wendigo', 'skinwalker', 'rougarou', 'elilbon', 'cocainebear']) game.jumpscare.patch(id);
@@ -169,30 +171,19 @@ async function boot() {
   photoHead(game.tourGuide.model, 'riley_head', 542 / 665, 0.5);
   game.townsfolk.push(game.tourGuide, ...makeStoreNpcs(game), ...makeNewTownNpcs(game));
   game.vehicles = new Vehicles(game); game.vehicles.init(); game.dealer = game.vehicles; game.plane = new Plane(game);
-  game.warm.begin(scene);
   await setLoad('Releasing the wildlife…', 0.8);
   game.animals = new Animals(game); game.hunting = new Hunting(game); game.butcher = new Butcher(game); game.save = new SaveSystem(game);
   game.regions = new Regions(game);
   if (game.motelBed) game.interact.addProximity({ pos: game.motelBed, range: 2.5, prompt: () => 'Motel room bed: sleep [E]', action: () => game.survival.openSleep('motel') });
   setupLights(game);
-  const keep = [...game.interact.list, ...(game.doors || []).map((d) => d.pivot), ...(game.slidingDoors || []).flatMap((d) => d.panels.map((p) => p.g)), ...(game.pumpjacks || []).flatMap((p) => [p.beam, p.rod]), game.storeRadio?.mesh];
-  const bs = batchStatic(world, keep); console.info('static batching', bs);
-  // shop & showroom interiors: interactive merchandise renders only when you're near the building
-  game.interiorGroups = [];
-  const dyn = new Set(); for (const o of keep.slice(game.interact.list.length)) o?.traverse((c) => dyn.add(c));
-  for (const it of game.physics.interiors) if (it.store) { const grp = new THREE.Group(); grp.userData.it = it; grp.userData.r = Math.max(it.hx, it.hz) + 9; world.add(grp); game.interiorGroups.push(grp); }
-  const wp = new THREE.Vector3();
-  const tryAttach = (o, pad) => { o.getWorldPosition(wp); const grp = game.interiorGroups.find((gr) => game.physics.inBox(gr.userData.it, wp.x, wp.z, pad)); if (grp) { grp.attach(o); o.traverse((c) => { c.castShadow = false; }); } };
-  for (const o of [...game.interact.list]) {
-    let p = o.parent, inWorld = false, moving = dyn.has(o); while (p) { if (p === world) { inWorld = true; break; } if (dyn.has(p)) moving = true; p = p.parent; }
-    if (!inWorld || moving) continue; tryAttach(o, 0.3);
-  }
-  // other leftover props (racks, mounts, posters) well inside the store walls
-  for (const b of [...world.children]) { if (game.interiorGroups.includes(b) || !b.isGroup) continue; for (const o of [...b.children]) if (!dyn.has(o) && !o.userData.ia) tryAttach(o, o.isGroup ? 0.3 : -0.8); }
+  const doors = [...(game.doors || []).map((d) => d.pivot), ...(game.slidingDoors || []).flatMap((d) => d.panels.map((p) => p.g))];
+  console.info('static baking', batchStatic(world, (game.pumpjacks || []).flatMap((p) => [p.beam, p.rod]), { game, hot: doors }));
   game.weather.sun.castShadow = false;
   setupDistanceCulling(game); game.groundShade = new GroundShade(game); game.cryptids = new Cryptids(game);
   newGame(true);
-  game.player.updateCamera(0); game.weather.update(0.01, camera.position); game.post.updateEnv(0, true);
+  game.player.updateCamera(0); game.weather.update(0.01, camera.position);
+  for (const n of ['terrain', 'roads', 'water', 'backdrop']) { const o = scene.getObjectByName(n); if (o) o._still = true; }
+  watchAdds(scene); if (game.camp) watchAdds(game.camp.group); mergeNew();
   await setLoad('Something is moving in the trees…', 0.84); // everything from here on is about never stopping to build something mid-game: see core/warmup.js
   const W = game.warm, bar = (a, b) => (k) => { $('loadBar').style.width = (a + (b - a) * k) * 100 + '%'; }, wild = game.animals.samples(), variants = game.animals.variants();
   W.begin(scene); for (const m of wild) W.begin(m); W.begin(game.post.sample());
@@ -244,11 +235,9 @@ function updateLights(g, dt) {
     g.lightPool.forEach((l, i) => { const c = cand[i]; if (!c) { l.intensity = 0; l.userData.a = null; return; } l.position.copy(c.p); l.color.setHex(c.a.color); l.distance = c.a.dist; l.userData.a = c.a; });
   }
   for (const l of g.lightPool) { const a = l.userData.a; if (!a) continue; const indoor = g.player.interior ? 1 : 0; l.intensity = a.intensity * (0.35 + dark * 0.65 + indoor * 0.3) * (a.homeOnly && a.name === 'cabin' && !g.property.upgrades.has('solar') ? 0.6 : 1); }
-  const glow = 0.15 + dark * 1.6; for (const m of g.glowSigns || []) m.emissiveIntensity = glow;
-  const lamp = dark > 0.55 ? 3 : 0; for (const h of g.streetLamps || []) h.material.emissiveIntensity = lamp;
+  const glow = 0.15 + dark * 1.6, lamp = dark > 0.55 ? 3 : 0; setGlow(glow, lamp); if (glow !== g._glow || lamp !== g._lamp) { g._glow = glow; g._lamp = lamp; for (const m of g.glowSigns || []) m.emissiveIntensity = glow; for (const h of g.streetLamps || []) h.material.emissiveIntensity = lamp; }
   for (const pj of g.pumpjacks || []) { pj.phase += dt * 1.25; pj.beam.rotation.z = Math.sin(pj.phase) * 0.32; pj.rod.position.y = 1.8 + Math.sin(pj.phase) * 1.1; }
   W.indoor = g.player.interior && !g.player.interior.porch ? 1 : 0;
-  for (const grp of g.interiorGroups || []) { const it = grp.userData.it; grp.visible = g.player.interior === it || Math.hypot(cam.x - it.x, cam.z - it.z) < grp.userData.r; }
 }
 
 // ---------------------------------------------------------------- time
@@ -360,7 +349,7 @@ let accHours = 0, stTick = 0;
 function loop() {
   requestAnimationFrame(loop);
   const g = game, real = g.clock.getDelta(), dt = Math.min(real, 0.05); const { player, camera } = g;
-  const live = g.playing && !g.modal; g.viewLimit.watch(real * 1000, live);
+  const live = g.playing && !g.modal, began = performance.now(); g.viewLimit.watch(real * 1000, live);
   if (g.playing) {
     if (live) { g.time.update(dt); g.input.beginFrame(dt); }
     const gameHours = live ? dt * g.time.scale / 3600 : 0;
@@ -386,7 +375,7 @@ function loop() {
     else if (v && v.on && v.radioOn && !v.isHorse) { route = 'store'; rpos = v.pos; }
     else if (g.storeRadio && g.greg.visible && camera.position.distanceTo(g.storeRadio.pos) < 30) { route = 'store'; rpos = g.storeRadio.pos; }
     if (g.radio.out && (route !== g.radio.route || route === 'store')) g.radio.setRoute(route, rpos);
-    g.ui.updateHUD();
+    if ((g._hudN = (g._hudN || 0) + 1) % 3 === 0 || g.modal) g.ui.updateHUD(); // 20 times a second, all at once: a picture frame that leaves the page alone is much cheaper for the browser
     // mouse-capture hint (hidden after a while in drag-to-look mode so it doesn't nag)
     const inp = g.input; const fallback = inp.dragLook || inp.freeLook;
     if (inp.locked || g.modal) g._dragSince = 0; else if (fallback && !g._dragSince) g._dragSince = performance.now();
@@ -410,9 +399,9 @@ function loop() {
   g.regions?.update(dt); if (g.playing) g.groundShade.update();
   g.grass.update(player.vehicle ? player.vehicle.pos : player.pos);
   g.audio.update(dt);
-  g.viewLimit.apply(); g.post.updateEnv(dt);
+  g.viewLimit.apply();
   g.post.frame(dt);
-  g.input.endFrame();
+  g.input.endFrame(); g.sharp.frame(real * 1000, performance.now() - began, live);
 }
 
 // ---------------------------------------------------------------- distance culling
@@ -423,21 +412,20 @@ function loop() {
 function setupDistanceCulling(g) {
   const box = new THREE.Box3(), sph = new THREE.Sphere(); g.cullList = [];
   for (const o of g.world.children) {
-    if ((g.interiorGroups || []).includes(o)) continue;
+    if (o.userData.bakedMesh || o._skip && !o.isMesh && !o.children.length) continue;
     box.setFromObject(o); if (box.isEmpty()) continue; box.getBoundingSphere(sph);
     if (sph.radius > 400) continue; // huge things (roads, fences spanning the map) stay on
-    let want = o.visible;
-    Object.defineProperty(o, 'visible', { configurable: true, get() { return want && !this._culled; }, set(v) { want = v; } });
-    o._culled = false; g.cullList.push({ o, c: sph.center.clone(), r: sph.radius });
+    gate(o); g.cullList.push({ o, c: sph.center.clone(), r: sph.radius });
   }
   g._cullT = 0;
 }
 function updateDistanceCulling(g, dt, viewDist) {
-  if (!g.cullList) return; g._cullT -= dt; if (g._cullT > 0) return; g._cullT = 0.25;
-  const cam = g.camera.position, inside = !!g.player.interior;
+  if (!g.cullList) return; g._cullT -= dt; if (g._cullT > 0) return; g._cullT = 0.2;
+  const cam = g.camera.position, room = g.playing ? g.player.interior : null, inside = !!room; cullBaked(cam, viewDist, room); watchBaked(cam);
+  { const h = hazeUniforms.uHazeColor.value; lampU.uLampK.value[3] = inside ? 0 : 0.028 * h.g * h.g; }
   for (const e of g.cullList) {
     // small props vanish sooner; indoors, nothing farther than 150 m can be seen anyway
-    const lim = Math.min(viewDist, e.r < 3 ? 140 : e.r < 10 ? 380 : viewDist, inside ? 150 : 1e9);
+    const lim = Math.min(viewDist, e.r < 3 ? 90 : e.r < 10 ? 260 : viewDist, inside ? 150 : 1e9);
     e.o._culled = e.c.distanceTo(cam) - e.r > lim;
   }
 }

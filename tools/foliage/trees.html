@@ -2,7 +2,7 @@
 <style>body{margin:0;overflow:hidden;background:transparent}</style><canvas id="c"></canvas>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 <script type="module">
-import * as THREE from 'three'; import { treeGeometries } from '/src/world/treeModels.js'; import { addSeason, addFoliage, seasonUniforms } from '/src/core/shaders.js';
+import * as THREE from 'three'; import { treeGeometries } from './treeModels.js'; import { addSeason, addFoliage, seasonUniforms } from './shaders.js';
 const q = new URLSearchParams(location.search), shot = q.has('shot'), W = innerWidth, H = innerHeight; const tl = new THREE.TextureLoader(); const T = (n) => { const t = tl.load('/assets/textures/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false }); r.setSize(W, H); r.setClearColor(shot ? 0x000000 : 0xa9bccb, shot ? 0 : 1); r.autoClear = false;
 const s = new THREE.Scene(), sheet = T('foliage'), bark = T('bark'), G = treeGeometries(), M = {}; const opt = { vertexColors: true, map: sheet, alphaTest: 0.5, side: THREE.DoubleSide };

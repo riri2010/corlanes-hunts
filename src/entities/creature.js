@@ -1,5 +1,5 @@
 // The creatures' bodies. Each cryptid is a sculpted, skinned .glb (made by tools/creatures) that is loaded in the background after
-// the game starts. This file draws them (layered fur, hair clumps, wet eyes that shine at night) and moves them: every pose is worked
+// the game starts. This file draws them (hair clumps, wet eyes that shine at night) and moves them: every pose is worked
 // out live with IK, so feet and hands really plant on the ground, heads and eyes follow you, and a body can go from walking upright to
 // galloping on all fours. The monster files only say what the creature is DOING (see `act` in animate()).
 import * as THREE from 'three';
@@ -12,17 +12,7 @@ export { LOOK };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), X = V(1, 0, 0);
 
 // ------------------------------------------------------------------ shared textures
-let furTex = null, hairTex = null, glowTex = null;
-function furTexture() { // one texel patch per hair. R: how tall the hair is here, G: hair-to-hair brightness
-  if (furTex) return furTex; const n = 256, c = 32, d = new Uint8Array(n * n * 4), px = n / c, cell = [];
-  for (let i = 0; i < c * c; i++) cell.push([0.5 + (Math.random() - 0.5) * 0.7, 0.5 + (Math.random() - 0.5) * 0.7, 0.3 + 0.7 * Math.random(), Math.random()]);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    let best = 0, br = 0.5; const cx = Math.floor(x / px), cy = Math.floor(y / px);
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = cell[((cy + j + c) % c) * c + (cx + i + c) % c], dx = (x + 0.5) / px - (cx + i + q[0]), dy = (y + 0.5) / px - (cy + j + q[1]), h = q[2] * (1 - (dx * dx + dy * dy) / 0.42); if (h > best) { best = h; br = q[3]; } }
-    const o = (y * n + x) * 4; d[o] = best * 255; d[o + 1] = br * 255; d[o + 2] = 0; d[o + 3] = 255;
-  }
-  const t = furTex = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
-}
+let hairTex = null, glowTex = null;
 function hairTexture() { // four different clumps side by side, root at the top (v = 0), ragged tips at the bottom
   if (hairTex) return hairTex; const W = 256, H = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
   for (let k = 0; k < 4; k++) { const cx = (k + 0.5) * W / 4;
@@ -45,40 +35,18 @@ export function onCreature(id, fn) { const g = cache.get(id)?.gltf; if (g) fn(g)
 // one after another, so it never competes with the game for bandwidth
 export async function preloadCreatures(ids, each) { for (const id of ids) { const g = await loadCreature(id); if (g && each) await each(id, g); } }
 
-function furryIndex(geo, maxStretch = 0, uvScale = 1) { // only the triangles that grow hair
-  const ix = geo.index.array, f = geo.attributes._fur, out = []; const p = geo.attributes.position, q = geo.attributes.uv, a = V(), b = V(), c = V();
-  // triangles squashed in the texture would draw their hair as one solid patch: leave those bald, the fur around covers them
-  const flat = (i, j, k) => { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, j).sub(a); c.fromBufferAttribute(p, k).sub(a); const u = Math.abs((q.getX(j) - q.getX(i)) * (q.getY(k) - q.getY(i)) - (q.getX(k) - q.getX(i)) * (q.getY(j) - q.getY(i))); return Math.sqrt(b.cross(c).length() / Math.max(u, 1e-12)) > maxStretch * uvScale; };
-  for (let i = 0; i < ix.length; i += 3) if (!(maxStretch && flat(ix[i], ix[i + 1], ix[i + 2])) && Math.max(f.getW(ix[i]), f.getW(ix[i + 1]), f.getW(ix[i + 2])) > 0.07) out.push(ix[i], ix[i + 1], ix[i + 2]);
-  return new THREE.BufferAttribute(new ix.constructor(out), 1);
-}
-// lets a creature glow very slightly in its own colours: a readable outline at night, a face you can see in the jump scare
-const GLINT = (power, k) => `\n totalEmissiveRadiance += vec3(${k}) * pow(max(dot(reflect(-normalize(vViewPosition), normal), vec3(-0.338, 0.483, 0.808)), 0.0), ${power});`;
-function lit(sh, u) { Object.assign(sh.uniforms, { uLit: u.uLit, uRim: u.uRim, uUnder: u.uUnder }); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLit; uniform vec3 uRim; uniform vec3 uUnder;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (dot(normal, nonPerturbedNormal) < 0.3) normal = nonPerturbedNormal;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLit;\n { float edge = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += uRim * edge * edge * edge * (diffuseColor.rgb + 0.12); totalEmissiveRadiance += uUnder * diffuseColor.rgb * max(dot(normal, vec3(0.21, -0.87, 0.45)), 0.0); }'); }
-// ------------------------------------------------------------------ what makes them look alive (and unwell), worked out per pixel from the
-// body's rest shape, so it stays put on the skin as it moves: pores and wrinkles, blotches, sunken eye sockets, stains round the mouth
+// One cheap look for every body: blotches, sunken eye sockets and stains round the mouth are worked out per corner from the rest shape, and a faint glow
+// of its own (uLit) with a brighter outline (uRim) keeps it readable at night and in the jump scare
 const NOISE = `
  float h31(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
- float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y), mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
- const mat3 TURN = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);`;
-const FACE = ` float sock = min(distance(vRest, uEyeA), distance(vRest, uEyeB)) / uEyeR; diffuseColor.rgb *= mix(0.22, 1.0, smoothstep(1.05, 2.7, sock));
- vec3 mq = vRest - uMouth; mq.y *= mq.y < 0.0 ? 0.5 : 1.35; float md = length(mq) / uMouthR, gore = 0.0; if (md < 2.3) gore = uStain * smoothstep(1.2, 0.4, md + (vn(vRest * vec3(95.0, 11.0, 95.0)) - 0.5) * 1.3 + (vn(TURN * vRest * 42.0) - 0.5) * 0.8);
- diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.014, 0.008), gore * 0.85);`;
-function detail(sh, u, kind) {
-  for (const k of ['uEyeA', 'uEyeB', 'uEyeR', 'uMouth', 'uMouthR', 'uStain']) sh.uniforms[k] = u[k];
-  const coarse = kind === 'fur' ? 'vMange = vec3(vn(vRest * 8.0));' : kind === 'skin' ? 'vMange = vec3(vn(vRest * 27.0), vn(vRest * 27.0 + 7.3), vn(vRest * 27.0 + 13.1));' : 'vMange = vec3(0.0);';
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest, vMange;' + NOISE).replace('#include <project_vertex>', 'vRest = position; ' + coarse + '\n#include <project_vertex>');
-  let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest, vMange; uniform vec3 uEyeA, uEyeB, uMouth; uniform float uEyeR, uMouthR, uStain;' + NOISE);
-  const color = (code) => { f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + code); };
-  if (kind === 'fur') color(FACE + ' diffuseColor.rgb *= 0.62 + 0.76 * vMange.x; // mangy patches');
-  if (kind === 'hard') color(` diffuseColor.rgb *= (0.6 + 0.6 * vn(vRest * 140.0)) * (0.78 + 0.42 * vn(vRest * vec3(260.0, 38.0, 260.0))); float wet = uStain * smoothstep(1.3, 0.3, distance(vRest, uMouth) / uMouthR + vn(vRest * 90.0) - 0.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08, 0.03, 0.015), wet * 0.4);`);
-  if (kind === 'skin') {
-    color(FACE + ` vec3 wp = TURN * vRest + 0.022 * vMange; float m1 = vn(wp * 11.0), m2 = vn(TURN * wp * 34.0), cr = 1.0 - abs(vn(wp * 58.0) * 2.0 - 1.0); cr *= cr; cr *= cr; diffuseColor.rgb *= (0.56 + 0.6 * m1 + 0.3 * m2) * (1.0 - 0.3 * cr);`);
-    f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(clamp(roughnessFactor * (0.45 + 0.75 * m2), 0.25, 1.0), 0.32, gore);')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
- float near = clamp(1.0 - length(fwidth(vRest)) * 230.0, 0.0, 1.0); if (near > 0.0) { float hh = (vn(TURN * wp * 170.0) * 0.45 + vn(TURN * TURN * wp * 75.0) * 0.55 - cr * 0.7) * near * 0.0032; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); normal = normalize(abs(det) * normal - sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2)); }`);
-  }
-  sh.fragmentShader = f;
+ float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y), mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
+function look(sh, u, kind) {
+  Object.assign(sh.uniforms, { uLit: u.uLit, uRim: u.uRim, uUnder: u.uUnder }); for (const k of ['uEyeA', 'uEyeB', 'uEyeR', 'uMouth', 'uMouthR', 'uStain']) sh.uniforms[k] = u[k];
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vMark; varying vec3 vRim; uniform float uLit; uniform vec3 uRim, uUnder, uEyeA, uEyeB, uMouth; uniform float uEyeR, uMouthR, uStain;' + NOISE)
+    .replace('#include <lite_vertex_end>', `{ float sock = min(distance(position, uEyeA), distance(position, uEyeB)) / uEyeR, md = distance(position, uMouth) / uMouthR; vec3 mk = vec3(${kind === 'hair' ? '1.0' : `(0.62 + 0.5 * vn(position * 9.0) + 0.26 * vn(position * 31.0)) * mix(0.22, 1.0, smoothstep(1.05, 2.7, sock))`});
+ vMark = vec4(mk, ${kind === 'hair' ? '0.0' : `0.85 * uStain * smoothstep(1.3, 0.35, md + (vn(position * 60.0) - 0.5) * 0.9)`}); float edge = 1.0 - abs(dot(liteN, normalize(mvPosition.xyz))); vRim = uRim * edge * edge * edge + uUnder * max(0.0, -liteN.y) * 0.5; }`);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMark; varying vec3 vRim; uniform float uLit;')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb * vMark.rgb, vec3(0.045, 0.014, 0.008), vMark.a);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLit + vRim;');
 }
 // where its eyes and mouth are (in the rest shape), and the points its drool hangs between
 function faceOf(id, gltf, meshes) {
@@ -99,34 +67,14 @@ function faceOf(id, gltf, meshes) {
 }
 let droolGeo = null, droolMat = null;
 const droolLine = () => { droolGeo ||= new THREE.LatheGeometry([[0.0034, -0.5], [0.0015, -0.3], [0.0009, 0.05], [0.0016, 0.34], [0.0032, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 5); droolMat ||= new THREE.MeshStandardMaterial({ color: 0xb9a9a2, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.6, depthWrite: false }); const m = new THREE.Mesh(droolGeo, droolMat); m.visible = false; m.frustumCulled = false; return m; };
-function prepare(id, gltf) { // materials + the fur layers; shared by every copy of this creature
-  const L = LOOK[id], ex = gltf.scene.userData || {}, meshes = {}; gltf.scene.traverse((o) => { if (o.isMesh) meshes[o.name] = o; }); const u = gltf.uniforms = { uGlow: { value: 0 }, uShells: { value: L.shells }, uFurOn: { value: 1 }, uLit: { value: 0 }, uRim: { value: new THREE.Color(0) }, uUnder: { value: new THREE.Color(0) } };
+function prepare(id, gltf) { // the materials; shared by every copy of this creature
+  const L = LOOK[id], ex = gltf.scene.userData || {}, meshes = {}; gltf.scene.traverse((o) => { if (o.isMesh) meshes[o.name] = o; }); const u = gltf.uniforms = { uGlow: { value: 0 }, uLit: { value: 0 }, uRim: { value: new THREE.Color(0) }, uUnder: { value: new THREE.Color(0) } };
   faceOf(id, gltf, meshes);
-  const { skin, hard, eyes, hair } = meshes;
-  if (skin) {
-    const m = skin.material; m.roughness = L.rough ?? 0.92; m.metalness = 0; if (m.map) m.map.anisotropy = 4; const dens = (ex.uvScale || 4) / (L.gap || 0.009) / 32;
-    if (L.fur) {
-      m.onBeforeCompile = (sh) => { sh.uniforms.uFurOn = u.uFurOn; lit(sh, u); detail(sh, u, 'skin'); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _fur; varying float vFur;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vFur = _fur.w;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFur; uniform float uFurOn;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= 1.0 - 0.5 * uFurOn * smoothstep(0.1, 0.6, vFur);'); };
-      const g = new THREE.InstancedBufferGeometry(); g.index = furryIndex(skin.geometry, L.fine ? 3 : 0, ex.uvScale); for (const [k, a] of Object.entries(skin.geometry.attributes)) g.setAttribute(k, a); g.setAttribute('aShell', new THREE.InstancedBufferAttribute(new Float32Array(L.shells).map((_, i) => i), 1)); g.instanceCount = L.shells;
-      const f = new THREE.MeshStandardMaterial({ map: m.map, roughness: 1, metalness: 0 });
-      f.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, { uShells: u.uShells, tFur: { value: furTexture() } }); lit(sh, u); detail(sh, u, 'fur');
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _fur; attribute float aShell; uniform float uShells; varying float vH; varying float vLen;')
-          .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vH = (aShell + 1.0) / uShells; vLen = _fur.w; objectNormal = normalize(objectNormal + _fur.xyz * 0.35);')
-          .replace('#include <begin_vertex>', `vec3 transformed = position; { float l = ${L.fur.toFixed(4)} * _fur.w; transformed += normal * l * vH * (1.0 - 0.35 * vH) + _fur.xyz * l * vH * vH * ${(L.comb ?? 1.05).toFixed(2)}; }`);
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH; varying float vLen; uniform sampler2D tFur;')
-          .replace('#include <map_fragment>', `${L.fine ? `float fk = ${dens.toFixed(3)} * (vLen < 0.42 ? ${L.fine.toFixed(2)} : 1.0); vec3 fx = textureGrad(tFur, vMapUv * fk, dFdx(vMapUv) * fk, dFdy(vMapUv) * fk).rgb;` : `vec3 fx = texture2D(tFur, vMapUv * ${dens.toFixed(3)}).rgb;`} float cl = texture2D(tFur, vMapUv * ${(dens * 0.11).toFixed(3)}).r; if (fx.r * (0.62 + 0.5 * cl) < vH || vLen < 0.08) discard;
-#include <map_fragment>
- diffuseColor.rgb *= (0.42 + 1.15 * vH) * (0.75 + 0.6 * fx.g);`);
-      };
-      f.customProgramCacheKey = () => 'fur' + id; m.customProgramCacheKey = () => 'skin' + id;
-      gltf.furGeo = g; gltf.furMat = f;
-    }
-  }
-  if (skin && !L.fur) skin.material.onBeforeCompile = (sh) => { lit(sh, u); detail(sh, u, 'skin'); };
-  if (hard) { hard.material.vertexColors = true; hard.material.roughness = 0.28; hard.material.onBeforeCompile = (sh) => { lit(sh, u); detail(sh, u, 'hard'); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', GLINT('40.0', '0.22') + '\n#include <lights_fragment_begin>'); }; }
-  if (eyes) { const m = eyes.material; m.vertexColors = true; m.roughness = 0.08; m.onBeforeCompile = (sh) => { sh.uniforms.uGlow = u.uGlow; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * uGlow;' + GLINT('90.0', '1.6')); }; }
-  if (hair) hair.material = new THREE.MeshStandardMaterial({ map: hairTexture(), vertexColors: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 1 }), hair.material.onBeforeCompile = (sh) => { lit(sh, u); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+  const { skin, hard, eyes, hair } = meshes, dress = (m, kind) => { m.onBeforeCompile = (sh) => look(sh, u, kind); m.customProgramCacheKey = () => 'body-' + kind; };
+  if (skin) { if (skin.material.map) skin.material.map.anisotropy = 2; dress(skin.material, 'skin'); }
+  if (hard) { hard.material.vertexColors = true; dress(hard.material, 'hard'); }
+  if (eyes) { const m = eyes.material; m.vertexColors = true; m.onBeforeCompile = (sh) => { sh.uniforms.uGlow = u.uGlow; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * (uGlow + 0.12);'); }; m.customProgramCacheKey = () => 'body-eyes'; }
+  if (hair) { hair.material = new THREE.MeshLambertMaterial({ map: hairTexture(), vertexColors: true, alphaTest: 0.35, side: THREE.DoubleSide }); dress(hair.material, 'hair'); }
 }
 
 // ------------------------------------------------------------------ the body
@@ -145,7 +93,6 @@ export class Creature {
     const wp = (b) => { const p = V(); let o = b; while (o && o.isBone) { p.add(o.position); o = o.parent; } return p; }; for (const k in this.B) this.R[k] = wp(this.B[k]); // rest positions
     this.P = {}; this.Q = {}; for (const k in this.B) { this.P[k] = this.R[k].clone(); this.Q[k] = new THREE.Quaternion(); }
     const H = this.H = (this.R.head || this.R.hips).y * 1.12; const sph = this.L.quadruped ? new THREE.Sphere(V(0, H * 0.9, H * 0.2), H * 2.1) : new THREE.Sphere(V(0, H * 0.5, 0), H * 1.15); if (this.L.quadruped) this.s.quad = 1;
-    if (gltf.furGeo) { const f = this.fur = new THREE.SkinnedMesh(gltf.furGeo, gltf.furMat); f.bind(mesh.skin.skeleton, mesh.skin.bindMatrix); f.name = 'fur'; root.add(f); mesh.fur = f; }
     for (const m of Object.values(mesh)) { m.boundingSphere = sph; m.castShadow = m.name === 'skin'; m.receiveShadow = false; }
     this.eyes = []; if (this.L.glow !== undefined) for (const k of ['eyeL', 'eyeR']) { const b = this.B[k]; if (!b) continue; const s = eyeSprite(this.L.glow); s.position.set(0, 0, 0.05); b.add(s); this.eyes.push(s); }
     const ex = gltf.scene.userData || {}; this.handN = ex.handN ? V(...ex.handN) : V(0.8, 0.4, 0.4); this.handD = ex.handD ? V(...ex.handD) : V(0.5, -0.85, 0); this.fingers = Object.keys(this.B).filter((k) => k.startsWith('fing'));
@@ -224,7 +171,7 @@ export class Creature {
     this.extra?.(dt, act);
     // --- eyes, breath and level of detail
     const n = clamp(act.night ?? 0, 0, 1), cd = act.camDist ?? 10, day = L.glowDay ?? 0.1; this.gltf.uniforms.uLit.value = act.lit ?? n * 0.05; this.gltf.uniforms.uRim.value.setHex(L.rimC ?? 0x8899bb).multiplyScalar(act.rim ?? n * 0.3); this.gltf.uniforms.uUnder.value.setHex(L.underC ?? 0xff7040).multiplyScalar(act.under ?? 0); this.gltf.uniforms.uGlow.value = Math.max(n, day) * (L.glowK ?? 1.6) + s.roar * 0.4; for (const e of this.eyes) { e.material.opacity = Math.max(n, day) * (0.75 + 0.15 * Math.sin(t * 3)); e.scale.setScalar(clamp(cd * 0.011, 0.13, 0.75) * (L.glowSize || 1)); }
-    if (this.fur) { const N = cd < 7 ? L.shells : cd < 16 ? Math.ceil(L.shells * 0.7) : cd < 32 ? Math.ceil(L.shells * 0.4) : 0; this.fur.visible = N > 0; this.gltf.uniforms.uFurOn.value = N ? 1 : 0; if (N) { this.gltf.furGeo.instanceCount = N; this.gltf.uniforms.uShells.value = N; } } if (this.mesh.hair) this.mesh.hair.visible = cd < 90;
+    if (this.mesh.hair) this.mesh.hair.visible = cd < 90;
     this.hang(cd);
   }
   // drool strands stretch between the upper and lower teeth as the mouth opens

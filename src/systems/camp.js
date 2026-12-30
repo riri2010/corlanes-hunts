@@ -178,16 +178,15 @@ export class Camp {
   }
   snap(cam, a) {
     const g = this.game, R = g.renderer; const W = 320, H = 200;
-    this.rt ||= new THREE.WebGLRenderTarget(W, H); this.pc ||= new THREE.PerspectiveCamera(52, W / H, 0.1, 400);
+    this.pc ||= new THREE.PerspectiveCamera(52, W / H, 0.1, 400);
     const pc = this.pc; pc.position.copy(cam.pos); pc.lookAt(a.pos.x, a.pos.y + 0.8, a.pos.z);
     const night = g.weather.daylight < 0.25;
-    const prevFog = g.scene.fog.density; R.setRenderTarget(this.rt); R.render(g.scene, pc); R.setRenderTarget(null);
-    const buf = new Uint8Array(W * H * 4); R.readRenderTargetPixels(this.rt, 0, 0, W, H, buf);
+    const buf = g.post.capture(W, H, pc);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); const img = x.createImageData(W, H);
-    const exp = night ? 5 : 1.6;
+    const exp = night ? 2 : 1.05;
     for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
       const si = ((H - 1 - yy) * W + xx) * 4, di = (yy * W + xx) * 4;
-      let r = Math.pow(Math.min(1, buf[si] / 255 * exp), 1 / 2.2) * 255, gg = Math.pow(Math.min(1, buf[si + 1] / 255 * exp), 1 / 2.2) * 255, b = Math.pow(Math.min(1, buf[si + 2] / 255 * exp), 1 / 2.2) * 255;
+      let r = Math.min(255, buf[si] * exp), gg = Math.min(255, buf[si + 1] * exp), b = Math.min(255, buf[si + 2] * exp);
       if (night) { const l = (r + gg + b) / 3 + 18; r = gg = b = l; }
       const n = (Math.random() - 0.5) * (night ? 30 : 10); img.data[di] = r + n; img.data[di + 1] = gg + n; img.data[di + 2] = b + n; img.data[di + 3] = 255;
     }
