@@ -38,13 +38,18 @@ export class UI {
   fade(o) { $('fade').style.opacity = o; }
 
   openModal() { this.game.modal = true; this.game.input.uiOpen = true; this.game.input.exitLock(); this.game.syncCursor?.(); }
+  // lists stay where you scrolled them: buying something redraws the menu (or shuts it), and it comes back at the same spot
+  placeOf(el) { const box = el.querySelector('.pbox'), t = box?.querySelector('h2')?.textContent, b = box?.querySelector('.pbody'); return t && b && !box.classList.contains('butcher') ? [`${t}|${box.querySelector('.phead [data-tab].primary')?.dataset.tab || ''}`, b] : null; }
+  keepPlace() { const q = this.placeOf($('panel')); if (q) (this.places ||= new Map()).set(q[0], { top: q[1].scrollTop, at: performance.now() }); }
   panel(html, bind, onClose) {
-    const el = $('panel'); el.innerHTML = html; el.classList.remove('hidden'); $('dialogue').classList.add('hidden'); this.openModal(); this.onClose = onClose || null;
+    this.keepPlace(); const el = $('panel'); el.innerHTML = html; el.classList.remove('hidden'); $('dialogue').classList.add('hidden'); this.openModal(); this.onClose = onClose || null;
     el.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => this.close());
     el.onclick = (e) => { if (e.target === el) this.close(); };
     if (bind) bind(el);
+    const q = this.placeOf(el), was = q && this.places?.get(q[0]); if (was && performance.now() - was.at < 120000) q[1].scrollTop = was.top;
   }
   close() {
+    this.keepPlace();
     $('panel').classList.add('hidden'); $('dialogue').classList.add('hidden'); $('panel').innerHTML = '';
     this.game.modal = false; this.game.input.uiOpen = false; const cb = this.onClose; this.onClose = null; if (cb) cb();
     this.game.audio?.click();
