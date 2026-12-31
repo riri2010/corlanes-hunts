@@ -47,7 +47,7 @@ export class Greg extends NPC {
   }
   get open() { const h = this.game.time.hour; return h >= 6 && h < 21; }
   update(dt) {
-    const g = this.game, C = this.C, p = g.player;
+    const g = this.game, C = this.C, p = g.player; if (g.story?.C?.gregDoes?.(this, dt)) return;
     this.visible = (this.open && !g.haycrew?.away) || (p.interior?.store === 'corlanes');
     C.door.locked = !this.open && !(p.interior?.store === 'corlanes');
     if (!this.visible) { this.sync(); return; }
@@ -199,7 +199,7 @@ export class Hank {
     g.stats[c.statKey] = (g.stats[c.statKey] || 0) + 1;
   }
   update(dt) {
-    const g = this.game, p = g.player, C = this.C;
+    const g = this.game, p = g.player, C = this.C; if (this.name === 'Hank' && g.story?.C?.hankDoes?.(this, dt)) return;
     const cfg = this.cfg;
     const visible = this.greg.visible; this.model.visible = visible; if (!visible) { this.pos.copy(this.home); this.state = 'sleep'; return; }
     const dP = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z);

@@ -64,6 +64,7 @@ export const ITEMS = {
   call_rattle: { name: 'Rattling Antlers', cat: 'call', price: 45, w: 0.8, model: 'antlers', color: 0xd6c8a8, call: 'rattle', desc: 'Simulate two bucks fighting.' },
   call_duck: { name: 'Mallard Duck Call', cat: 'call', price: 39, w: 0.06, model: 'call', color: 0x2a4a2a, call: 'duck', desc: 'Hail and feed calls for puddle ducks.' },
   call_goose: { name: 'Canada Goose Flute', cat: 'call', price: 59, w: 0.08, model: 'call', color: 0x222222, call: 'goose', desc: 'Honks and clucks.' },
+  bigfoot_whistle: { name: 'Bigfoot Whistle', cat: 'call', price: 0, win: 'Finish chapter 5 of the story', w: 0.05, model: 'call', color: 0x5a3a20, call: 'bigfoot', desc: 'Carved by somebody with very big hands. Blow it outside, and Bigfoot comes running. He stays a couple of minutes, and he chases off anything that is chasing you.' },
   deer_whistle: { name: 'Old Wooden Deer Whistle', cat: 'call', price: 0, win: 'Finish chapter 7 of the story', w: 0.02, model: 'call', color: 0x8a5a30, call: 'calm', desc: 'Old, wooden, and a little muddy. Blow it, and for three minutes every deer, elk and moose around lets you walk right up to it.' },
   call_predator: { name: 'Predator Distress Call', cat: 'call', price: 49, w: 0.1, model: 'call', color: 0x8a6a2a, call: 'predator', desc: 'Rabbit distress. Brings in coyotes and wolves.' },
   // ---- clothing (slot, warmth, camo 0..1, noise multiplier, waterproof, scent)

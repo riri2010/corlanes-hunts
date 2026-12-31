@@ -225,9 +225,20 @@ export class Bigfoot {
   }
   flee(from) { if (this.state === 'gone') return; this.state = 'run'; this.timer = 14; this.walkDir = Math.atan2(this.pos.x - from.x, this.pos.z - from.z) + rand(-0.4, 0.4); }
 
+  // you blew his whistle: he comes running, stays with you a while, and anything that is after you is sorry
+  help() {
+    const g = this.game, p = g.player, T = g.terrain; if (g.story?.C?.locked) return g.ui.note('You blow the whistle. Nobody comes. Not here.', 'info'); if (this.state === 'help') { this.helpT = Math.max(this.helpT, 60); return g.ui.note('He is already here!', 'info'); } if (p.interior || !this.body.ready || g.regions?.at !== 'A') return g.ui.note('You blow the whistle. He can not hear you in here.', 'info'); if (this.helpCool > performance.now()) return g.ui.note('You blow the whistle. He is still catching his breath.', 'info');
+    const at = p.vehicle ? p.vehicle.pos : p.pos; let s = null; for (let i = 0; i < 40 && !s; i++) { const a = p.yaw + Math.PI + rand(-1.2, 1.2), d = rand(38, 55), x = at.x + Math.sin(a) * d, z = at.z + Math.cos(a) * d; if (T.waterDepth(x, z) < 0.3) s = new THREE.Vector3(x, T.heightAt(x, z), z); } if (!s) return; this.pos.copy(s); this.lastPrint = s.clone(); this.state = 'help'; this.helpT = 120; this.model.visible = true; g.audio?.animal('bigfoot', s, 1.6); g.ui.subtitle('A long way off, something howls back. Then the bushes start to move. Fast.', 5);
+  }
+  helping(dt) {
+    const g = this.game, p = g.player, T = g.terrain, at = p.vehicle ? p.vehicle.pos : p.pos; if (g.modal) return; this.helpT -= dt; let foe = null, fd = 70; for (const id of ['yeti', 'wendigo', 'skinwalker', 'cocainebear', 'rougarou', 'elilbon']) { const m = g[id]; if (!m?.pos || !m.model?.visible || m.state === 'gone') continue; const d = Math.hypot(m.pos.x - at.x, m.pos.z - at.z); if (d < fd) { fd = d; foe = m; } }
+    const to = foe ? foe.pos : at, dx = to.x - this.pos.x, dz = to.z - this.pos.z, d = Math.hypot(dx, dz), stop = foe ? 2 : 4.5; if (this.helpT < 0) { this.state = 'run'; this.timer = 14; this.walkDir = Math.atan2(this.pos.x - at.x, this.pos.z - at.z); this.helpCool = performance.now() + 120000; g.ui.subtitle('Bigfoot gives you a nod, and walks back into the trees.', 4); return; }
+    if (d > 180) { this.hide(); this.timer = 300; return; } let sp = d > stop ? (foe ? 10 : d > 14 ? 9 : 3) : 0; if (d > 0.5) this.yaw += wrapAngle(Math.atan2(dx, dz) - this.yaw) * Math.min(1, dt * 6); this.pos.x += Math.sin(this.yaw) * sp * dt; this.pos.z += Math.cos(this.yaw) * sp * dt; g.physics?.resolve?.(this.pos, 0.5, 2, { noTrees: true }); this.pos.y = T.heightAt(this.pos.x, this.pos.z); if (sp > 2 && this.lastPrint.distanceTo(this.pos) > 2.4) { this.side = -(this.side || 1); this.addPrint(this.pos.x, this.pos.z, this.yaw, this.side); this.lastPrint.copy(this.pos); }
+    if (foe && d < 3) { g.audio?.animal('roar', this.pos, 1.5); g.audio?.crash?.(0.7, this.pos); (foe.hide || foe.reset).call(foe); foe.timer = Math.max(foe.timer || 0, 150); g.ui.subtitle(pick(['Bigfoot picks it up and throws it over the trees. Problem solved.', 'Bigfoot roars in its face. It remembers that it has to be somewhere else.']), 4); } poseMonster(this, dt, sp, { state: foe ? 'chase' : 'watch', reach: foe && d < 6 ? 1 : 0 });
+  }
   update(dt) {
     const g = this.game, p = g.player;
-    if (!g.playing) return;
+    if (!g.playing) return; if (this.state === 'help') return this.helping(dt);
     const night = g.weather?.night || 0;
     const bw = g.terrain.inSwamp(p.pos.x, p.pos.z, 300)?.deep; // he shows up far more around Blackwater Swamp
     this.timer -= dt * (bw ? 3 : 1);
