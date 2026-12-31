@@ -10,6 +10,7 @@ import { ITEMS } from '../data/items.js';
 import { mergeChildren } from '../world/batch.js';
 import { mat, glassM, box, cyl, tube, bar, wheel } from './carParts.js';
 import { buildCar, isCar, semi } from './cars.js';
+import { bikeModel, quadModel, railModel, sxsModel } from './offroad.js';
 import { mergeRig } from '../core/rig.js';
 import { markAnimal } from '../core/post.js';
 import { BOAT_DEFS, boatModel, driveBoat, boatHud } from './boats.js';
@@ -112,77 +113,6 @@ function camoTexture() {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (const col of ['#2e3820', '#7a7a4a', '#3a2a18']) for (let i = 0; i < 14; i++) { x.fillStyle = col; x.beginPath(); x.ellipse(rnd() * 128, rnd() * 128, 8 + rnd() * 16, 5 + rnd() * 9, rnd() * 3, 0, 7); x.fill(); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return (camoTexture.t = t);
-}
-
-// ATV: tube frame, double A-arm suspension with sprung shocks and CV axles, plastic fenders, nose with twin lamps,
-// racks + brush guard + winch (utility) or a sporty tail + flag whip (sport), floorboards, exhaust and steering bars.
-function atvModel(g, def, o) {
-  const { P, lights, steer } = o; const r = def.wheel, W = def.W, L = def.L, wz = def.wb / 2, sport = def.style === 'sport';
-  const base = r + 0.15, hx = W / 2 - 0.12, tw = 0.3;
-  P.metalness = 0.1; P.roughness = 0.42; if (def.camo) { P.map = camoTexture(); P.color.set(0xffffff); P.needsUpdate = true; }
-  const steel = mat(0x232326, 0.5, 0.6), black = mat(0x141414, 0.85), alu = mat(0xa4a8ac, 0.35, 0.85), seatM = mat(0x1b1b1b, 0.93), engM = mat(0x4a4c50, 0.5, 0.6), springM = mat(sport ? 0xf0a818 : 0xc02a1e, 0.5, 0.4);
-  const lensM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 });
-  // frame, skid plate, engine
-  for (const s of [-1, 1]) { tube(g, 0.03, steel, s * 0.2, base - 0.02, wz + 0.28, s * 0.2, base - 0.02, -wz - 0.3); tube(g, 0.022, steel, s * 0.2, base - 0.02, wz + 0.28, s * 0.15, base + 0.42, wz - 0.1); tube(g, 0.022, steel, s * 0.2, base - 0.02, -wz - 0.25, s * 0.16, base + 0.4, -wz + 0.2); }
-  box(g, 0.5, 0.025, 0.95, alu, 0, base - 0.1, 0.15); box(g, 0.34, 0.3, 0.44, engM, 0, base + 0.12, -0.05);
-  // plastics: nose, tank cover, rear body
-  box(g, 0.52, 0.26, 0.44, P, 0, base + 0.36, wz + 0.1).rotation.x = 0.1;
-  box(g, 0.5, 0.24, 0.6, P, 0, base + 0.42, 0.25).rotation.x = -0.05;
-  box(g, 0.44, 0.3, 0.82, P, 0, base + 0.34, -0.45);
-  if (sport) { box(g, 0.4, 0.14, 0.4, P, 0, base + 0.42, -1.0).rotation.x = 0.22; box(g, 0.3, 0.05, 0.03, mat(0xc01818, 0.4), 0, base + 0.42, -1.2); }
-  // seat
-  box(g, 0.4, 0.13, 0.62, seatM, 0, base + 0.56, -0.25); box(g, 0.1, 0.006, 0.5, mat(0x2c2c2c, 0.9), 0, base + 0.628, -0.25);
-  if (sport) box(g, 0.38, 0.09, 0.26, seatM, 0, base + 0.55, -0.66);
-  // per-wheel: fender, lip, A-arms, shock + spring, CV axle
-  for (const sz of [1, -1]) for (const s of [-1, 1]) {
-    const x = s * hx, z = sz * wz, fl = sz > 0 ? 0.8 : 0.86;
-    box(g, tw + 0.1, 0.04, fl, P, x, 2 * r + 0.07, z + (sz > 0 ? 0.04 : -0.02)).rotation.x = sz > 0 ? 0.08 : -0.06;
-    box(g, 0.035, 0.14, fl - 0.04, P, x + s * (tw / 2 + 0.05), 2 * r - 0.04, z);
-    if (sz > 0) box(g, tw + 0.1, 0.12, 0.05, P, x, 2 * r - 0.03, z + 0.4).rotation.x = 0.5;
-    const hubX = s * (hx - 0.14);
-    for (const dz of [-0.13, 0.13]) { tube(g, 0.014, steel, s * 0.2, base + 0.1, z + dz, hubX, r + 0.2, z); tube(g, 0.016, steel, s * 0.2, base - 0.06, z + dz, hubX, r - 0.14, z); }
-    tube(g, 0.036, black, s * 0.2, r, z, hubX, r, z); // CV axle boot
-    tube(g, 0.02, alu, s * 0.27, base + 0.38, z, hubX + s * 0.03, r - 0.12, z, 8);
-    tube(g, 0.036, springM, s * 0.27 + (hubX + s * 0.03 - s * 0.27) * 0.3, base + 0.38 + (r - 0.12 - base - 0.38) * 0.3, z, s * 0.27 + (hubX + s * 0.03 - s * 0.27) * 0.85, base + 0.38 + (r - 0.12 - base - 0.38) * 0.85, z, 10);
-  }
-  // floorboards + nerf bars + exhaust
-  for (const s of [-1, 1]) {
-    box(g, 0.22, 0.03, 0.8, steel, s * 0.38, base - 0.08, -0.1);
-    for (let i = 0; i < 7; i++) box(g, 0.2, 0.012, 0.025, black, s * 0.38, base - 0.06, -0.45 + i * 0.12);
-    tube(g, 0.022, alu, s * 0.52, base - 0.06, 0.3, s * 0.52, base - 0.06, -0.5); tube(g, 0.014, steel, s * 0.52, base - 0.06, 0.0, s * 0.3, base - 0.06, 0.0);
-  }
-  tube(g, 0.045, alu, 0.3, base - 0.02, -0.1, 0.32, base + 0.03, -wz - 0.28); tube(g, 0.05, engM, 0.3, base + 0.04, -0.2, 0.32, base + 0.08, -wz - 0.2); tube(g, 0.047, black, 0.32, base + 0.03, -wz - 0.28, 0.32, base + 0.03, -wz - 0.33);
-  // lamps + tail light
-  for (const s of [-1, 1]) { box(g, 0.16, 0.1, 0.035, black, s * 0.17, base + 0.4, wz + 0.325, false); lights.push(box(g, 0.13, 0.075, 0.02, lensM, s * 0.17, base + 0.4, wz + 0.345, false)); }
-  box(g, 0.3, 0.06, 0.03, new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0xff2010, emissiveIntensity: 0.2 }), 0, base + (sport ? 0.42 : 0.5), sport ? -1.21 : -1.045, false);
-  if (!sport) { // utility: racks, brush guard, winch
-    const rack = (zA, zB, hw, y) => {
-      for (const s of [-1, 1]) tube(g, 0.014, steel, s * hw, y, zA, s * hw, y, zB);
-      for (const z of [zA, zB]) tube(g, 0.014, steel, -hw, y, z, hw, y, z);
-      for (let i = 1; i < 4; i++) { const z = zA + (zB - zA) * i / 4; tube(g, 0.01, steel, -hw, y, z, hw, y, z); }
-      for (const s of [-1, 1]) for (const z of [zA + 0.04, zB - 0.04]) tube(g, 0.012, steel, s * hw * 0.9, y, z, s * hw * 0.9, y - 0.1, z);
-    };
-    rack(wz - 0.12, wz + 0.3, 0.27, base + 0.57); rack(-1.02, -0.6, 0.29, base + 0.57);
-    const gz = wz + 0.46; for (const s of [-1, 1]) { tube(g, 0.02, steel, s * 0.27, base + 0.05, gz, s * 0.27, base + 0.5, gz - 0.04); tube(g, 0.014, steel, s * 0.27, base + 0.05, gz, s * 0.25, base + 0.1, wz + 0.2); }
-    tube(g, 0.02, steel, -0.27, base + 0.5, gz - 0.04, 0.27, base + 0.5, gz - 0.04); tube(g, 0.016, steel, -0.27, base + 0.28, gz - 0.02, 0.27, base + 0.28, gz - 0.02); tube(g, 0.022, steel, -0.27, base + 0.05, gz, 0.27, base + 0.05, gz);
-    box(g, 0.32, 0.13, 0.14, black, 0, base + 0.0, wz + 0.4); box(g, 0.1, 0.05, 0.05, mat(0xc8241a, 0.5), 0, base + 0.0, wz + 0.5);
-  } else { // sport: front bumper, number plate, safety flag whip
-    box(g, 0.5, 0.06, 0.08, black, 0, base + 0.08, wz + 0.36); box(g, 0.26, 0.2, 0.015, mat(0xf2f2ee, 0.5), 0, base + 0.62, wz + 0.03).rotation.x = -0.5;
-    tube(g, 0.006, black, 0.36, base + 0.45, -wz - 0.3, 0.36, base + 1.75, -wz - 0.3, 5); box(g, 0.3, 0.2, 0.008, mat(0xf26a1a, 0.7), 0.36, base + 1.66, -wz - 0.45, false);
-  }
-  // extras: accent stripes, race numbers, big-bore light bar
-  if (def.two != null && def.style === 'sport') { const ac = mat(def.two, 0.4, 0.2); box(g, 0.53, 0.05, 0.46, ac, 0, base + 0.43, wz + 0.1).rotation.x = 0.1; box(g, 0.455, 0.045, 0.84, ac, 0, base + 0.46, -0.45); }
-  if (sport && def.num) for (const s of [-1, 1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.16), numberPlate(def.num, def.two)); pl.position.set(s * 0.226, base + 0.36, -0.45); pl.rotation.y = s * Math.PI / 2; g.add(pl); }
-  if (!sport && def.cargo > 145) { box(g, 0.6, 0.06, 0.06, black, 0, base + 0.78, wz + 0.16); for (let i = 0; i < 6; i++) lights.push(box(g, 0.07, 0.04, 0.012, lensM, -0.25 + i * 0.1, base + 0.78, wz + 0.195, false)); }
-  // steering: column, bars, grips, levers, gauge (turns with the front wheels)
-  const sg = new THREE.Group(); sg.position.set(0, base + 0.5, wz - 0.2); g.add(sg); sg.userData.k = 1; steer.push(sg);
-  tube(sg, 0.025, steel, 0, 0, 0, 0, 0.3, -0.1);
-  for (const s of [-1, 1]) {
-    tube(sg, 0.012, alu, s * 0.4, 0.3, -0.22, s * 0.22, 0.33, -0.13); tube(sg, 0.012, alu, s * 0.22, 0.33, -0.13, 0, 0.34, -0.11);
-    tube(sg, 0.019, black, s * 0.34, 0.305, -0.2, s * 0.5, 0.285, -0.255); bar(sg, 0.012, 0.012, alu, s * 0.36, 0.31, -0.2, s * 0.33, 0.3, -0.03);
-    if (sport || true) box(sg, 0.025, 0.1, 0.16, black, s * 0.46, 0.33, -0.16).rotation.y = s * 0.15; // hand guards
-  }
-  box(sg, 0.14, 0.06, 0.08, black, 0, 0.38, -0.08).rotation.x = 0.4; box(sg, 0.1, 0.03, 0.01, new THREE.MeshBasicMaterial({ color: 0x3ad8c8 }), 0, 0.395, -0.045, false).rotation.x = 0.4;
 }
 
 // ---- snowmobile helpers
@@ -324,87 +254,6 @@ function cruiserModel(g, def, o) {
   wheels.push(wheel(g, r, fat ? 0.2 : 0.16, 0, r, zr, fat ? 'steel' : 'spoke'));
 }
 
-function bikeModel(g, def, o) {
-  const { P, lights, steer, wheels } = o; const r = def.wheel, wb = def.wb, dual = def.style === 'dual', zf = wb / 2, zr = -wb / 2;
-  P.metalness = 0.1; P.roughness = 0.4;
-  const frameM = dual ? mat(0x1a1a1c, 0.5, 0.6) : mat(0xb8bcc0, 0.3, 0.85), alu = mat(0xb0b4b8, 0.3, 0.85), black = mat(0x141414, 0.8), seatM = mat(0x1a1a1a, 0.92), white = mat(0xf2f2ee, 0.5);
-  const gold = mat(0xc89a30, 0.3, 0.8), engM = mat(0x6a6c70, 0.45, 0.7), pipeM = mat(0xc8c8c4, 0.25, 0.9), springM = mat(dual ? 0x303030 : 0xe87820, 0.5, 0.5);
-  const lensM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 });
-  const hy = r + (dual ? 0.95 : 0.9); // steering-head height
-  // ---- steering assembly (pivots about the head: group origin at head top, wheel centre at local (0, r, 0.3))
-  const head = new THREE.Group(); head.position.set(0, 0, zf - 0.3); g.add(head); head.userData.k = 1; steer.push(head);
-  const fw = wheel(head, r, dual ? 0.11 : 0.1, 0, r, 0.3, def.wst || 'spoke'); fw.front = false; wheels.push(fw);
-  for (const s of [-1, 1]) {
-    const ax = s * 0.065, A = [ax, r, 0.3], T = [ax, hy, 0.0], M = [ax, r + (hy - r) * 0.5, 0.15];
-    tube(head, 0.021, dual ? black : gold, ...A, ...M, 10); tube(head, 0.027, dual ? alu : black, ...M, ...T, 10);
-    box(head, 0.05, 0.1, 0.06, black, ax, r + 0.06, 0.3 + 0.0); // axle lug + caliper
-  }
-  box(head, 0.2, 0.05, 0.07, black, 0, hy - 0.01, 0.0); box(head, 0.2, 0.04, 0.06, black, 0, r + (hy - r) * 0.82, 0.3 - 0.3 * 0.82);
-  // front fender (high on the dirt bike, low on the dual-sport) built from short arc segments
-  const Rf = r + (dual ? 0.05 : 0.09); for (const ph of dual ? [-0.1, 0.3, 0.7, 1.05] : [-0.25, 0.05, 0.4, 0.8]) box(head, dual ? 0.13 : 0.11, 0.012, 0.16, P, 0, r + Rf * Math.cos(ph), 0.3 + Rf * Math.sin(ph)).rotation.x = ph;
-  // bars
-  const cy = hy + 0.06;
-  for (const s of [-1, 1]) {
-    const bw = dual ? 0.38 : 0.41; tube(head, 0.0115, alu, s * bw, cy + 0.03, -0.1, s * 0.2, cy, -0.02); tube(head, 0.0115, alu, s * 0.2, cy, -0.02, 0, cy, 0.0);
-    tube(head, 0.017, black, s * (bw + 0.06), cy + 0.035, -0.115, s * (bw - 0.05), cy + 0.03, -0.095); bar(head, 0.01, 0.012, alu, s * (bw - 0.07), cy + 0.03, -0.09, s * (bw - 0.1), cy + 0.03, 0.03);
-    box(head, 0.025, dual ? 0.12 : 0.09, 0.15, dual ? black : P, s * (bw + 0.03), cy + 0.06, -0.06);
-    if (dual) { tube(head, 0.006, black, s * 0.36, cy + 0.02, 0.0, s * 0.4, cy + 0.2, -0.04, 5); box(head, 0.11, 0.07, 0.012, black, s * 0.4, cy + 0.22, -0.04); box(head, 0.1, 0.06, 0.008, mat(0x9aa8b0, 0.05, 0.9), s * 0.4, cy + 0.22, -0.033, false); }
-  }
-  if (!dual) { tube(head, 0.01, alu, -0.2, cy + 0.075, -0.02, 0.2, cy + 0.075, -0.02); box(head, 0.14, 0.05, 0.035, P, 0, cy + 0.085, -0.02); }
-  // front plate / headlight
-  if (!dual) { box(head, 0.25, 0.23, 0.02, white, 0, r + 0.62, 0.165).rotation.x = -0.33; lights.push(box(head, 0.12, 0.07, 0.012, lensM, 0, r + 0.63, 0.18, false)); }
-  else {
-    tube(head, 0.075, black, 0, r + 0.74, 0.08, 0, r + 0.74, 0.19, 14); const lens = tube(head, 0.062, lensM, 0, r + 0.74, 0.19, 0, r + 0.74, 0.205, 14, false); lights.push(lens);
-    box(head, 0.2, 0.1, 0.14, P, 0, r + 0.87, 0.11).rotation.x = -0.3; // beak
-    box(head, 0.13, 0.05, 0.07, black, 0, cy + 0.0, -0.1); box(head, 0.1, 0.02, 0.005, new THREE.MeshBasicMaterial({ color: 0x3ad8c8 }), 0, cy + 0.03, -0.14, false);
-    for (const s of [-1, 1]) box(head, 0.04, 0.03, 0.03, mat(0xe89a20, 0.3), s * 0.14, r + 0.74, 0.12, false); // turn signals
-  }
-  // ---- frame
-  const hz = zf - 0.3, piv = [0.085, r + 0.22, -0.12];
-  for (const s of [-1, 1]) {
-    tube(g, 0.024, frameM, s * 0.075, hy - 0.08, hz - 0.02, s * 0.085, r + 0.66, -0.28); // main spar / top rail
-    tube(g, 0.021, frameM, s * 0.07, hy - 0.2, hz - 0.01, s * 0.075, r + 0.1, 0.18); tube(g, 0.021, frameM, s * 0.075, r + 0.1, 0.18, s * 0.075, r + 0.08, -0.08); tube(g, 0.021, frameM, s * 0.075, r + 0.08, -0.08, s * 0.085, r + 0.22, -0.12); // cradle
-    tube(g, 0.02, frameM, s * 0.085, r + 0.66, -0.28, s * 0.07, r + 0.64, -0.92); tube(g, 0.016, frameM, s * 0.085, r + 0.24, -0.14, s * 0.07, r + 0.6, -0.7); // subframe
-    bar(g, 0.04, 0.075, alu, s * 0.095, piv[1], piv[2], s * 0.085, r + 0.0, zr); // swingarm
-    box(g, 0.025, 0.07, 0.06, black, s * 0.092, r, zr, false);
-    box(g, 0.12, 0.02, 0.05, alu, s * 0.16, r + 0.16, -0.1); // footpeg
-    if (!dual) box(g, 0.022, 0.2, 0.26, white, s * 0.105, r + 0.56, -0.46); // side number plates
-    if (!dual && def.num) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.19), numberPlate(def.num, def.two)); pl.position.set(s * 0.1175, r + 0.56, -0.46); pl.rotation.y = s * Math.PI / 2; g.add(pl); }
-  }
-  box(g, 0.16, 0.02, 0.38, dual ? black : alu, 0, r + 0.06, 0.12); // skid plate
-  // ---- engine + exhaust
-  box(g, 0.2, 0.22, 0.32, engM, 0, r + 0.2, 0.04);
-  const fin = (x, y, z, rr) => tube(g, rr, engM, x, y, z, x, y + 0.012, z + 0.004, 14);
-  if (!dual) { for (let i = 0; i < 6; i++) fin(0, r + 0.34 + i * 0.045, 0.12 + i * 0.022, 0.085 - i * 0.002); tube(g, 0.072, engM, 0, r + 0.34, 0.12, 0, r + 0.6, 0.22, 12); tube(g, 0.058, P, 0, r + 0.6, 0.22, 0, r + 0.66, 0.24, 12); }
-  else { for (let i = 0; i < 7; i++) fin(0, r + 0.34 + i * 0.05, 0.08 + i * 0.01, 0.1 - i * 0.002); tube(g, 0.085, engM, 0, r + 0.34, 0.08, 0, r + 0.66, 0.14, 12); tube(g, 0.09, black, 0, r + 0.7, 0.15, 0, r + 0.76, 0.16, 12); tube(g, 0.012, alu, 0.1, r + 0.5, 0.2, 0.1, r + 0.2, 0.3); }
-  if (!dual) { // 2-stroke style expansion pipe sweeping to a silencer
-    const pp = [[0.03, r + 0.52, 0.26], [0.13, r + 0.34, 0.3], [0.17, r + 0.16, 0.08], [0.16, r + 0.17, -0.2]]; for (let i = 0; i < pp.length - 1; i++) tube(g, 0.02, pipeM, ...pp[i], ...pp[i + 1], 8);
-    tube(g, 0.045, pipeM, 0.16, r + 0.18, -0.2, 0.14, r + 0.34, -0.5, 10); tube(g, 0.05, pipeM, 0.14, r + 0.4, -0.5, 0.15, r + 0.6, -0.97, 10); tube(g, 0.052, black, 0.15, r + 0.6, -0.97, 0.15, r + 0.62, -1.01, 10);
-  } else { // four-stroke: header down and under, big muffler high on the right
-    const pp = [[0.04, r + 0.36, 0.2], [0.14, r + 0.28, 0.24], [0.17, r + 0.12, 0.08], [0.18, r + 0.14, -0.2]]; for (let i = 0; i < pp.length - 1; i++) tube(g, 0.022, pipeM, ...pp[i], ...pp[i + 1], 8);
-    tube(g, 0.06, pipeM, 0.19, r + 0.18, -0.25, 0.2, r + 0.48, -0.95, 12); tube(g, 0.062, black, 0.2, r + 0.48, -0.95, 0.2, r + 0.5, -1.0, 12);
-    for (const s of [-1, 1]) { tube(g, 0.014, alu, s * 0.14, r + 0.55, 0.3, s * 0.17, r + 0.18, 0.34); tube(g, 0.014, alu, s * 0.17, r + 0.18, 0.34, s * 0.12, r + 0.06, 0.1); } // engine guard
-  }
-  // ---- tank, shrouds, seat, tail, rear shock, chain
-  if (!dual) {
-    box(g, 0.26, 0.2, 0.46, P, 0, r + 0.7, 0.08).rotation.x = 0.1;
-    if (def.two != null) { const sm = mat(def.two, 0.4, 0.2); box(g, 0.272, 0.05, 0.4, sm, 0, r + 0.74, 0.08).rotation.x = 0.1; box(g, 0.2, 0.012, 0.3, sm, 0, r + 0.76, -1.0).rotation.x = 0.22; for (const s of [-1, 1]) box(g, 0.113, 0.035, 0.3, sm, s * 0.17, r + 0.54, 0.22).rotation.x = 0.12; }
-    for (const s of [-1, 1]) box(g, 0.1, 0.24, 0.4, white, s * 0.17, r + 0.58, 0.22).rotation.x = 0.12;
-    box(g, 0.2, 0.07, 0.74, seatM, 0, r + 0.73, -0.43).rotation.x = 0.03; box(g, 0.17, 0.02, 0.4, P, 0, r + 0.72, -1.0).rotation.x = 0.22;
-    box(g, 0.14, 0.05, 0.03, new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0xff2010, emissiveIntensity: 0.2 }), 0, r + 0.74, -1.17, false);
-  } else {
-    box(g, 0.34, 0.26, 0.54, P, 0, r + 0.73, 0.04).rotation.x = 0.06; box(g, 0.06, 0.04, 0.04, black, 0, r + 0.87, 0.1, false); // tank + cap
-    box(g, 0.27, 0.09, 0.84, seatM, 0, r + 0.72, -0.5); box(g, 0.25, 0.07, 0.38, seatM, 0, r + 0.77, -1.0).rotation.x = 0.1;
-    for (const s of [-1, 1]) { box(g, 0.15, 0.3, 0.4, black, s * 0.27, r + 0.55, -0.66); box(g, 0.153, 0.02, 0.4, mat(0x2a2a2a, 0.7), s * 0.27, r + 0.7, -0.66, false); tube(g, 0.012, black, s * 0.14, r + 0.7, -0.35, s * 0.27, r + 0.74, -1.0); } // panniers + rack
-    box(g, 0.2, 0.14, 0.015, white, 0, r + 0.46, -1.13, false); for (const s of [-1, 1]) box(g, 0.04, 0.03, 0.03, mat(0xe89a20, 0.3), s * 0.15, r + 0.5, -1.13, false);
-    box(g, 0.16, 0.014, 0.5, black, 0, r + 0.62, zr - 0.2).rotation.x = 0.28; // rear mud guard
-    box(g, 0.12, 0.05, 0.03, new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0xff2010, emissiveIntensity: 0.2 }), 0, r + 0.52, -1.14, false);
-  }
-  tube(g, 0.02, alu, 0, r + 0.6, -0.34, 0, r + 0.22, -0.15); tube(g, 0.037, springM, 0, r + 0.52, -0.3, 0, r + 0.3, -0.19, 10); // rear shock + spring
-  tube(g, 0.036, alu, 0.1, r + 0.15, -0.1, 0.11, r + 0.15, -0.1, 12); tube(g, 0.082, alu, 0.1, r, zr, 0.11, r, zr, 16);
-  bar(g, 0.004, 0.02, black, 0.105, r + 0.186, -0.1, 0.105, r + 0.082, zr); bar(g, 0.004, 0.02, black, 0.105, r + 0.114, -0.1, 0.105, r - 0.082, zr); // chain runs
-  wheels.push(wheel(g, r, dual ? 0.14 : 0.13, 0, r, zr, def.wst || 'spoke'));
-}
 
 // The "real truck" pass: wheel wells and arches the tyres tuck into, rocker panels, door seams and handles,
 // window trim, mirrors, wipers, a proper grille per model, tailgate, plate, running boards, mud flaps, exhaust.
@@ -433,59 +282,13 @@ export function buildModel(def, paint) {
     box(botG, 2.0, 0.8, 1.2, grey, 0, 3.8, 0); box(botG, 2.7, 2.3, 1.6, P, 0, 5.1, 0); box(botG, 1.8, 0.8, 0.1, chrome, 0, 4.35, 0.85, false); box(botG, 0.9, 1.0, 0.9, blue, 0, 6.75, 0.05); box(botG, 0.6, 0.5, 0.1, grey, 0, 6.6, 0.5, false); box(botG, 0.12, 0.35, 0.7, blue, 0, 7.4, 0.0); box(botG, 0.12, 0.7, 0.12, blue, -0.5, 7.0, -0.1); box(botG, 0.12, 0.7, 0.12, blue, 0.5, 7.0, -0.1); // hips, chest, head and crest
     lightZ = front;
   } else if (def.type === 'sxs' && def.style === 'rail') {
-    // sand rail: open chrome-moly tube frame, bucket seats, rear-mounted engine, big paddle tyres, nose cone
-    const r = def.wheel, W = def.W, L = def.L, wz = def.wb / 2; const base = r + 0.12; const tm = mat(def.cage ?? 0x1a1a1c, 0.4, 0.6), chromeT = mat(0xc8ccd0, 0.25, 0.9), seatM = mat(0x16161a, 0.9);
-    for (const s2 of [-1, 1]) { // main rails, hoops, braces
-      tube(g, 0.032, tm, s2 * 0.42, base, wz + 0.1, s2 * 0.42, base, -wz + 0.1); tube(g, 0.028, tm, s2 * 0.42, base + 0.02, wz + 0.1, s2 * 0.3, base + 0.55, wz - 0.25);
-      tube(g, 0.032, tm, s2 * 0.4, base, -0.05, s2 * 0.36, base + 1.05, -0.25); tube(g, 0.032, tm, s2 * 0.36, base + 1.05, -0.25, s2 * 0.34, base + 1.0, 0.55); tube(g, 0.03, tm, s2 * 0.34, base + 1.0, 0.55, s2 * 0.3, base + 0.55, wz - 0.25);
-      tube(g, 0.03, tm, s2 * 0.4, base, -0.25, s2 * 0.3, base + 0.8, -wz + 0.05); tube(g, 0.026, chromeT, s2 * 0.3, base + 0.8, -wz + 0.05, s2 * 0.3, base + 0.3, -wz - 0.2);
-    }
-    tube(g, 0.032, tm, -0.36, base + 1.05, -0.25, 0.36, base + 1.05, -0.25); tube(g, 0.028, tm, -0.34, base + 1.0, 0.55, 0.34, base + 1.0, 0.55); tube(g, 0.026, tm, -0.3, base + 0.55, wz - 0.25, 0.3, base + 0.55, wz - 0.25);
-    tube(g, 0.022, tm, -0.36, base + 0.7, -0.2, 0.36, base + 0.7, -0.2); // harness bar
-    box(g, 0.7, 0.05, 2.0, mat(0x2a2a2e, 0.6, 0.5), 0, base - 0.08, 0.1); // belly pan
-    box(g, 0.62, 0.24, 0.9, P, 0, base + 0.3, wz + 0.15).rotation.x = 0.18; // nose cone
-    box(g, 0.5, 0.12, 0.3, P, 0, base + 0.48, wz - 0.28).rotation.x = -0.1; // cowl
-    for (const sx of [-0.32, 0.32]) { box(g, 0.44, 0.1, 0.5, seatM, sx, base + 0.3, -0.1); box(g, 0.44, 0.6, 0.12, seatM, sx, base + 0.62, -0.38).rotation.x = -0.12; }
-    box(g, 0.3, 0.3, 0.55, mat(0x4a4c50, 0.5, 0.6), 0, base + 0.15, -wz + 0.15); // exposed engine
-    for (let i = 0; i < 4; i++) cyl(g, 0.06, 0.06, 0.1, mat(0x888b90, 0.4, 0.7), -0.14 + (i % 2) * 0.28, base + 0.38, -wz + 0.0 - Math.floor(i / 2) * 0.22, 8); // cylinder heads
-    tube(g, 0.04, chromeT, 0.1, base + 0.05, -wz - 0.1, 0.12, base + 0.1, -wz - 0.75); tube(g, 0.045, chromeT, 0.12, base + 0.1, -wz - 0.75, 0.12, base + 0.1, -wz - 0.9); // pipe
-    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 6, 16), mat(0x111111)); sw.position.set(-0.32, base + 0.78, 0.18); sw.rotation.x = 1.1; g.add(sw);
-    tube(g, 0.006, mat(0x111111), 0.3, base + 0.8, -wz + 0.05, 0.3, base + 2.1, -wz - 0.05, 5); box(g, 0.34, 0.22, 0.008, mat(0xf26a1a, 0.7), 0.3, base + 2.0, -wz - 0.2, false); // safety flag
-    for (const sx of [-1, 1]) { const hl = box(g, 0.18, 0.1, 0.04, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 }), sx * 0.2, base + 0.36, wz + 0.58, false); lights.push(hl); }
-    for (const sz of [1, -1]) for (const sx of [-1, 1]) { tube(g, 0.016, tm, sx * 0.42, base, sz * wz * 0.8, sx * (W / 2 - 0.2), r, sz * wz); tube(g, 0.016, tm, sx * 0.42, base + 0.3, sz * wz * 0.8, sx * (W / 2 - 0.2), r + 0.25, sz * wz); }
-    // ---- upgrades: paddle tyres, long-travel coilovers, roof light bar, rear wing, turbo + headers, tube bumper, LED headlights, harnesses
-    const black = mat(0x0c0c0e, 0.6, 0.4), led = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 }), spr = mat(0xe8c020, 0.4, 0.5);
-    for (const sz of [1, -1]) for (const sx of [-1, 1]) { const w = wheel(g, r, sz > 0 ? 0.22 : 0.46, sx * (W / 2 - 0.12), r, sz * wz, 'black'); wheels.push(w);
-      if (sz < 0) for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, pd = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.07), black); pd.position.set(0, Math.cos(a) * (r + 0.015), Math.sin(a) * (r + 0.015)); pd.rotation.x = a; pd.castShadow = true; w.spin.add(pd); } // paddle scoops
-      tube(g, 0.032, spr, sx * 0.34, base + 0.5, sz * wz * 0.85, sx * (W / 2 - 0.3), r + 0.5, sz * wz, 8); cyl(g, 0.05, 0.05, 0.3, spr, sx * (W / 2 - 0.32), r + 0.4, sz * wz, 10).rotation.z = 0.5; } // coilover shocks
-    box(g, 0.95, 0.08, 0.1, black, 0, base + 1.12, 0.58); for (let i = 0; i < 6; i++) lights.push(box(g, 0.1, 0.06, 0.02, led, -0.4 + i * 0.16, base + 1.12, 0.64, false)); // roof light bar
-    for (const sx of [-1, 1]) { lights.push(box(g, 0.12, 0.12, 0.04, led, sx * 0.3, base + 0.34, wz + 0.62, false)); tube(g, 0.022, tm, sx * 0.3, base + 0.1, wz + 0.45, sx * 0.3, base + 0.1, wz + 0.78); } tube(g, 0.026, tm, -0.3, base + 0.1, wz + 0.78, 0.3, base + 0.1, wz + 0.78); // front tube bumper
-    tube(g, 0.02, tm, -0.3, base + 0.1, wz + 0.45, -0.3, base + 0.35, wz + 0.7, 6); tube(g, 0.02, tm, 0.3, base + 0.1, wz + 0.45, 0.3, base + 0.35, wz + 0.7, 6);
-    const hdr = mat(0xc8c8cc, 0.2, 0.95); for (let i = 0; i < 4; i++) tube(g, 0.026, hdr, -0.14 + (i % 2) * 0.28, base + 0.36, -wz - 0.1 - Math.floor(i / 2) * 0.2, i % 2 ? 0.2 : -0.2, base + 0.12, -wz - 0.4, 8); // headers
-    cyl(g, 0.1, 0.1, 0.16, mat(0xc4c6ca, 0.2, 0.95), 0.28, base + 0.42, -wz - 0.2, 14).rotation.z = Math.PI / 2; cyl(g, 0.075, 0.075, 0.08, black, 0.4, base + 0.42, -wz - 0.2, 14).rotation.z = Math.PI / 2; // turbo
-    for (const sx of [-1, 1]) { tube(g, 0.03, tm, sx * 0.3, base + 0.75, -wz - 0.05, sx * 0.3, base + 1.0, -wz - 0.4, 6); box(g, 0.03, 0.2, 0.55, P, sx * 0.55, base + 1.05, -wz - 0.5); } box(g, 1.1, 0.03, 0.5, P, 0, base + 1.06, -wz - 0.5).rotation.x = -0.1; // rear wing + end plates
-    for (const sx of [-0.32, 0.32]) { box(g, 0.05, 0.4, 0.04, mat(0xd02020, 0.6), sx - 0.17, base + 0.62, -0.3, false); box(g, 0.05, 0.4, 0.04, mat(0xd02020, 0.6), sx + 0.17, base + 0.62, -0.3, false); } // harness straps
-    box(g, 0.5, 0.03, 0.3, mat(0xe8772e, 0.5), 0, base + 0.5, wz - 0.1); for (const sx of [-1, 1]) box(g, 0.02, 0.04, 2.2, mat(def.two ?? 0xf0f0f0, 0.4), sx * 0.44, base + 0.08, 0, false); // dash + side stripes
-    seat.set(-0.32, base + 0.85, -0.05);
-  } else if (def.type === 'atv' || def.type === 'sxs') {
-    const r = def.wheel, W = def.W, L = def.L, sxs = def.type === 'sxs'; const base = r + 0.15;
-    if (!sxs) { atvModel(g, def, { P, lights, steer }); seat.set(0, base + 1.25, -0.15); }
-    else {
-      box(g, W - 0.35, 0.22, L - 0.4, dark, 0, base, 0);
-      box(g, W, 0.3, 1.0, P, 0, base + 0.35, L / 2 - 0.55); // hood
-      box(g, W, 0.55, 0.9, P, 0, base + 0.5, -L / 2 + 0.5); // bed
-      for (const sx of [-0.35, 0.35]) { box(g, 0.48, 0.12, 0.5, mat(0x1a1a1a, 0.95), sx, base + 0.45, 0.0); box(g, 0.48, 0.55, 0.1, mat(0x1a1a1a, 0.95), sx, base + 0.75, -0.25); }
-      const tube = mat(0x1a1a1a, 0.4, 0.6); const cy = base + 1.55;
-      for (const sx of [-1, 1]) { const a = cyl(g, 0.03, 0.03, 1.4, tube, sx * (W / 2 - 0.05), base + 0.85, 0.55, 6); a.rotation.x = -0.35; cyl(g, 0.03, 0.03, 1.2, tube, sx * (W / 2 - 0.05), base + 0.95, -0.45, 6); const top = cyl(g, 0.03, 0.03, 1.1, tube, sx * (W / 2 - 0.05), cy, 0.05, 6); top.rotation.x = Math.PI / 2; }
-      box(g, W, 0.04, 1.1, P, 0, cy + 0.03, 0.05);
-      box(g, W - 0.2, 0.2, 0.3, mat(0x22201e, 0.8), 0, base + 0.75, 0.6);
-      const sw = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 6, 16), mat(0x111111)); sw.position.set(-0.35, base + 0.95, 0.42); sw.rotation.x = 1.1; g.add(sw);
-      for (const sx of [-1, 1]) { const hl = box(g, 0.2, 0.1, 0.04, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 0 }), sx * 0.45, base + 0.42, L / 2 - 0.03, false); lights.push(hl); }
-      seat.set(-0.35, base + 1.15, -0.05);
-    }
-    for (const sz of [1, -1]) for (const sx of [-1, 1]) wheels.push(wheel(g, r, sxs ? 0.26 : 0.3, sx * (W / 2 - 0.12), r, sz * def.wb / 2, 'black'));
+    railModel(g, def, { P, lights, wheels, seat });
+  } else if (def.type === 'atv') {
+    quadModel(g, def, { P, lights, steer, wheels }, { numberPlate, camoTexture }); seat.set(0, def.wheel + 1.4, -0.15);
+  } else if (def.type === 'sxs') {
+    sxsModel(g, def, { P, lights, wheels, seat });
   } else if (def.type === 'bike') {
-    if (def.style === 'cruiser') { cruiserModel(g, def, { P, lights, steer, wheels }); seat.set(0, def.wheel + 1.22, -0.5); } else { bikeModel(g, def, { P, lights, steer, wheels }); seat.set(0, def.wheel + 1.35, -0.3); }
+    if (def.style === 'cruiser') { cruiserModel(g, def, { P, lights, steer, wheels }); seat.set(0, def.wheel + 1.22, -0.5); } else { bikeModel(g, def, { P, lights, steer, wheels }, numberPlate); seat.set(0, def.wheel + 1.35, -0.3); }
   } else if (def.type === 'sled') {
     sledModel(g, def, { P, lights, steer }); seat.set(0, 1.4, def.style === 'util' ? -0.55 : -0.35);
   } else if (false) {
@@ -992,7 +795,7 @@ export class Vehicles {
       const gh = g.terrain.heightAt(pos.x, pos.z) + 0.6; if (pos.y < gh) pos.y = gh;
       cam.position.copy(pos); cam.lookAt(tgt);
       const sig = g.playerBody?.outfitSig(); if (open && sig && sig !== this.riderSig) { this.riderSig = sig; g.scene.remove(rig); rig = this.riderModel = buildHuman(lookFor(g.inventory.slots, g.stats?.look)); g.scene.add(rig); } // the rider wears your clothes
-      rig.visible = open && !v.robot; if (open && !v.robot) { rig.position.copy(v.seat).applyEuler(v.model.rotation).add(v.pos); rig.position.y -= v.isHorse ? 1.34 : 1.25; rig.rotation.set(v.model.rotation.x, v.yaw, -v.roll * 0.5, 'YXZ'); const st = rig.userData.st ||= {}; st.sit = true; st.speed = 0; st.anim = 'drive'; animateHuman(rig, st, dt); }
+      rig.visible = open && !v.robot; if (open && !v.robot) { rig.position.copy(v.seat); rig.position.y -= v.isHorse ? 1.34 : 1.25; rig.position.applyEuler(v.model.rotation).add(v.model.position); rig.rotation.copy(v.model.rotation); const st = rig.userData.st ||= {}; st.sit = true; st.speed = 0; st.anim = 'drive'; animateHuman(rig, st, dt); }
     } else {
       rig.visible = false;
       const seat = v.seat.clone().applyEuler(new THREE.Euler(v.pitch, v.yaw, -v.roll, 'YXZ')).add(v.pos);
