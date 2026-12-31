@@ -114,6 +114,22 @@ body.scoped #detect{top:calc(50% - 34vmin)}
 .bsteps span{font:700 12px Barlow;padding:4px 9px;border-radius:12px;background:rgba(255,255,255,.07);color:var(--dim)}
 .bsteps span.on{background:var(--orange);color:#1b120b}.bsteps span.done{background:var(--green);color:#fff}
 .map canvas{width:100%;height:auto;border-radius:6px;display:block}
+.map.big{width:min(820px,96vw,max(300px,calc(96vh - 152px)));max-height:98vh}
+.map.big .phead{padding:9px 16px;flex-wrap:nowrap}
+.map.big .phead h2,.map.big .here{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map.big .here{min-width:0}
+.map.big .pfoot{padding:9px 12px;flex-wrap:nowrap}
+@media(max-height:760px){.map.big .chip{padding:5px 7px;font-size:11.5px;gap:5px}.map.big .pfoot button{white-space:nowrap}.map.big .pfoot>button{padding:6px 10px;font-size:13px}.map.big .chips{flex-wrap:nowrap;gap:4px}}
+.map.big .here{color:var(--orange)}
+.map.big .pbody{position:relative;overflow:hidden;padding:12px}
+.map.big canvas{aspect-ratio:1;touch-action:none}
+.map.big .pfoot{justify-content:space-between;align-items:center}
+.mzoom{position:absolute;right:22px;top:22px;display:flex;flex-direction:column;gap:6px}
+.mzoom button{width:36px;height:36px;padding:0;font-size:20px;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:7px;padding:6px 11px;font-size:13px;opacity:.5}
+.chip.on{opacity:1}
+.chip i{width:10px;height:10px;border-radius:50%;flex:none}
 .tagcard{background:#e8e2c8;color:#1b1b1b;border-radius:8px;padding:10px;margin:8px 0}
 .tagcard .sec{color:#8a2a1e;margin:0 0 6px}
 .tagrow{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px}

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ITEMS, LICENSES, itemDef, itemName, itemWeight } from '../data/items.js';
 import { POIS } from '../world/layout.js';
+import { openRegionMap, heaps } from './map.js';
 import { OX, B_PORTAL } from '../world/dunes/layout.js';
 import { CX, PITCH } from '../world/edmonton/layout.js';
 import { district } from '../world/edmonton/city.js';
@@ -182,30 +183,7 @@ export class UI {
     if (this.game.regions?.inC) { const g = this.game, pl = g.player.vehicle ? g.player.vehicle.pos : g.player.pos; const img = this.cityCanvas(pl.x, pl.z, 900, 450);
       this.panel(`<div class="pbox map" style="width:min(720px,96vw)"><div class="phead"><h2>Edmonton</h2><span class="muted"><b style="color:var(--orange)">${esc(this.whereAmI())}</b> · the city goes on forever</span></div><div class="pbody"><canvas id="mapc" width="450" height="450" style="height:min(60vh,450px);width:auto;display:block;margin:0 auto"></canvas></div><div class="pfoot"><span class="muted" style="margin-right:auto">▲ you · white = streets · green = parks · brown = industrial (the smoke) · the highway tunnel home is at the city's western edge, where you arrived</span><button data-close>Close (M)</button></div></div>`, (el) => {
         const cv = el.querySelector('#mapc'), x = cv.getContext('2d'), draw = () => { if (!cv.isConnected) return; x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(img, 0, 0); this.drawPeers(x, (v) => ({ x: 225 + (v.x - pl.x) / 900 * 450, y: 225 + (v.z - pl.z) / 900 * 450 }), 1.2); x.translate(225, 225); x.rotate(-(g.player.vehicle ? g.player.vehicle.yaw + Math.PI : g.player.yaw)); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -12); x.lineTo(8, 9); x.lineTo(0, 4); x.lineTo(-8, 9); x.closePath(); x.fill(); x.stroke(); requestAnimationFrame(draw); }; draw(); }); return; }
-    const g = this.game, rg = g.regions, inB = !!(rg?.inB && rg.B), T = inB ? rg.B : g.terrain, ox = inB ? OX : 0, pois = inB ? (rg.pois || []) : POIS; const img = inB ? (this._mapB ||= T.mapCanvas(800)) : T.mapCanvas(800);
-    this.panel(`<div class="pbox map" style="width:min(820px,96vw)"><div class="phead"><h2>${inB ? 'The Hollow Dunes' : 'Fireweed Flats region'}</h2><span class="muted"><b style="color:var(--orange)">${esc(this.whereAmI())}</b> · 1 grid square = 400 m</span></div><div class="pbody"><canvas id="mapc" width="800" height="800"></canvas></div><div class="pfoot"><span class="muted" style="margin-right:auto">▲ you · <b style="color:#35c46a">▲</b> other players · <b style="color:#2a6ad8">V</b> vehicle · <b style="color:#8a5a2b">H</b> horse · <b style="color:#ff6a00">●</b> dog · <b style="color:#c8242a">?</b> Bigfoot sighting · 👣 Bigfoot tracks</span><button data-close>Close (M)</button></div></div>`, (el) => {
-      const c = el.querySelector('#mapc'), x = c.getContext('2d'); x.drawImage(img, 0, 0);
-      const P = (v) => (v + T.half) / T.size * 800;
-      x.strokeStyle = 'rgba(0,0,0,.15)'; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 100, 0); x.lineTo(i * 100, 800); x.stroke(); x.beginPath(); x.moveTo(0, i * 100); x.lineTo(800, i * 100); x.stroke(); }
-      x.font = '600 13px Barlow, sans-serif'; x.textAlign = 'center';
-      for (const p of pois) { x.fillStyle = p.kind === 'home' ? '#e8772e' : '#1b1b1b'; x.beginPath(); x.arc(P(p.x - ox), P(p.z), p.kind === 'town' ? 6 : 4, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.85)'; const tw = x.measureText(p.name).width; x.fillRect(P(p.x - ox) - tw / 2 - 3, P(p.z) - 22, tw + 6, 16); x.fillStyle = '#1b1b1b'; x.fillText(p.name, P(p.x - ox), P(p.z) - 10); }
-      this.drawMarks(x, (v) => ({ x: P(v.x - ox), y: P(v.z) }), 1);
-      const pl = g.player.vehicle ? g.player.vehicle.pos : g.player.pos; const yaw = g.player.vehicle ? g.player.vehicle.yaw + Math.PI : g.player.yaw;
-      const px = P(pl.x - ox), py = P(pl.z);
-      // YOU ARE HERE: pulsing ring, big arrow, label
-      const draw = () => {
-        if (!c.isConnected) return; const k = (performance.now() % 1400) / 1400;
-        x.drawImage(this._mapLayer, 0, 0); this.drawPeers(x, (v) => ({ x: P(v.x - ox), y: P(v.z) }), 1.2);
-        x.strokeStyle = `rgba(232,119,46,${1 - k})`; x.lineWidth = 3; x.beginPath(); x.arc(px, py, 12 + k * 32, 0, 7); x.stroke();
-        x.save(); x.translate(px, py); x.rotate(-yaw); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -17); x.lineTo(11, 12); x.lineTo(0, 6); x.lineTo(-11, 12); x.closePath(); x.fill(); x.stroke(); x.restore();
-        requestAnimationFrame(draw);
-      };
-      x.font = '800 15px Barlow Condensed, sans-serif'; const lab = 'YOU ARE HERE'; const tw = x.measureText(lab).width; const ly = py > 60 ? py - 54 : py + 62;
-      x.fillStyle = '#e8772e'; x.fillRect(px - tw / 2 - 6, ly - 14, tw + 12, 20); x.fillStyle = '#fff'; x.fillText(lab, px, ly + 1);
-      x.fillStyle = '#1b1b1b'; x.font = '800 16px Barlow Condensed'; x.fillText('N ↑', 770, 24);
-      this._mapLayer = document.createElement('canvas'); this._mapLayer.width = this._mapLayer.height = 800; this._mapLayer.getContext('2d').drawImage(c, 0, 0);
-      draw();
-    });
+    openRegionMap(this);
   }
   whereAmI() {
     if (this.game.regions?.inC) { const pl = this.game.player.vehicle ? this.game.player.vehicle.pos : this.game.player.pos; const d = district(Math.floor((pl.x - CX) / PITCH), Math.floor(pl.z / PITCH)); return `Edmonton: ${{ downtown: 'Downtown', industrial: 'the Industrial District', park: 'a city park', residential: 'a residential street', commercial: 'the Commercial strip' }[d] || 'the city'}`; }
@@ -217,14 +195,14 @@ export class UI {
     const dir = D[((Math.round(Math.atan2(pl.x - best.x, -(pl.z - best.z)) / (Math.PI / 4)) % 8) + 8) % 8];
     return `You are ${bd > 1000 ? (bd / 1000).toFixed(1) + ' km' : Math.round(bd / 10) * 10 + ' m'} ${dir} of ${best.name}`;
   }
-  // markers shared by the big map and the minimap; s = icon scale
+  // markers on the minimap; s = icon scale
   drawMarks(x, P, s) {
     const g = this.game; const dot = (q, r, fill, stroke = '#111') => { x.fillStyle = fill; x.strokeStyle = stroke; x.lineWidth = 1.5; x.beginPath(); x.arc(q.x, q.y, r * s, 0, 7); x.fill(); x.stroke(); };
     g.huntlog?.drawMarks(x, P, s);
     for (const st of g.stands || []) { const q = P(st); x.fillStyle = '#6b4a2a'; x.fillRect(q.x - 3 * s, q.y - 3 * s, 6 * s, 6 * s); }
     for (const cam of g.camp?.cams || []) { const q = P(cam.pos); x.fillStyle = '#9a2ad8'; x.fillRect(q.x - 3 * s, q.y - 3 * s, 6 * s, 6 * s); }
     x.font = `800 ${Math.round(9 * s)}px Barlow, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-    for (const v of g.vehicles?.owned() || []) { if (v === g.player.vehicle) continue; const q = P(v.pos); dot(q, 5.5, v.isHorse ? '#8a5a2b' : '#2a6ad8', '#fff'); x.fillStyle = '#fff'; x.fillText(v.isHorse ? 'H' : 'V', q.x, q.y + 0.5); }
+    for (const h of heaps((g.vehicles?.owned() || []).filter((v) => v !== g.player.vehicle).map((v) => ({ q: P(v.pos), v })), 15 * s)) { const q = h[0].q, horse = h.every((e) => e.v.isHorse); dot(q, 5.5, horse ? '#8a5a2b' : '#2a6ad8', '#fff'); x.fillStyle = '#fff'; x.fillText(h.length > 1 ? h.length : horse ? 'H' : 'V', q.x, q.y + 0.5); } // parked together = one marker with a number
     for (const d of g.dogs?.list || []) if (d.model.visible) dot(P(d.pos), 3.5, '#ff6a00', '#fff');
     for (const sp of g.stats?.bigfoot?.spots || []) { const q = P(sp); x.font = `800 ${Math.round(14 * s)}px Barlow Condensed, sans-serif`; if (sp.kind === 'seen') { dot(q, 6, '#c8242a', '#fff'); x.fillStyle = '#fff'; x.font = `800 ${Math.round(10 * s)}px Barlow, sans-serif`; x.fillText('?', q.x, q.y + 0.5); } else x.fillText('👣', q.x, q.y); }
     x.textBaseline = 'alphabetic';
@@ -255,9 +233,9 @@ export class UI {
     x.drawImage(img, (pl.x - ox + T.half) * k - sw / 2, (pl.z + T.half) * k - sw / 2, sw, sw, 0, 0, W, W);
     const P = (v) => ({ x: R + (v.x - pl.x) / span * W, y: R + (v.z - pl.z) / span * W });
     x.font = '700 17px Barlow, sans-serif'; x.textAlign = 'center';
-    const boxes = [];
-    for (const q of pois) { const m = P(q); if (Math.hypot(m.x - R, m.y - R) > R - 10) continue; x.fillStyle = q.kind === 'home' ? '#e8772e' : '#1b1b1b'; x.beginPath(); x.arc(m.x, m.y, 6, 0, 7); x.fill();
-      const tw = x.measureText(q.name).width, bx = { l: m.x - tw / 2, r: m.x + tw / 2, t: m.y - 26, b: m.y - 6 }; if (boxes.some((o) => bx.l < o.r && bx.r > o.l && bx.t < o.b && bx.b > o.t)) continue; boxes.push(bx); x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.85)'; x.strokeText(q.name, m.x, m.y - 12); x.fillStyle = '#1b1b1b'; x.fillText(q.name, m.x, m.y - 12); }
+    const boxes = [{ l: R - 22, r: R + 22, t: R - 24, b: R + 18 }, { l: R - 18, r: R + 18, t: 0, b: 38 }], near = pois.map((q) => [Math.hypot(q.x - pl.x, q.z - pl.z), q]).sort((a, b) => a[0] - b[0]); let named = 0; // only the two nearest places get their names
+    for (const [, q] of near) { const m = P(q); if (Math.hypot(m.x - R, m.y - R) > R - 10) continue; x.fillStyle = q.kind === 'home' ? '#e8772e' : '#1b1b1b'; x.beginPath(); x.arc(m.x, m.y, 5, 0, 7); x.fill(); if (named > 1) continue;
+      const tw = x.measureText(q.name).width, bx = { l: m.x - tw / 2, r: m.x + tw / 2, t: m.y - 26, b: m.y - 6 }; if (boxes.some((o) => bx.l < o.r && bx.r > o.l && bx.t < o.b && bx.b > o.t) || Math.max(Math.hypot(bx.l - R, bx.t - R), Math.hypot(bx.r - R, bx.t - R), Math.hypot(bx.l - R, bx.b - R), Math.hypot(bx.r - R, bx.b - R)) > R - 3) continue; boxes.push(bx); named++; x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.85)'; x.strokeText(q.name, m.x, m.y - 12); x.fillStyle = '#1b1b1b'; x.fillText(q.name, m.x, m.y - 12); }
     this.drawMarks(x, P, 2); this.drawPeers(x, P, 1.5);
     x.translate(R, R); x.rotate(-yaw); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(0, -20); x.lineTo(13, 14); x.lineTo(0, 7); x.lineTo(-13, 14); x.closePath(); x.fill(); x.stroke();
     x.restore();
