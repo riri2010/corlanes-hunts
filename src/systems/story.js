@@ -5,10 +5,12 @@
 import * as THREE from 'three';
 import { makeItemModel } from '../data/itemModels.js';
 import { Bigfoot } from '../entities/bigfoot.js';
+import { Creature } from '../entities/creature.js';
+import { warmCreatures } from '../entities/monsterBody.js';
 import { Tex } from '../core/textures.js';
-import { clamp, fmtMoney, wrapAngle } from '../core/utils.js';
+import { clamp, fmtMoney, lerp, wrapAngle } from '../core/utils.js';
 
-const CAM = [-686, -593.5], TREE = [-786, -725], CAMP = [-1008, -872], BACK = [40, 166], PAY = 5000, BUCKLE = 'buckle_night';
+const CAM = [-686, -593.5], TREE = [-786, -725], CAMP = [-1008, -872], BACK = [40, 166], PAY = 5000, BUCKLE = 'buckle_night', BIG = 7;
 const FIND = { tent: [-1.6, -1.2, 'Look inside the ripped tent [E]'], book: [2.6, 1.5, 'Read the notebook [E]'], boot: [0.3, 3.4, 'Look in the boot [E]'] }; // the three things to find in the camp, metres from its middle
 const STEPS = {
   camera: ["Find Greg's trail camera", CAM], tree: ['Follow the giant tracks', TREE], camp: ['Follow the tracks to the logging camp', CAMP], walt: ['Ask Walt about Danny (Whistle Stop General Store)', 'Walt'],
@@ -153,16 +155,14 @@ export class Story {
       setTimeout(() => { if (this.step !== 'camp') return; g.audio?.animal('bigfoot', new THREE.Vector3(CAMP[0] - 120, 90, CAMP[1] - 160), 1.2); g.ui.dialogue('You', 'Torn-up camp', 'Danny got away, and his uncle is Walt, who runs the general store in Whistle Stop. You have the memory card. But first, somebody should find out if Danny is okay. Also... you should probably leave. Now.', [{ label: 'Go and see Walt.', fn: () => { this.go('walt'); setTimeout(() => { if (g.playing) { g.audio?.animal('stomp', null, 1.5); this.jolt = 0.6; g.ui.subtitle('The ground shakes. Just once.', 4); } }, 6000); } }]); }, 900); } }]);
   }
 
+  // the giant's body: fetched while you are still following the clues, so it is there when it is needed
+  wake() { if (this.giant) return; const g = this.game, C = (this.giant = new Creature('giant')), on = () => { for (const m of Object.values(C.mesh)) { m.frustumCulled = false; m.castShadow = false; } }; C.group.scale.setScalar(BIG); C.group.visible = false; g.scene.add(C.group); C.ready ? on() : (C.onready = on); g.giant = { body: C }; warmCreatures(g, ['giant']); }
+
   // ------------------------------------------------------------ behind the store: how the chapter ends
   finale() {
     const g = this.game, p = g.player, H = g.terrain.heightAt(BACK[0], BACK[1] - 40); this.sc = { t: 0, n: 0, x: p.pos.x, z: p.pos.z, H }; for (const id of ['bigfoot', 'yeti', 'wendigo', 'skinwalker', 'cocainebear']) { const m = g[id]; if (!m) continue; if (m.state !== 'gone') m.hide?.(); m.timer = Math.max(m.timer || 0, 120); }
     const B = (this.bf ||= new Bigfoot(g)); B.pos.set(p.pos.x + 7, H, p.pos.z - 25); this.sc.yaw = Math.PI * 0.02;
-    if (!this.eyes) { // a shape against the sky, and two eyes as big as truck wheels
-      const E = (this.eyes = new THREE.Group()), sp = (map, o) => new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, ...o }));
-      const body = sp(glow((q) => { q.filter = 'blur(3px)'; q.fillStyle = q.strokeStyle = '#010203'; q.lineCap = q.lineJoin = 'round'; q.beginPath(); q.moveTo(92, 384); q.bezierCurveTo(100, 300, 84, 210, 58, 150); q.bezierCurveTo(74, 112, 104, 108, 112, 100); q.lineTo(106, 72); q.quadraticCurveTo(128, 40, 150, 72); q.lineTo(144, 100); q.bezierCurveTo(152, 108, 182, 112, 198, 150); q.bezierCurveTo(172, 210, 156, 300, 164, 384); q.fill();
-        for (const s of [-1, 1]) { const L = (w, ...p) => { q.lineWidth = w; q.beginPath(); p.forEach(([a, b], i) => q[i ? 'lineTo' : 'moveTo'](128 + s * a, b)); q.stroke(); }; L(20, [60, 142], [82, 216], [70, 300]); for (const k of [-14, -5, 4, 13]) L(5, [70 + k * 0.4, 298], [66 + k, 344]); L(6, [12, 60], [30, 30], [58, 14]); L(4, [30, 30], [30, 4]); L(4, [44, 21], [66, 34]); L(3, [58, 14], [74, 2]); } }, 256, 384), { opacity: 0.97 }); body.scale.set(27, 40.5, 1); body.position.y = -10.4; body.renderOrder = 5; E.add(body);
-      const eye = glow((q) => { const r = q.createRadialGradient(64, 64, 6, 64, 64, 62); r.addColorStop(0, 'rgba(255,236,170,1)'); r.addColorStop(0.3, 'rgba(255,170,40,.95)'); r.addColorStop(0.46, 'rgba(255,90,10,.4)'); r.addColorStop(1, 'rgba(255,60,0,0)'); q.fillStyle = r; q.fillRect(0, 0, 128, 128); q.fillStyle = '#080200'; q.beginPath(); q.ellipse(64, 64, 4.5, 23, 0, 0, 7); q.fill(); }); this.eye = [-1, 1].map((s) => { const e = sp(eye, {}); e.position.set(s * 1.25, 2.1, 0.1); e.renderOrder = 6; E.add(e); return e; }); g.scene.add(E);
-    } this.eyes.visible = false; g.jumpscare?.hush(true);
+    this.wake(); this.giant.group.visible = false; g.jumpscare?.hush(true);
   }
   play(dt) {
     const g = this.game, c = this.sc, A = g.audio, B = this.bf, p = g.player, t = (c.t += dt), cue = (n, at, f) => { if (c.n < n && t >= at) { c.n = n; f(); } }, sub = (s, n) => g.ui.subtitle(s, n);
@@ -172,10 +172,11 @@ export class Story {
     // Bigfoot: stares, looks back over his shoulder, then runs by on your right
     if (t < 13.4) { const run = t > 10.3, want = run ? Math.atan2(c.x + 13 - B.pos.x, c.z + (B.pos.z > c.z - 6 ? -4 : 0) - B.pos.z) : t > 4.2 ? Math.PI : Math.atan2(p.pos.x - B.pos.x, p.pos.z - B.pos.z); c.yaw += wrapAngle((run && B.pos.z > c.z - 7 ? Math.PI / 2 : want) - c.yaw) * Math.min(1, dt * (run ? 6 : 1.8)); const v = run ? 11 : 0; if (run) { B.pos.x += Math.sin(c.yaw) * v * dt; B.pos.z += Math.cos(c.yaw) * v * dt; c.st = (c.st || 0) - dt; if (c.st <= 0) { c.st = 0.3; A?.animal('stomp', B.pos, 0.8); } } B.ghost(dt, B.pos.x, g.terrain.heightAt(B.pos.x, B.pos.z), B.pos.z, c.yaw, v * 0.75); } else B.model.visible = false;
     // and then the other one
-    const E = this.eyes; if (t > 13.2) {
+    const C = this.giant, E = C.group; if (t > 13.2) {
       const cam = g.camera.position; if (!E.visible) { const f = g.camera.getWorldDirection(new THREE.Vector3()), a = clamp(wrapAngle(Math.atan2(f.x, f.z) - Math.PI), -0.75, 0.75) + Math.PI; c.dx = Math.sin(a); c.dz = Math.cos(a); E.visible = true; } // straight ahead if you are looking out at the field
-      const up = clamp((t - 13.2) / 3, 0, 1), rush = clamp((t - 18.7) / 0.75, 0, 1), d = 66 - 56 * rush * rush, sm = up * up * (3 - 2 * up); E.position.set(cam.x + c.dx * d, c.H + 6 + 14 * sm - 17 * rush * rush, cam.z + c.dz * d);
-      const lid = t < 14 ? 0 : t < 14.5 ? (t - 14) * 2 : t > 16.9 && t < 17.12 ? 0.06 : 1, big = 2.3 + rush * 0.9; for (const e of this.eye) e.scale.set(big, Math.max(0.001, big * lid), 1);
+      const up = clamp((t - 13.2) / 3, 0, 1), sm = up * up * (3 - 2 * up), rush = clamp((t - 18.7) / 0.75, 0, 1), k = rush * rush, d = lerp(50, 9.5, k), show = clamp((t - 14.6) / 1.6, 0, 1); // climbs out of the ground, eyes first, then comes down on you mouth first
+      const head = C.ready ? C.P.head.y * BIG : 21; E.position.set(cam.x + c.dx * d, lerp(c.H - 15 * (1 - sm), cam.y - head * 1.0, k), cam.z + c.dz * d); E.rotation.y = Math.atan2(-c.dx, -c.dz);
+      C.animate(dt, { speed: 0, look: cam, night: 1, camDist: d / BIG, crouch: 0.75 * (1 - sm), jaw: t > 16.6 ? 0.45 : 0.1, roar: t > 17.5 ? 0.5 : 0, reach: t > 18 ? 1 : 0, lit: 0.05 + 0.34 * show, rim: 0.15 + 1.1 * show, under: 0.55 * show });
     }
     if (t > 19.45) this.finish();
   }
@@ -187,13 +188,14 @@ export class Story {
       g.ui.panel(`<div class="pbox" style="width:min(600px,94vw)"><div class="phead"><h2>End of chapter 1</h2><span class="muted">The Missing Camera</span></div><div class="pbody"><p style="font-size:17px">You wake up in the parking lot. It is morning, and Greg is standing over you with a coffee. It let you go.</p><p style="font-size:17px">Behind the store there is one track, three toes, longer than a truck. It points straight at the mountain. And there are claw marks down the back wall of Corlanes, right where it was knocking. Go and see for yourself.</p><p><b>You got:</b> ${fmtMoney(PAY)} from Greg, and the <b>Night Watch belt buckle</b>. Nobody can buy that one.</p><p class="muted">To be continued in chapter 2...</p></div><div class="pfoot"><button class="primary" data-close>I will be ready</button></div></div>`);
     }, 1900);
   }
-  stopScene() { this.sc = null; this.jolt = 0; if (this.bf) this.bf.model.visible = false; if (this.eyes) this.eyes.visible = false; const c = document.getElementById('c'); if (c) c.style.transform = ''; this.game.jumpscare?.hush(false); }
+  stopScene() { this.sc = null; this.jolt = 0; if (this.bf) this.bf.model.visible = false; if (this.giant) this.giant.group.visible = false; const c = document.getElementById('c'); if (c) c.style.transform = ''; this.game.jumpscare?.hush(false); }
 
   // ------------------------------------------------------------ every frame
   update(dt) {
     const g = this.game, p = g.player; if (this.was !== g.stats) { this.was = g.stats; if (this.sc) this.stopScene(); this.build(); this.t = 0; } // new game or another save
     if (!g.playing) return; const live = !g.modal; this.t += live ? dt : 0; const S = this.S;
     if (this.jolt > 0 && !g.jumpscare?.busy) { this.jolt = Math.max(0, this.jolt - dt * (this.sc?.n === 10 ? 0.5 : 1.6)); const j = this.jolt * 7, c = document.getElementById('c'); if (c) c.style.transform = this.jolt ? `translate(${(Math.random() - 0.5) * j}px,${(Math.random() - 0.5) * j}px) scale(${1 + this.jolt * 0.012})` : ''; }
+    if (!this.giant && S && !S.done && this.t > 8 && ['walt', 'amos', 'greg', 'back'].includes(this.step)) this.wake();
     if (this.sc) { if (live) this.play(Math.min(dt, 0.05)); return; }
     if (!S && !this.told && this.t > 25 && live) { this.told = true; g.ui.note('📖 NEW: there is a story now! Talk to Greg at Corlanes to start chapter 1.', 'good'); }
     if (this.led) this.led.scale.setScalar(performance.now() % 1400 < 220 ? 0.55 : 0.001);
