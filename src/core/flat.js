@@ -21,7 +21,7 @@ function settle(n, force) {
       n.x = p.x; n.y = p.y; n.z = p.z; n.a = q.x; n.b = q.y; n.c = q.z; n.d = q.w; n.i = s.x; n.j = s.y; n.k = s.z; o.matrix.compose(p, q, s); go = true;
     }
   } else if (o.matrixWorldNeedsUpdate) go = true;
-  if (go) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; }
+  if (go) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; if (o.isSkinnedMesh && o.bindMode === THREE.AttachedBindMode) o.bindMatrixInverse.copy(o.matrixWorld).invert(); } // (three.js does that last bit in its own walk: without it monsters are drawn far from where they are)
   return (n.moved = go);
 }
 
