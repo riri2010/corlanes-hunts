@@ -113,7 +113,7 @@ export class Talk {
     const wx = w === 'rain' || w === 'storm' ? ' Wet one out there, eh?' : w === 'snow' || w === 'blizzard' ? ' Shake that snow off, come warm up.' : g.weather.temp < -10 ? ' Cold enough for ya?' : '';
     const again = ['Good to see you again.', 'Back for more, eh?', 'Hank missed you.', 'Look what the wind blew in.', 'Find anything out there last time?', 'Come on in, warm up.'];
     const first = ['Welcome to Corlanes.', 'Welcome in, take a look around.', 'First time in? Make yourself at home.'];
-    g.ui.subtitle(`Greg: ${t}${wx} ${pick(this.metGreg ? again : first)}`, 4);
+    g.ui.subtitle(`Greg: ${t}${wx} ${g.oldman?.owned ? pick(['Welcome to your store, Boss.', 'The new owner! Coffee is on, Boss.', 'So Old Amos was telling the truth. Good to see you, Boss.']) : pick(this.metGreg ? again : first)}`, 4);
   }
   // an occasional idle remark while you browse the store
   gregChatter() { this.game.ui.subtitle(`Greg: ${pick(AMBIENT)}`, 5); }

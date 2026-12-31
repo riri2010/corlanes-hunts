@@ -150,7 +150,7 @@ export class Shopkeeper extends NPC {
     this.talkT = (this.talkT || 0) - dt; this.idleT -= dt;
     if (this.idleT <= 0 && this.talkT <= 0 && this.animT <= 0) { this.st.anim = pick(this.idle); this.animT = rand(2, 4); this.idleT = rand(6, 14); }
     this.animT = (this.animT || 0) - dt; if (this.animT <= 0 && this.talkT <= 0 && this.st.anim) this.st.anim = null;
-    const near = this.lookAtPlayer(dt, 5); if (near < 4.5) this.face(this.game.player.pos, dt); else this.yaw += wrapAngle(this.homeYaw - this.yaw) * Math.min(1, dt * 2);
+    const near = this.lookAtPlayer(dt, 5); if (near < 4.5 && !this.sit) this.face(this.game.player.pos, dt); else this.yaw += wrapAngle(this.homeYaw - this.yaw) * Math.min(1, dt * 2);
     this.pos.y = this.game.physics.groundHeight(this.pos.x, this.pos.z, this.home.y + 0.5);
     animateHuman(this.model, this.st, dt); this.visible = true; this.sync();
   }

@@ -61,6 +61,7 @@ import { Fishing } from './systems/fishing.js';
 import { buildNewTowns, makeNewTownNpcs } from './world/towns.js';
 import { Marina } from './systems/marina.js';
 import { Business } from './systems/business.js';
+import { OldMan } from './systems/oldman.js';
 import { NewTowns } from './systems/newtowns.js';
 import { buildFrostbite } from './world/frostbite.js';
 import { buildPlains } from './world/plains.js';
@@ -155,7 +156,7 @@ async function boot() {
   game.inventory = new Inventory(game); game.storage = new Storage(game); game.economy = new Economy(game); game.licenses = new Licenses(game);
   game.player = new Player(game); game.playerBody = new PlayerBody(game); game.camMode = game.settings.camMode || 0; game.camView = 0;
   game.shop = new Shop(game); game.gunsmith = new Gunsmith(game); game.casino = new Casino(game); game.townshops = new TownShops(game); game.camp = new Camp(game); game.camp.building = true;
-  game.survival = new Survival(game); game.fishing = new Fishing(game); game.spearfish = new SpearFishing(game); game.marina = new Marina(game); game.business = new Business(game); game.newtowns = new NewTowns(game);
+  game.survival = new Survival(game); game.fishing = new Fishing(game); game.spearfish = new SpearFishing(game); game.marina = new Marina(game); game.business = new Business(game); game.oldman = new OldMan(game); game.newtowns = new NewTowns(game);
   game.lightAnchors = [];
   const world = new THREE.Group(); scene.add(world); game.world = world;
   buildCorlanes(game, world);
@@ -380,7 +381,7 @@ function loop() {
       player.update(dt);
       if (!g.rodeo.on) g.hunting.update(dt);
     } else if (!player.vehicle && !g.killcam.busy) player.updateCamera(dt);
-    g.vehicles.update(dt); if (live && !g.rodeo.on) { g.fishing?.update(dt); g.spearfish?.update(dt); } g.business?.update(dt);
+    g.vehicles.update(dt); g.oldman.update(); if (live && !g.rodeo.on) { g.fishing?.update(dt); g.spearfish?.update(dt); } g.business?.update(dt);
     g.greg.update(dt); g.haycrew?.update(dt); g.derby.update(dt); g.rodeo.update(live ? dt : 0); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); g.bigfoot.update(dt); g.yeti?.update(dt); g.wendigo?.update(dt); g.skinwalker?.update(dt); g.cocainebear?.update(dt); g.mp?.update(dt); g.jumpscare?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.ufo?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); g.cryptids.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
     const agents = [player.vehicle ? player.vehicle.pos : player.pos, g.greg.visible ? g.greg.pos : null, g.hank.agentPos, g.cash.agentPos, g.rockit?.agentPos, ...g.dogs.agents, g.bigfoot.agentPos, g.yeti?.agentPos, g.wendigo?.agentPos, g.rougarou?.agentPos, g.elilbon?.agentPos, g.dale.visible ? g.dale.pos : null];
     for (const d of g.slidingDoors || []) d.update(dt, agents);

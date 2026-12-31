@@ -88,5 +88,6 @@ export class Business {
     });
   }
   // a short line for the pause menu / notes
-  summary() { const n = Object.keys(this.S.own).length; return n ? `${n} outlet${n > 1 ? 's' : ''} · ${fmtMoney(this.total())}/day` : 'No franchises yet'; }
+  summary() { const g = this.game; return (g.oldman?.owned ? 'You own CORLANES · $1,000,000,000/day · ' : '') + this.outlets(); }
+  outlets() { const n = Object.keys(this.S.own).length; return n ? `${n} outlet${n > 1 ? 's' : ''} · ${fmtMoney(this.total())}/day` : 'No franchises yet'; }
 }
