@@ -16,8 +16,9 @@ export class PartSkeleton extends THREE.Skeleton {
   update() { // part positions relative to the model, sent to the GPU only when something moved
     const { bones, boneInverses, boneMatrices, t, root } = this; _inv.copy(root.matrixWorld).invert(); let moved = false;
     for (let i = 0; i < bones.length; i++) {
-      const b = bones[i]; let p = b, on = true; while (p && p !== root) { if (!p.visible) { on = false; break; } p = p.parent; }
-      _m.multiplyMatrices(_inv, b.matrixWorld); if (on) _m.multiply(boneInverses[i]).toArray(t, i * 16); else { t.fill(0, i * 16, i * 16 + 16); t[i * 16 + 12] = _m.elements[12]; t[i * 16 + 13] = _m.elements[13]; t[i * 16 + 14] = _m.elements[14]; t[i * 16 + 15] = 1; } // hidden parts shrink to a dot at their joint
+      const b = bones[i]; let hid = null; for (let p = b; p && p !== root; p = p.parent) if (!p.visible) hid = p; const on = !hid;
+      if (on) _m.multiplyMatrices(_inv, b.matrixWorld); else _m.multiplyMatrices(_inv, hid.parent.matrixWorld).setPosition(_s.copy(hid.position).applyMatrix4(_m)); // whatever is hidden doesn't keep its own place up to date, so go by what it hangs on
+      if (on) _m.multiply(boneInverses[i]).toArray(t, i * 16); else { t.fill(0, i * 16, i * 16 + 16); t[i * 16 + 12] = _m.elements[12]; t[i * 16 + 13] = _m.elements[13]; t[i * 16 + 14] = _m.elements[14]; t[i * 16 + 15] = 1; } // hidden parts shrink to a dot at their joint
     }
     for (let i = 0; i < t.length; i++) if (Math.abs(boneMatrices[i] - t[i]) > 1e-5) { moved = true; break; }
     if (moved) { boneMatrices.set(t); if (this.boneTexture) this.boneTexture.needsUpdate = true; }

@@ -241,7 +241,7 @@ export class UI {
     const boxes = [{ l: R - 22, r: R + 22, t: R - 24, b: R + 18 }, { l: R - 18, r: R + 18, t: 0, b: 38 }], near = pois.map((q) => [Math.hypot(q.x - pl.x, q.z - pl.z), q]).sort((a, b) => a[0] - b[0]); let named = 0; // only the two nearest places get their names
     for (const [, q] of near) { const m = P(q); if (Math.hypot(m.x - R, m.y - R) > R - 10) continue; x.fillStyle = q.kind === 'home' ? '#e8772e' : '#1b1b1b'; x.beginPath(); x.arc(m.x, m.y, 5, 0, 7); x.fill(); if (named > 1) continue;
       const tw = x.measureText(q.name).width, bx = { l: m.x - tw / 2, r: m.x + tw / 2, t: m.y - 26, b: m.y - 6 }; if (boxes.some((o) => bx.l < o.r && bx.r > o.l && bx.t < o.b && bx.b > o.t) || Math.max(Math.hypot(bx.l - R, bx.t - R), Math.hypot(bx.r - R, bx.t - R), Math.hypot(bx.l - R, bx.b - R), Math.hypot(bx.r - R, bx.b - R)) > R - 3) continue; boxes.push(bx); named++; x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.85)'; x.strokeText(q.name, m.x, m.y - 12); x.fillStyle = '#1b1b1b'; x.fillText(q.name, m.x, m.y - 12); }
-    this.drawMarks(x, P, 2); this.drawPeers(x, P, 1.5);
+    this.drawMarks(x, P, 2); if (!inB) g.story?.mark(x, P, 1.6, R); this.drawPeers(x, P, 1.5);
     x.translate(R, R); x.rotate(-yaw); x.fillStyle = '#e8772e'; x.strokeStyle = '#fff'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(0, -20); x.lineTo(13, 14); x.lineTo(0, 7); x.lineTo(-13, 14); x.closePath(); x.fill(); x.stroke();
     x.restore();
     x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(R, 20, 15, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '800 20px Barlow Condensed, sans-serif'; x.textBaseline = 'middle'; x.fillText('N', R, 21); x.textBaseline = 'alphabetic';

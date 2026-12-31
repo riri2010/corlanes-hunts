@@ -113,6 +113,7 @@ export class Talk {
     const wx = w === 'rain' || w === 'storm' ? ' Wet one out there, eh?' : w === 'snow' || w === 'blizzard' ? ' Shake that snow off, come warm up.' : g.weather.temp < -10 ? ' Cold enough for ya?' : '';
     const again = ['Good to see you again.', 'Back for more, eh?', 'Hank missed you.', 'Look what the wind blew in.', 'Find anything out there last time?', 'Come on in, warm up.'];
     const first = ['Welcome to Corlanes.', 'Welcome in, take a look around.', 'First time in? Make yourself at home.'];
+    const story = g.story?.greet(); if (story) { g.ui.subtitle(story, 6); return; }
     g.ui.subtitle(`Greg: ${t}${wx} ${g.oldman?.owned ? pick(['Welcome to your store, Boss.', 'The new owner! Coffee is on, Boss.', 'So Old Amos was telling the truth. Good to see you, Boss.']) : pick(this.metGreg ? again : first)}`, 4);
   }
   // an occasional idle remark while you browse the store
@@ -128,6 +129,7 @@ export class Talk {
     this.metGreg = true;
     const opts = [];
     if (sh.basket.length) opts.push({ label: `Ring me up (${sh.basketCount()} items · ${fmtMoney(sh.basketTotal())})`, fn: () => sh.openCheckout(end) });
+    const story = g.story?.gregOption(end); if (story) opts.push(story);
     opts.push({ label: 'Can I see the rifles and ammo?', fn: () => sh.openGunCounter(end) });
     opts.push({ label: 'I need licences and tags.', fn: () => sh.openLicences(end) });
     opts.push({ label: 'I\'m looking for a hunting dog.', fn: () => g.dogs.openShop(end) });

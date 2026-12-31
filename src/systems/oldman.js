@@ -10,8 +10,8 @@ export class OldMan {
   get S() { return this.game.stats?.corlanes; } // { day: last morning paid, paid: total so far }
   get owned() { return !!this.S; }
   morning() { const t = this.game.time; return t.year * 365 + Math.floor((t.total - 360) / 1440); }
-  talk(step = 0) {
-    const g = this.game, say = (text, opts) => g.ui.dialogue('Old Amos', 'Rocking chair, Gas-N-Go, Whistle Stop', text, opts), bye = { label: 'See you around, Amos.' };
+  talk(step = 0, deal = false) {
+    const g = this.game; if (!step && !deal && g.story?.amos(() => this.talk(0, true))) return; const say = (text, opts) => g.ui.dialogue('Old Amos', 'Rocking chair, Gas-N-Go, Whistle Stop', text, opts), bye = { label: 'See you around, Amos.' };
     if (this.owned) return say(pick(OWNER), [{ label: `How much has it made me?`, fn: () => say(this.S.paid ? `${fmtMoney(this.S.paid)} so far. Not bad for a twenty.` : 'Patience. It pays out every morning at six. Go get some sleep.', [bye]) }, bye]);
     if (step === 0) return say('Well, look at that. Somebody finally came over to talk to the old man. Everybody just pumps their gas and goes. You look like somebody who knows a good deal when they see one.', [{ label: 'What kind of deal?', fn: () => this.talk(1) }, { label: 'Just passing through.' }]);
     if (step === 1) return say('You know Corlanes Sporting Goods, over in Fireweed Flats? Finest store in the north. I own it. Have for years. But I am old, and counting all that money makes my hands sore. It makes a billion dollars a day.', [{ label: 'A BILLION dollars a day?!', fn: () => this.talk(2) }, { label: 'Sure it does, old timer.' }]);
