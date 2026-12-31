@@ -339,7 +339,19 @@ function charger(g) {
   triggerGroup(g, C, 0.010, -0.030);
 }
 
-const MAKERS = { rifle, muzzle: rifle, shotgun, pistol, revolver, flintlock, bow, slayer, charger };
+// ------------------------------------------------------------------ the alien ray gun: polished shell, a glowing green tank on top, rings down the barrel
+const ooze = () => M('ooze', () => new THREE.MeshBasicMaterial({ color: 0x6dff8e })), jar = () => M('jar', () => new THREE.MeshPhysicalMaterial({ color: 0xa8ffc4, transparent: true, opacity: 0.32, roughness: 0.05, clearcoat: 1, depthWrite: false }));
+function raygun(g) {
+  const shell = steel(0xb9c6c8, 0.2, 0.92), dark = steel(0x2c343c, 0.4, 0.75), brass2 = steel(0xc8803a, 0.3, 0.9), O = ooze(), y = 0.004;
+  turn(g, shell, [[0.088, 0.0001], [0.086, 0.012], [0.07, 0.026], [0.035, 0.036], [-0.01, 0.036], [-0.05, 0.028], [-0.075, 0.018], [-0.085, 0.0145]], y, 0, 32); turn(g, dark, [[-0.08, 0.0145], [-0.205, 0.0085], [-0.212, 0.012], [-0.226, 0.012], [-0.232, 0.006]], y, 0, 24); ball(g, O, 0.0105, 0, y, -0.236);
+  for (const [z, r] of [[-0.098, 0.03], [-0.124, 0.026], [-0.15, 0.022], [-0.176, 0.018]]) { turn(g, brass2, [[z + 0.003, 0.009], [z + 0.002, r], [z - 0.002, r], [z - 0.003, 0.009]], y, 0, 28); } turn(g, O, [[-0.0835, 0.0165], [-0.0875, 0.0165]], y, 0, 24);
+  for (const [z, r] of [[0.05, 0.0325], [0.012, 0.0368], [-0.028, 0.0335]]) hoop(g, brass2, r, 0.0018, 0, y, z);
+  turn(g, jar(), [[0.034, 0.0001], [0.03, 0.013], [0.018, 0.0185], [-0.03, 0.0185], [-0.042, 0.013], [-0.046, 0.0001]], y + 0.05, 0, 24); turn(g, O, [[0.026, 0.0001], [0.02, 0.011], [-0.03, 0.011], [-0.036, 0.0001]], y + 0.05, 0, 18); for (const z of [0.024, -0.036]) turn(g, dark, [[z + 0.004, 0.012], [z + 0.004, 0.0195], [z - 0.004, 0.0195], [z - 0.004, 0.012]], y + 0.05, 0, 24);
+  side(g, shell, [[0.092, 0.018], [0.058, 0.03], [0.06, 0.058], [0.1, 0.078], [0.108, 0.07], [0.088, 0.05]], 0.005, 0.002); for (const s of [-1, 1]) tube(g, brass2, [[s * 0.012, y + 0.05, -0.04], [s * 0.026, y + 0.046, -0.06], [s * 0.022, y + 0.02, -0.078]], 0.0024, 14, 8);
+  side(g, dark, [[0.03, -0.026], [0.036, -0.05], [0.05, -0.12], [0.098, -0.112], [0.084, -0.05], [0.078, -0.02]], 0.03, 0.009); for (let i = 0; i < 4; i++) box(g, brass2, 0.0325, 0.003, 0.034, 0, -0.052 - i * 0.016, 0.062 + i * 0.005, -0.12); ball(g, O, 0.006, 0, -0.121, 0.076);
+  tube(g, dark, [[0, -0.03, -0.03], [0, -0.056, -0.022], [0, -0.06, 0.01], [0, -0.046, 0.036]], 0.0028, 20, 8); tube(g, brass2, [[0, -0.03, 0.012], [0, -0.044, 0.004], [0, -0.052, 0.01]], 0.003, 10, 8);
+}
+const MAKERS = { raygun, rifle, muzzle: rifle, shotgun, pistol, revolver, flintlock, bow, slayer, charger };
 const cache = new Map();
 export const isGun = (model) => model in MAKERS;
 // camoMat: the gunsmith's dip, when there is one
@@ -365,7 +377,7 @@ function arm(g, skin, sleeve, cuff, wrist, elbow) {
 export function buildHands(d, look) {
   const g = new THREE.Group(), glove = look.gloves != null, skin = glove ? std(look.gloves, 0.82) : std(look.skin ?? 0xd09a78, 0.62), sleeve = std(look.sleeve ?? 0x5a6a4a, 0.92), cuff = std(new THREE.Color(look.sleeve ?? 0x5a6a4a).multiplyScalar(0.65).getHex(), 0.95);
   const palm = (x, y, z, w, h, dp, rx = 0, rz = 0) => box(g, skin, w, h, dp, x, y, z, rx, 0, rz), R = glove ? 0.0108 : 0.0093;
-  const pis = d.model === 'pistol' || d.model === 'revolver';
+  const pis = d.model === 'raygun' || d.model === 'pistol' || d.model === 'revolver';
   if (d.model === 'bow') { // bow hand around the grip
     palm(-0.022, -0.052, 0.022, 0.03, 0.09, 0.05); for (let i = 0; i < 4; i++) { const y = -0.018 - i * 0.022; finger(g, skin, [[-0.026, y, 0.012], [-0.004, y - 0.002, -0.016], [0.022, y - 0.004, -0.004], [0.024, y - 0.006, 0.018]], R); }
     finger(g, skin, [[-0.022, -0.02, 0.04], [0.0, -0.006, 0.048], [0.02, -0.004, 0.036]], R * 1.15); arm(g, skin, sleeve, cuff, [-0.03, -0.085, 0.04], [-0.17, -0.26, 0.3]);

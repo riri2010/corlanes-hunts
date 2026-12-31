@@ -147,7 +147,7 @@ export class SwampLife {
     }
     // first visit
     const inS = T.inSwamp(pos.x, pos.z, 15);
-    if (inS && !this.visited[inS.name] && !p.vehicle) { this.visited[inS.name] = true; g.ui.note(inS.deep ? 'Blackwater Swamp. Ducks pile in here, moose feed in the channels... and folks say something big walks these bogs at night. Bring waders.' : inS.name === "Bunker's Bog" ? "Bunker's Bog. Spongy peat, tea-coloured pools and fresh moose sign. Ducks work the open water at first and last light." : `${inS.name}. Soft ground and moose sign everywhere.`, 'info'); }
+    if (inS && !this.visited[inS.name] && !p.vehicle && !p.interior) { this.visited[inS.name] = true; g.ui.note(inS.deep ? 'Blackwater Swamp. Ducks pile in here, moose feed in the channels... and folks say something big walks these bogs at night. Bring waders.' : inS.name === "Bunker's Bog" ? "Bunker's Bog. Spongy peat, tea-coloured pools and fresh moose sign. Ducks work the open water at first and last light." : `${inS.name}. Soft ground and moose sign everywhere.`, 'info'); }
     // sounds
     if (nd > 120 || p.interior) return;
     const warm = month >= 4 && month <= 9, frogTime = warm && (hour > 19 || hour < 5.5 || (W.cur?.rain || 0) > 0.3);

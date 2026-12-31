@@ -77,7 +77,7 @@ export class WeatherFauna {
   }
   remove(e) { this.group.remove(e.mesh); e.mesh.traverse?.((o) => { if (o.geometry) o.geometry.dispose?.(); }); this.list.splice(this.list.indexOf(e), 1); }
   update(dt) {
-    const g = this.game; if (!g.playing) return; const p = g.player, T = g.terrain, pp = p.vehicle ? p.vehicle.pos : p.pos;
+    const g = this.game; if (!g.playing || g.player.interior?.set) return; const p = g.player, T = g.terrain, pp = p.vehicle ? p.vehicle.pos : p.pos;
     this.scan -= dt;
     if (this.scan <= 0) {
       this.scan = 0.8; const want = this.want(); const counts = {}; for (const e of this.list) counts[e.kind] = (counts[e.kind] || 0) + 1;

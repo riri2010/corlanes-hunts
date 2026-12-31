@@ -110,7 +110,7 @@ export class Survival {
     for (const d of [0, 1, 1.8]) { if (g.terrain.waterDepth(p.pos.x - Math.sin(p.yaw) * d, p.pos.z - Math.cos(p.yaw) * d) > 0.05 && p.pitch < 0.2) return true; }
     return false;
   }
-  waterPrompt() { if (!this.nearWater || this.game.player.vehicle) return null; const b = this.game.inventory.count('bottle'); return b ? `Drink · refill bottles [E]` : 'Drink from the water [E]'; }
+  waterPrompt() { if (!this.nearWater || this.game.player.interior?.set || this.game.player.vehicle) return null; const b = this.game.inventory.count('bottle'); return b ? `Drink · refill bottles [E]` : 'Drink from the water [E]'; }
   drinkFromWater() {
     const g = this.game; this.thirst = clamp(this.thirst + 30, 0, 100); g.audio?.splash(g.player.pos, 0.3); g.audio?.drink();
     const filt = g.inventory.has('filter'); const n = g.inventory.count('bottle');

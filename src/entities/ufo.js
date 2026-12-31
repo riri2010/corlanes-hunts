@@ -66,7 +66,7 @@ export function animateAlien(m, dt, pose = 'idle', look = null) {
 }
 
 // ---------------------------------------------------------------- the saucer: 13 m across, dome, spinning rim lights, beam
-function buildSaucer() {
+export function buildSaucer() {
   const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt); root.name = 'ufo';
   const hull = std(0x8d959e, 0.28, 0.85, { emissive: 0x1d2b30 }), trim = std(0x3b4149, 0.45, 0.7, { emissive: 0x0b1215 }), rimG = new THREE.Group();
   add(tilt, lathe([[1.6, -1.22], [2.6, -1.12], [4.2, -0.62], [5.9, -0.16], [6.5, 0.02], [6.5, 0.14], [5.7, 0.36], [4.1, 0.78], [2.75, 1.18], [2.5, 1.3], [2.42, 1.3]], 56), hull);
@@ -91,7 +91,7 @@ function buildSaucer() {
   const pilot = buildAlien({ tint: 0x9fb09a }); pilot.position.set(0, 1.0, 0.9); pilot.scale.setScalar(1.25); tilt.add(pilot);
   root.userData.u = { tilt, rimG, lights, eye, beam, b1, b2, rings, spot, halo, pilot, N, on: 0 }; return root;
 }
-let _halo; function haloTex() { if (_halo) return _halo; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.2, 'rgba(255,255,255,.32)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (_halo = new THREE.CanvasTexture(c)); }
+let _halo; export function haloTex() { if (_halo) return _halo; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.2, 'rgba(255,255,255,.32)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (_halo = new THREE.CanvasTexture(c)); }
 
 // ---------------------------------------------------------------- inside the ship: a round room, crew of three, a table, screens, the button
 function buildShip() {

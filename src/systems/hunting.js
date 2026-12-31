@@ -15,7 +15,7 @@ import { joint } from '../entities/animalModels.js';
 import { dirTo } from './huntlog.js';
 
 const CALL_SOUND = { elk: 'elk', elkcow: 'elkcow', moose: 'moose', deer: 'deergrunt', rattle: 'rattle', duck: 'duck', goose: 'goose', predator: 'predator', calm: 'whistle' };
-const WEAPONS = ['rifle_3006', 'rifle_308', 'rifle_300wm', 'rifle_243', 'rifle_3030', 'rifle_65cm', 'rifle_7mm', 'rifle_22lr', 'shotgun_12', 'shotgun_ou', 'shotgun_slug', 'pistol_9mm', 'pistol_45', 'pistol_10mm', 'revolver_357', 'revolver_44', 'muzzle_inline', 'muzzle_flint', 'muzzle_capball', 'bow_compound', 'supercharger'];
+const WEAPONS = ['rifle_3006', 'rifle_308', 'rifle_300wm', 'rifle_243', 'rifle_3030', 'rifle_65cm', 'rifle_7mm', 'rifle_22lr', 'shotgun_12', 'shotgun_ou', 'shotgun_slug', 'pistol_9mm', 'pistol_45', 'pistol_10mm', 'revolver_357', 'revolver_44', 'muzzle_inline', 'muzzle_flint', 'muzzle_capball', 'bow_compound', 'supercharger', 'ray_gun'];
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const bearing = (yaw) => DIRS[Math.round((((Math.atan2(Math.sin(yaw), -Math.cos(yaw)) * 180 / Math.PI) + 360) % 360) / 45) % 8]; // yaw: model forward (sin,cos)
 
@@ -52,6 +52,7 @@ export class Hunting {
     const g = this.game, inp = g.input, p = g.player, inv = g.inventory;
     this.cycleT = Math.max(0, this.cycleT - dt); this.reloadT = Math.max(0, this.reloadT - dt);
     for (const pf of this.puffs) if (pf.t > 0) { pf.t -= dt; pf.s.material.opacity = pf.t * 0.6; pf.s.scale.multiplyScalar(1 + dt * 1.5); pf.s.position.y += dt * 0.3; if (pf.t <= 0) pf.s.visible = false; }
+    if (this.zapT > 0) { this.zapT -= dt; this.zapG.children.forEach((q, i) => (q.material.opacity = [0.95, 0.55, 0.3][i] * Math.max(0, this.zapT / 0.13))); if (this.zapT <= 0) this.zapG.visible = false; }
     this.flash.material.opacity = Math.max(0, this.flash.material.opacity - dt * 20);
     // headlamp
     if (g.story?.lamp(inp)) this.headlamp = true; // down the mine it has a mind of its own
@@ -145,13 +146,18 @@ export class Hunting {
   }
   // ---------------------------------------------- reload / fire
   reload() {
-    const g = this.game, inv = g.inventory, id = inv.weapon, d = ITEMS[id]; const cur = inv.loaded[id] || 0; if (cur >= d.mag) return;
+    const g = this.game, inv = g.inventory, id = inv.weapon, d = ITEMS[id]; const cur = inv.loaded[id] || 0; if (cur >= d.mag) return; if (d.free) { inv.loaded[id] = d.mag; this.reloadT = d.reloadT; if (g.audio?.ok?.()) g.audio.tone({ dur: 1.4, type: 'triangle', gain: 0.12, curve: [180, 260, 420, 700, 1200, 1900] }); return; }
     let ammo = d.ammo; if (d.ammoAlt && inv.count(d.ammo) === 0 && inv.count(d.ammoAlt) > 0) ammo = d.ammoAlt;
     if (d.ammoAlt && this.shellType && inv.count(this.shellType) > 0) ammo = this.shellType;
     const have = inv.count(ammo); if (!have) { g.ui.note(`No ${ITEMS[d.ammo].name.split('(')[0].trim()} left. Greg has more.`, 'bad'); g.audio?.deny(); return; }
     const n = Math.min(d.mag - cur, have); inv.remove(ammo, n); inv.loaded[id] = cur + n; this.loadedType = ammo; this.reloadT = d.wtype === 'bow' ? 0.8 : d.reloadT ?? (0.6 + n * 0.45); g.audio?.reload();
     if (d.steps) { const T = this.reloadT * 1000 / d.steps.length; d.steps.forEach((s, i) => setTimeout(() => { if (inv.weapon === id) g.ui.subtitle(s, Math.max(1.2, T / 1000)); }, i * T)); }
     if (d.ammoAlt) g.ui.note(`Loaded ${ammo === 'shells_steel' ? 'steel waterfowl' : '#6 upland'} shells.`, 'info');
+  }
+  zap(from, dir) { // the ray gun: a green beam and a silly noise
+    const g = this.game, A = g.audio; if (A?.ok?.()) { A.tone({ dur: 0.34, type: 'sawtooth', gain: 0.16, curve: [2600, 1500, 820, 420, 190], filter: ['lowpass', 3200] }); A.tone({ dur: 0.3, type: 'sine', gain: 0.24, curve: [3200, 1200, 500, 260], vib: 60, vibF: 38 }); }
+    if (!this.zapG) { const geo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true); geo.translate(0, 0.5, 0); geo.rotateX(-Math.PI / 2); const m = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); this.zapG = new THREE.Group(); for (const [c, o, r] of [[0xffffff, 0.95, 0.012], [0x5dff86, 0.55, 0.035], [0x1f9a48, 0.3, 0.09]]) { const q = new THREE.Mesh(geo, m(c, o)); q.scale.set(r, r, 1); q.frustumCulled = false; q.layers.enable(10); this.zapG.add(q); } g.scene.add(this.zapG); }
+    const R = this.zapG, muz = this.vm && g.camView !== 1 ? new THREE.Vector3(0, 0.004, -0.25).applyMatrix4(this.vm.matrixWorld) : from.clone().addScaledVector(dir, 0.6), end = from.clone().addScaledVector(dir, 160); R.position.copy(muz); R.lookAt(end); R.rotateY(Math.PI); R.children.forEach((q) => (q.scale.z = 160)); R.visible = true; this.zapT = 0.13;
   }
   fire(late) {
     const g = this.game, inv = g.inventory, id = inv.weapon, d = ITEMS[id], p = g.player, cam = g.camera;
@@ -164,7 +170,7 @@ export class Hunting {
     if (g.gunsmith && (d.custom || d.zoom[1] > 1)) { const o = d.custom ? g.gunsmith.aimOffsets(id) : { up: launchAngle(g, id), right: 0 }; const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize(); const up = new THREE.Vector3().crossVectors(right, dir).normalize(); dir.addScaledVector(up, Math.tan(o.up)).addScaledVector(right, Math.tan(o.right)).normalize(); }
     if (!this.aiming) { dir.x += rand(-0.03, 0.03); dir.y += rand(-0.03, 0.03); dir.normalize(); }
     const kickMul = { stand: 1, crouch: 0.8, prone: 0.45 }[p.stance] || 1; const through = this.scoped && this.aiming ? 1 / (1 + this.zoomNow * 0.35) : 1; p.recoil += d.recoil * kickMul * through; p.pitch += d.recoil * kickMul * 0.6 * through ** 2; // through a scope the picture jumps, but you don't lose the animal
-    g.story?.shot(); if (d.wtype === 'bow') g.audio?.animal('hoof', p.pos, 0.2); else { g.audio?.gunshot(origin, d.snd || d.wtype); this.flash.material.opacity = 1; }
+    g.story?.shot(); if (d.wtype === 'bow') g.audio?.animal('hoof', p.pos, 0.2); else if (d.ray) this.zap(origin, dir); else { g.audio?.gunshot(origin, d.snd || d.wtype); this.flash.material.opacity = 1; }
     for (let i = 0; i < (d.smoke || 0); i++) this.puff(origin.clone().addScaledVector(dir, 0.9 + i * 0.7).add(new THREE.Vector3(0, 0.05 * i, 0)), false, 1.6 + i * 0.5);
     const after = d.after ?? (d.wtype === 'shotgun' ? 'pump' : 'bolt'); if (d.wtype !== 'bow' && after !== 'none') setTimeout(() => after === 'pump' ? g.audio?.reload() : g.audio?.bolt(), 350);
     // legality warnings at the moment of the shot
@@ -234,7 +240,7 @@ export class Hunting {
   // ---------------------------------------------- regulations
   shotViolations() {
     const g = this.game, p = g.player, T = g.terrain; const v = [];
-    if (g.range?.at(p.pos)) return v; // your own range: no hunting-law warnings
+    if (g.range?.at(p.pos) || p.interior?.set || g.story?.C?.locked) return v; // your own range: no hunting-law warnings
     if (!g.time.isLegalLight()) v.push('Shooting outside legal hunting hours (½ hour before sunrise to ½ hour after sunset).');
     if (T.inTown(p.pos.x, p.pos.z, 60)) v.push('Discharging a firearm inside the Fireweed Flats town limits!');
     const r = T.roadNear(p.pos.x, p.pos.z); if (r && r.d < r.s.half + 1 && this.def.wtype !== 'bow') v.push('Shooting from a road is illegal.');

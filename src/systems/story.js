@@ -12,6 +12,7 @@ import { warmCreatures } from '../entities/monsterBody.js';
 import { Tex } from '../core/textures.js';
 import { Mine } from '../story/mine.js';
 import { Run } from '../story/run.js';
+import { Lights } from '../story/lights.js';
 import { Deer } from '../story/deer.js';
 import { clamp, fmtMoney, lerp, wrapAngle } from '../core/utils.js';
 
@@ -45,7 +46,7 @@ function glow(draw, w = 128, h = 128) { const c = document.createElement('canvas
 
 export class Story {
   constructor(game) {
-    this.game = game; this.chapters = {}; for (const C of [Mine, Run, Deer]) { const c = new C(this); this.chapters[c.n] = c; } this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
+    this.game = game; this.chapters = {}; for (const C of [Mine, Run, Lights, Deer]) { const c = new C(this); this.chapters[c.n] = c; } this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
     const el = (this.hud = document.createElement('div')); el.id = 'storyHud'; el.className = 'hidden'; document.getElementById('topright').append(el);
   }
   get S() { return this.game.stats?.story; } // { ch, step, found: {tent, book, boot}, hold, done: last chapter finished }
@@ -222,7 +223,7 @@ export class Story {
     if (this.led) this.led.scale.setScalar(performance.now() % 1400 < 220 ? 0.55 : 0.001);
     const at = p.vehicle ? p.vehicle.pos : p.pos; if (this.props) this.props.visible = S?.done ? Math.hypot(at.x - BACK[0], at.z - BACK[1]) < 200 : Math.abs(at.x + 850) < 700 && Math.abs(at.z + 740) < 700;
     if (this.step === 'back' && live && !S.hold && !p.vehicle && !p.interior && this.isNight && Math.hypot(at.x - BACK[0], at.z - BACK[1]) < 15) { this.finale(); this.show(''); return; }
-    this.ht = (this.ht || 0) - dt; if (this.ht > 0) return; this.ht = 0.25; const G = this.goal, away = g.regions?.inB || g.regions?.inC; let txt = '';
+    this.ht = (this.ht || 0) - dt; if (this.ht > 0) return; this.ht = 0.25; const G = this.goal, away = g.regions && G?.x !== undefined && g.regions.regionOf(G.x) !== g.regions.at; let txt = '';
     if (G) { const d = Math.hypot(G.x - at.x, G.z - at.z), turn = wrapAngle(Math.atan2(G.x - at.x, G.z - at.z) - ((p.vehicle ? p.vehicle.yaw + Math.PI : p.yaw) + Math.PI)); txt = G.x === undefined ? `<b>📖 ${G.text}</b>` : `<b>📖 ${G.text}</b><span>${away ? 'Back in Fireweed Flats' : d < 12 ? 'Right here' : `<i style="transform:rotate(${Math.round(-turn * 18 / Math.PI) * 10}deg)">▲</i> ${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`}`}</span>`; } this.show(txt);
   }
   show(txt) { if (txt === this.txt) return; this.txt = txt; this.hud.innerHTML = txt; this.hud.classList.toggle('hidden', !txt); }
