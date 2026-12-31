@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { seasonUniforms } from '../core/shaders.js';
 import { DRAW, slim } from '../core/rig.js';
 
-const CELL = 128, PROPS = 3; // m: goods and props are drawn less far than buildings
+const CELL = 128, ROOM = 10, PROPS = 3; // m: goods and props are drawn less far than buildings
 export { DRAW } from '../core/rig.js';
 const bakes = [], glowU = { value: new Float32Array([1, 0, 0, 0]) };
 export const setGlow = (signs, lamps) => { glowU.value[0] = signs; glowU.value[1] = lamps; };
@@ -75,10 +75,10 @@ export function* batchSteps(root, exclude = [], opt = {}) { // opt.hot: things t
     if (++seen % 12 === 0) yield;
     const M = _m.multiplyMatrices(inv, o.matrixWorld).clone(), flip = M.determinant() < 0; _n3.getNormalMatrix(M); if (!G.boundingSphere) G.computeBoundingSphere(); _s.copy(G.boundingSphere).applyMatrix4(M); const at = _s.center, R = _s.radius; if (!(R < 90)) continue;
     let room = -1; if (R < 5) { if (!G.boundingBox) G.computeBoundingBox(); _box.copy(G.boundingBox).applyMatrix4(o.matrixWorld); const wx = (_box.min.x + _box.max.x) / 2, wz = (_box.min.z + _box.max.z) / 2; room = rooms.findIndex((r) => _box.min.y > r.y0 - 0.3 && _box.max.y < r.y1 + 1 && g.physics.inBox(r, wx, wz, -0.2 - Math.min(1.5, R * 0.5))); }
-    const size = R < PROPS ? 'p' : 'b', cell = room >= 0 ? 'r' + room : size + Math.floor(at.x / CELL) + ',' + Math.floor(at.z / CELL), parts = Array.isArray(o.material) ? G.groups : [{ start: 0, count: Infinity, materialIndex: 0 }], total = G.index ? G.index.count : A.position.count, cuts = [];
+    const size = R < PROPS ? 'p' : 'b', tiny = room >= 0 && R < 0.3, cell = room >= 0 ? 'r' + room + (tiny ? 't' : '') + Math.floor(at.x / ROOM) + ',' + Math.floor(at.z / ROOM) : size + Math.floor(at.x / CELL) + ',' + Math.floor(at.z / CELL), parts = Array.isArray(o.material) ? G.groups : [{ start: 0, count: Infinity, materialIndex: 0 }], total = G.index ? G.index.count : A.position.count, cuts = [];
     for (const part of parts) {
       const m = mats[part.materialIndex || 0], img = m.map?.image, wide = img ? (img.width / img.height >= 1.5 || img.width > 260 ? 1 : 0) : 0, kind = m.transparent ? 'glass' : m.alphaTest > 0 ? 'cut' : 'solid', key = cell + kind + wide; if (!m) continue;
-      let B = buckets.get(key); if (!B) { buckets.set(key, (B = new Bucket(key, kind, wide))); B.far = size === 'p' ? 90 : 1e9; B.room = room >= 0 ? rooms[room] : null; }
+      let B = buckets.get(key); if (!B) { buckets.set(key, (B = new Bucket(key, kind, wide))); B.far = tiny ? 9 : size === 'p' ? 90 : 1e9; B.room = room >= 0 ? rooms[room] : null; }
       const layer = img ? books[wide].add(img) : 0; let tm = null, clampU = 0, clampV = 0; if (img) { m.map.updateMatrix(); tm = m.map.matrix.elements; if (m.map.wrapS === THREE.ClampToEdgeWrapping || m.map.repeat.x === 1) clampU = 0.5 / books[wide].w; if (m.map.wrapT === THREE.ClampToEdgeWrapping || m.map.repeat.y === 1) clampV = 0.5 / books[wide].h; }
       const basic = m.isMeshBasicMaterial, cls = signs.has(m) ? 102 : lamps.has(m) ? 255 : 0, em = m.emissive, k = cls ? 1 : m.emissiveIntensity ?? 1, col = basic ? [0, 0, 0, 0] : [m.color.r, m.color.g, m.color.b], glow = basic ? [m.color.r, m.color.g, m.color.b].map((v) => b8(v / 4)) : em ? [em.r, em.g, em.b].map((v) => b8(v * k / 4)) : [0, 0, 0], op = Math.round((m.transparent ? m.opacity : 1) * 255);
       const snow = Math.round((m.userData.snow || 0) * 127), from = part.start, to = Math.min(total, part.start + part.count), v0 = B.p.length / 3, i0 = B.ix.length, VC = m.vertexColors ? A.color : null, sides = m.side === THREE.DoubleSide ? [0, 1] : m.side === THREE.BackSide ? [1] : [0];
@@ -131,7 +131,7 @@ export function checkBaked(obj) { let top = obj; while (top.parent && !top.paren
 export function dropBaked(root) { const i = bakes.findIndex((b) => b.root === root); if (i >= 0) bakes.splice(i, 1); }
 // far: how far buildings are drawn. room: the one you're standing in
 export function cullBaked(cam, far, room) {
-  for (const b of bakes) { if (!b.root.visible) continue; for (const l of b.list) { const B = l.box, d = Math.hypot(Math.max(B.min.x - cam.x, 0, cam.x - B.max.x), Math.max(B.min.z - cam.z, 0, cam.z - B.max.z)); l.mesh.visible = l.room ? l.room === room || d < 14 : d < Math.min(l.far, far, room ? 120 : 1e9); if (l.pre) l.pre.visible = !!room && d < 1 && l.mesh.visible; } }
+  for (const b of bakes) { if (!b.root.visible) continue; for (const l of b.list) { const B = l.box, d = Math.hypot(Math.max(B.min.x - cam.x, 0, cam.x - B.max.x), Math.max(B.min.z - cam.z, 0, cam.z - B.max.z)); l.mesh.visible = l.room ? d < l.far && (l.room === room || d < 14) : d < Math.min(l.far, far, room ? 120 : 1e9); if (l.pre) l.pre.visible = !!room && d < 1 && l.mesh.visible; } }
 }
 
 // ---------------------------------------------------------------- moving models

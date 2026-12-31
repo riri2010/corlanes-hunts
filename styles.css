@@ -41,7 +41,7 @@ kbd{display:inline-block;font:700 12px Barlow,sans-serif;background:#f2ead6;colo
 #clock{font:700 22px "Barlow Condensed"}
 #wx{font-size:13px;color:var(--dim)}
 #wind{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:4px;font-size:13px}
-#minimap{display:block;margin:8px 0 0 auto;width:170px;height:170px;border-radius:50%;border:2px solid rgba(242,234,214,.55);box-shadow:0 2px 12px rgba(0,0,0,.45);background:#3c4636}
+#minimap{display:block;margin:8px 0 0 auto;width:170px;height:170px;border-radius:50%;border:2px solid rgba(242,234,214,.55);background:#3c4636}
 #money{font:700 18px "Barlow Condensed";color:var(--gold);margin-top:2px}
 #needs{position:absolute;left:16px;bottom:16px;display:flex;flex-direction:column;gap:5px;width:190px}
 .need{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:6px;font:600 12px Barlow}

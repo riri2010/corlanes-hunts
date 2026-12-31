@@ -26,7 +26,7 @@ export class UI {
     setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 700); }, 5200 + msg.length * 30);
   }
   subtitle(text, dur = 4) { const el = $('subtitle'); el.textContent = text; el.classList.remove('hidden'); clearTimeout(this._sub); this._sub = setTimeout(() => el.classList.add('hidden'), dur * 1000); }
-  setPrompt(t) { const el = $('prompt'); if (!t) { el.classList.add('hidden'); return; } el.classList.remove('hidden'); el.innerHTML = t.replace(/\[([A-Z0-9]+)\]/g, '<kbd>$1</kbd>'); }
+  setPrompt(t) { if (t === this._prompt) return; this._prompt = t; /* writing the same words again made the browser lay out and paint the page in every picture */ const el = $('prompt'); if (!t) { el.classList.add('hidden'); return; } el.classList.remove('hidden'); el.innerHTML = t.replace(/\[([A-Z0-9]+)\]/g, '<kbd>$1</kbd>'); }
   openPhone() { // P: your phone. Call Dale to haul a vehicle or horse, or the feed store for cattle.
     const g = this.game; if (this.isOpen() || g.vehicles?.testDrive) return; g.audio?.click?.();
     this.panel('<div class="pbox" style="width:min(420px,92vw)"><div class="phead"><h2>📞 Phone</h2><span class="muted">One bar of signal. It will do.</span></div><div class="pbody"><div style="display:flex;flex-direction:column;gap:8px"><button class="primary" data-ph="dale">Call Dale: haul my trucks, bikes & horses</button><button data-ph="feed">Call Fireweed Feed: buy or sell cattle</button></div></div><div class="pfoot"><button data-close>Hang up</button></div></div>', (el) => {

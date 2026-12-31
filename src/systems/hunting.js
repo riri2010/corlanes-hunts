@@ -284,7 +284,7 @@ export class Hunting {
     const g = this.game; const el = document.getElementById('binoInfo'); const cam = g.camera;
     let txt = `${this.binoZoom}x`; if (this.rangeTxt && performance.now() - this.rangeT < 6000) txt += ` · RANGE ${this.rangeTxt}`; else if (g.inventory.has('rangefinder')) txt += ' · R: range';
     this._idT = (this._idT || 0) - 1; if (this._idT <= 0 && g.animals) { this._idT = 10; const o = cam.getWorldPosition(new THREE.Vector3()); const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())); this.ray.set(o, dir); this.ray.far = 700; const h = this.ray.intersectObjects(g.animals.raycastTargets(), true)[0]; const a = h?.object.userData.animal; this._idTxt = a ? `${a.label()}${a.dead ? ' (down)' : a.bird ? '' : ` · ~${Math.round(a.kg * 2.2)} lb`}` : ''; }
-    if (this._idTxt) txt = `${this._idTxt}<br>${txt}`; el.innerHTML = txt;
+    if (this._idTxt) txt = `${this._idTxt}<br>${txt}`; if (txt !== this._binoTxt) { this._binoTxt = txt; el.innerHTML = txt; }
   }
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
