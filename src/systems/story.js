@@ -12,6 +12,7 @@ import { warmCreatures } from '../entities/monsterBody.js';
 import { Tex } from '../core/textures.js';
 import { Mine } from '../story/mine.js';
 import { Run } from '../story/run.js';
+import { Deer } from '../story/deer.js';
 import { clamp, fmtMoney, lerp, wrapAngle } from '../core/utils.js';
 
 const CAM = [-686, -593.5], TREE = [-786, -725], CAMP = [-1008, -872], BACK = [40, 166], PAY = 5000, BUCKLE = 'buckle_night', BIG = 7;
@@ -44,12 +45,14 @@ function glow(draw, w = 128, h = 128) { const c = document.createElement('canvas
 
 export class Story {
   constructor(game) {
-    this.game = game; this.chapters = {}; for (const C of [Mine, Run]) { const c = new C(this); this.chapters[c.n] = c; } this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
+    this.game = game; this.chapters = {}; for (const C of [Mine, Run, Deer]) { const c = new C(this); this.chapters[c.n] = c; } this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
     const el = (this.hud = document.createElement('div')); el.id = 'storyHud'; el.className = 'hidden'; document.getElementById('topright').append(el);
   }
   get S() { return this.game.stats?.story; } // { ch, step, found: {tent, book, boot}, hold, done: last chapter finished }
   get step() { const S = this.S; return S && S.step !== 'end' ? S.step : null; }
   get C() { return this.step && this.S.ch > 1 ? this.chapters[this.S.ch] : null; } // the chapter you are in, after the first
+  // the chapter Greg offers: the one picked on the home screen, or the next one you have not finished
+  get next() { const S = this.S; if (!S || S.step !== 'end') return null; if (S.want) return this.chapters[S.want] || null; for (const from of [S.done + 1, 2]) for (let n = from; n < 9; n++) if (this.chapters[n] && !S.fin?.[n] && (S.fin || n > S.done)) return this.chapters[n]; return null; }
   more(n) { return this.chapters[n] ? `Talk to Greg when you are ready for chapter ${n}.` : `To be continued in chapter ${n}...`; }
   // the headlamp, a shot, and the light: only a chapter that is on cares
   get lampK() { return this.C?.lampK ?? 1; }
@@ -80,7 +83,7 @@ export class Story {
       { label: 'What do you think it is?', fn: () => say('I would have said a bear. But Hank will not go near the back door, and Hank is not scared of anything except the vacuum. Would you drive up there and find my camera? I would go myself, but... well. I do not want to.', [
         { label: 'I will find it. (Start chapter 1)', fn: () => { end(); this.start(); } }, { label: 'Not right now.', fn: end }]) },
       { label: 'Not right now.', fn: end }]) };
-    if (this.C) return this.C.gregSays(end); const next = S.step === 'end' && this.chapters[S.done + 1]; if (next) return next.offer(end);
+    if (this.C) return this.C.gregSays(end); const next = this.next; if (next) return next.offer(end);
     if (S.done > 1) return { label: '⭐ STORY: What happens now, Greg?', fn: () => say('I do not know, Boss. But it is not over. Get some rest while you can.', [{ label: `To be continued in chapter ${S.done + 1}...`, fn: end }]) };
     if (S.done) return { label: '⭐ STORY: What was that thing, Greg?', fn: () => say('I have been thinking about it all day. Those trees out back were snapped off as high as my roof. Old Amos says it came down from under the mountain. Keep your doors locked, Boss. This is not over.', [{ label: 'To be continued in chapter 2...', fn: end }]) };
     if (s === 'greg') return { label: '⭐ STORY: I found the memory card.', fn: () => { end(); this.pictures(0); } };

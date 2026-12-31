@@ -111,6 +111,7 @@ export class UI {
   }
   showRadio() { this._radioShow = 6; }
   hintText() {
+    if (this.game.story?.C?.beast) return this.game.story.S.part === 4 ? 'Keep the mouse on his eyes. Hands off the keys' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>E</kbd> eat/drink · <kbd>C</kbd> lie down · orange = smell · white = sound · red = he sees you';
     const g = this.game, p = g.player;
     if (p.vehicle?.hint) return p.vehicle.hint();
     if (p.vehicle) return `<kbd>W</kbd><kbd>S</kbd> throttle/brake · <kbd>Space</kbd> handbrake · <kbd>H</kbd> lights · <kbd>N</kbd> radio · <kbd>]</kbd> next song · <kbd>V</kbd> camera · <kbd>E</kbd> exit`;

@@ -14,7 +14,7 @@ import { SPECIES, diff } from '../entities/animals.js';
 import { joint } from '../entities/animalModels.js';
 import { dirTo } from './huntlog.js';
 
-const CALL_SOUND = { elk: 'elk', elkcow: 'elkcow', moose: 'moose', deer: 'deergrunt', rattle: 'rattle', duck: 'duck', goose: 'goose', predator: 'predator' };
+const CALL_SOUND = { elk: 'elk', elkcow: 'elkcow', moose: 'moose', deer: 'deergrunt', rattle: 'rattle', duck: 'duck', goose: 'goose', predator: 'predator', calm: 'whistle' };
 const WEAPONS = ['rifle_3006', 'rifle_308', 'rifle_300wm', 'rifle_243', 'rifle_3030', 'rifle_65cm', 'rifle_7mm', 'rifle_22lr', 'shotgun_12', 'shotgun_ou', 'shotgun_slug', 'pistol_9mm', 'pistol_45', 'pistol_10mm', 'revolver_357', 'revolver_44', 'muzzle_inline', 'muzzle_flint', 'muzzle_capball', 'bow_compound', 'supercharger'];
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const bearing = (yaw) => DIRS[Math.round((((Math.atan2(Math.sin(yaw), -Math.cos(yaw)) * 180 / Math.PI) + 360) % 360) / 45) % 8]; // yaw: model forward (sin,cos)
@@ -271,7 +271,7 @@ export class Hunting {
     const fat = g.animals?.callFatigue ?? 1;
     g.ui.note(`You use the ${d.name.toLowerCase()}.${fat < 0.4 ? ' Easy, you\'re overcalling. Animals get suspicious.' : ''}${n ? '' : ''}`, 'info');
     const ans = n && g.animals.answered; if (ans) setTimeout(() => { if (ans.dead) return; const d2 = ans.pos.distanceTo(g.player.pos); g.ui.note(`Something answers from the ${dirTo(g.player.pos, ans.pos)}, about ${Math.round(d2 / 50) * 50 || 50} m. It's coming to look. Sit still!`, 'good'); }, 2500); else if (!n && fat >= 0.4) setTimeout(() => g.ui.note('No answer. Try again in a bit, or somewhere else.', 'info'), 4000);
-    this.callsMade = (this.callsMade || 0) + 1;
+    if (d.call === 'calm') g.animals.callFatigue = Math.max(fat, 0.5); this.callsMade = (this.callsMade || 0) + 1;
   }
   inspectSign() {
     const g = this.game, p = g.player; if (!g.animals) return false;

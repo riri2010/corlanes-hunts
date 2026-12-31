@@ -364,6 +364,7 @@ addEventListener('keydown', (e) => { if (e.code === 'Escape' && game.ui?.isOpen(
 
 // ---------------------------------------------------------------- loop
 let accHours = 0, stTick = 0;
+const WILD = ['bigfoot', 'yeti', 'wendigo', 'skinwalker', 'cocainebear']; // they keep out of the way while a story chapter has you
 function loop() {
   requestAnimationFrame(loop);
   const g = game, real = g.clock.getDelta(), dt = Math.min(real, 0.05); const { player, camera } = g;
@@ -378,7 +379,7 @@ function loop() {
       if (!g.rodeo.on) g.hunting.update(dt);
     } else if (!player.vehicle && !g.killcam.busy) player.updateCamera(dt);
     g.vehicles.update(dt); g.oldman.update(); g.story.update(dt); if (live && !g.rodeo.on) { g.fishing?.update(dt); g.spearfish?.update(dt); } g.business?.update(dt);
-    g.greg.update(dt); g.haycrew?.update(dt); g.derby.update(dt); g.rodeo.update(live ? dt : 0); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); g.bigfoot.update(dt); g.yeti?.update(dt); g.wendigo?.update(dt); g.skinwalker?.update(dt); g.cocainebear?.update(dt); g.mp?.update(dt); g.jumpscare?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.ufo?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); g.cryptids.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
+    g.greg.update(dt); g.haycrew?.update(dt); g.derby.update(dt); g.rodeo.update(live ? dt : 0); g.hank.update(dt); g.cash.update(dt); g.dale.update(dt); g.rockit?.update(dt); g.dogs.update(dt); { const Q = g.story.C?.locked; for (const k of WILD) { const m = g[k]; if (!Q) m?.update(dt); else if (m && m.state !== 'gone') m.hide(); } } g.mp?.update(dt); g.jumpscare?.update(dt); g.rougarou?.update(dt); g.elilbon?.update(dt); g.ufo?.update(dt); g.plains?.update?.(dt); g.airfield?.update(dt); g.trophywall?.update(dt); if (live) g.weatherfauna?.update(dt); g.photos?.update(dt); g.cryptids.update(dt); if (live) { g.seamonster?.update(dt); } g.yachting?.update(dt); g.swamps?.update(dt); g.farm?.update(dt); g.ranch?.update(dt); g.tour?.update(dt); for (const t of g.townsfolk) t.update(dt);
     const agents = [player.vehicle ? player.vehicle.pos : player.pos, g.greg.visible ? g.greg.pos : null, g.hank.agentPos, g.cash.agentPos, g.rockit?.agentPos, ...g.dogs.agents, g.bigfoot.agentPos, g.yeti?.agentPos, g.wendigo?.agentPos, g.rougarou?.agentPos, g.elilbon?.agentPos, g.dale.visible ? g.dale.pos : null];
     for (const d of g.slidingDoors || []) d.update(dt, agents);
     for (const d of g.doors || []) d.update(dt);

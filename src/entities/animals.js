@@ -110,6 +110,7 @@ class Animal {
   get eyePos() { return new THREE.Vector3(this.pos.x, this.pos.y + this.S.q.height * this.scale * 1.25, this.pos.z); }
   // ---------------------------------------------- senses
   sense(dt) {
+    if ((this.game.story?.C?.beast || (this.mgr.calm > 0 && this.S.antlers)) && this.S.prey) return { gain: 0, why: null, d: 999 }; // you are one of them, or you have the deer whistle
     const g = this.game, p = g.player, W = g.weather; const pp = p.vehicle ? p.vehicle.pos : p.pos;
     const dx = pp.x - this.pos.x, dz = pp.z - this.pos.z, d = Math.hypot(dx, dz) || 0.01;
     let gain = 0, why = null;
@@ -241,6 +242,7 @@ class Animal {
   }
   callResponse() { const S = this.S; if (this.male && S.soundM) this.game.audio?.animal(S.soundM, this.pos, 1.3); else if (S.sound) this.game.audio?.animal(S.sound, this.pos, 1); }
   hearCall(kind, from) {
+    if (kind === 'calm') { if (this.dead || !this.S.antlers || this.pos.distanceTo(from) > 450) return false; this.aware = 0; this.state = 'investigate'; const a = rand(0, 6.28), r = rand(3, 7); this.target = from.clone().add(new THREE.Vector3(Math.sin(a) * r, 0, Math.cos(a) * r)); this.timer = 240; return true; }
     if (this.dead || this.state === 'flee' || !this.S.calls?.includes(kind)) return false;
     const g = this.game, m = g.time.month; const d = this.pos.distanceTo(from);
     let range = 300, chance = 0.35;
@@ -467,6 +469,7 @@ export class Animals {
     for (const b of this.birds) if (!b.dead && b.pos.distanceTo(pos) < 300 * loud) b.flush(pos);
   }
   onCall(kind, pos) {
+    if (kind === 'calm') this.calm = 180; // three minutes
     this.answered = null;
     this.calls.unshift({ kind, pos: pos.clone(), t: this.game.time.total }); this.calls.length = Math.min(this.calls.length, 6);
     let n = 0; for (const a of this.list) if (a.hearCall(kind, pos)) { n++; if (!this.answered || a.pos.distanceTo(pos) < this.answered.pos.distanceTo(pos)) this.answered = a; }
@@ -485,6 +488,7 @@ export class Animals {
   }
   // ---------------------------------------------- per frame
   update(dt) {
+    if (this.calm > 0) this.calm -= dt;
     const g = this.game; const p = g.player.vehicle ? g.player.vehicle.pos : g.player.pos;
     if (this.spawnQueue?.length) this.spawnQueue.shift()();
     this.spawnT -= dt; if (this.spawnT <= 0) { this.spawnT = 2.5; if (!this.spawnQueue?.length) this.spawnAround(); this.signs.update(g); }

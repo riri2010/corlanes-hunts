@@ -327,7 +327,14 @@ body.wardrobe :is(#needs,#hint,#equip,#topright,#compass,#crosshair,#prompt,#det
 #storyBig b.on{background:#ffd21e;color:#1a1200;border-color:#ffd21e;text-shadow:none}
 body.inset :is(#compass,#clock,#wx,#wind,#minimap,#detect,#vehHud,#radioHud){display:none!important}
 body.caught #storyBig{opacity:0}
-#runHud{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:12;display:none;gap:18px;align-items:center;pointer-events:none;font:700 17px/1 "Barlow Condensed";letter-spacing:.05em;color:#f4ecd8;background:rgba(10,12,12,.62);padding:9px 16px;border-radius:8px;white-space:nowrap}
-#runHud.on{display:flex}#runHud .hot{color:#ff7a4a}#runHud small{opacity:.7}
-#runHud b{display:inline-block;width:120px;height:9px;margin-left:6px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden;vertical-align:1px}#runHud b i{display:block;height:100%}
-body:is(.caught,.titled) #runHud{display:none}
+.storyBar{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:12;display:none;gap:18px;align-items:center;pointer-events:none;font:700 17px/1 "Barlow Condensed";letter-spacing:.05em;color:#f4ecd8;background:rgba(10,12,12,.62);padding:9px 16px;border-radius:8px;white-space:nowrap}
+.storyBar.on{display:flex}.storyBar .hot{color:#ff7a4a}.storyBar small{opacity:.7}
+.storyBar b{display:inline-block;width:120px;height:9px;margin-left:6px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden;vertical-align:1px}.storyBar b i{display:block;height:100%}
+body:is(.caught,.titled) .storyBar{display:none}
+#whiteOut{position:fixed;inset:0;z-index:19;background:#fbf7ee;opacity:0;pointer-events:none}
+#senses{position:fixed;left:50%;top:50%;width:min(64vh,520px);height:min(64vh,520px);transform:translate(-50%,-50%);z-index:8;pointer-events:none;display:none}
+#senses i{--c:#fff;--w:13deg;position:absolute;inset:0;border-radius:50%;opacity:0;transition:opacity .25s;background:conic-gradient(from calc(var(--w) * -1),transparent 0,var(--c) 30%,var(--c) 70%,transparent 100%) no-repeat;background:conic-gradient(from calc(var(--w) * -1),var(--c) calc(var(--w) * 2),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent 91%,#000 92.5%,#000 98.5%,transparent 100%);mask:radial-gradient(closest-side,transparent 91%,#000 92.5%,#000 98.5%,transparent 100%)}
+#senses .smell{--c:#ff9a2e}#senses .hear{--c:#eef4ff}#senses .red{--c:#ff3b24}#senses .aim{animation:sense .28s infinite alternate}@keyframes sense{to{opacity:.35}}
+body.eyes::after{content:"";position:fixed;inset:0;z-index:6;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,.72))}
+body:is(.caught,.titled) :is(#senses){display:none!important}
+body.deer :is(#needs,#crosshair,#equip){display:none!important}
