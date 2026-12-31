@@ -11,6 +11,7 @@ import { Creature } from '../entities/creature.js';
 import { warmCreatures } from '../entities/monsterBody.js';
 import { Tex } from '../core/textures.js';
 import { Mine } from '../story/mine.js';
+import { Run } from '../story/run.js';
 import { clamp, fmtMoney, lerp, wrapAngle } from '../core/utils.js';
 
 const CAM = [-686, -593.5], TREE = [-786, -725], CAMP = [-1008, -872], BACK = [40, 166], PAY = 5000, BUCKLE = 'buckle_night', BIG = 7;
@@ -43,7 +44,7 @@ function glow(draw, w = 128, h = 128) { const c = document.createElement('canvas
 
 export class Story {
   constructor(game) {
-    this.game = game; this.chapters = {}; for (const C of [Mine]) { const c = new C(this); this.chapters[c.n] = c; } this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
+    this.game = game; this.chapters = {}; for (const C of [Mine, Run]) { const c = new C(this); this.chapters[c.n] = c; } this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
     const el = (this.hud = document.createElement('div')); el.id = 'storyHud'; el.className = 'hidden'; document.getElementById('topright').append(el);
   }
   get S() { return this.game.stats?.story; } // { ch, step, found: {tent, book, boot}, hold, done: last chapter finished }

@@ -96,6 +96,9 @@ const ACCESSORIES = {
   cooler: { name: 'Mounted cooler box', price: 420, types: ['truck', 'atv', 'sxs', 'sled'], desc: 'Meat in the vehicle cargo spoils 10x slower.' },
   gunrack: { name: 'Rifle scabbard / gun rack', price: 160, types: ['truck', 'atv', 'sxs', 'bike', 'sled', 'horse'], desc: 'Look the part.' },
 };
+// story trucks (story/run.js): never for sale
+VEHICLES.greg_truck = { ...VEHICLES.truck_iron, name: 'Delivery Truck', story: true, price: 0, power: 420, top: 37, grip: 1.2, mass: 2600 };
+VEHICLES.truck_chase = { ...VEHICLES.truck_4x4, name: 'Blackout 3500 Chase Truck', story: true, price: 0, color: 0x060608, power: 900, top: 78, slick: 0.12, grip: 1.25, mass: 2700, desc: 'It chased you all the way from Edmonton, and then it was in a ditch with the keys in it. Black on black, very fast, and nobody has come back for it. You can only win this one: finish chapter 3 of the story.' };
 export const PAINTS = [0x7a2a1a, 0xe8e8e2, 0x1a1a1a, 0x2c4a6a, 0x3f5a2f, 0xc8302a, 0x8a8a84, 0x5a4a32, 0xd8a02a, 0xe8772e, 0x2a6a6a, 0x4a2a5a];
 
 // race number plate texture (white plate, bold black digits with a coloured edge)
@@ -825,14 +828,14 @@ export class Vehicles {
     });
   }
   openCatalog(back) {
-    const g = this.game; const rows = Object.entries(VEHICLES).filter(([, d]) => !d.cobus && !d.marina && !d.derby).map(([k, d]) => `<div class="row"><div><b>${esc(d.name)}</b><small>${esc(d.desc)}</small></div><div style="display:flex;gap:6px;align-items:center"><span class="price">${fmtMoney(d.price)}</span>${d.type !== 'horse' ? `<button data-test="${k}">Test</button>` : ''}<button data-buy="${k}" class="primary">Buy</button></div></div>`).join('');
+    const g = this.game; const rows = Object.entries(VEHICLES).filter(([, d]) => !d.cobus && !d.marina && !d.derby && !d.story).map(([k, d]) => `<div class="row"><div><b>${esc(d.name)}</b><small>${esc(d.desc)}</small></div><div style="display:flex;gap:6px;align-items:center"><span class="price">${fmtMoney(d.price)}</span>${d.type !== 'horse' ? `<button data-test="${k}">Test</button>` : ''}<button data-buy="${k}" class="primary">Buy</button></div></div>`).join('');
     g.ui.panel(`<div class="pbox"><div class="phead"><h2>Northern Ridge · Inventory</h2><span class="muted">All prices + 5% GST · ${fmtMoney(g.economy.money)} available</span></div><div class="pbody"><div class="list">${rows}</div></div><div class="pfoot"><button data-close>Done</button></div></div>`, (el) => {
       el.querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => this.buy(b.dataset.buy));
       el.querySelectorAll('[data-test]').forEach((b) => b.onclick = () => { g.ui.onClose = null; g.ui.close(); back && back(); this.startTest(b.dataset.test); });
     }, back);
   }
   openTestDrive(back) {
-    const g = this.game; const ks = Object.keys(VEHICLES).filter((k) => VEHICLES[k].type !== 'horse' && !VEHICLES[k].cobus && !VEHICLES[k].marina && !VEHICLES[k].derby);
+    const g = this.game; const ks = Object.keys(VEHICLES).filter((k) => VEHICLES[k].type !== 'horse' && !VEHICLES[k].cobus && !VEHICLES[k].marina && !VEHICLES[k].derby && !VEHICLES[k].story);
     g.ui.dialogue('Dale', 'Northern Ridge Powersports & Auto', 'Sure thing! Pick one and I\'ll pull it around front. You\'ve got about three minutes. Bring it back in one piece!', [...ks.slice(0, 9).map((k) => ({ label: VEHICLES[k].name, fn: () => { back && back(); this.startTest(k); } })), { label: 'Never mind.', fn: () => back && back() }]);
   }
   startTest(kind, paint, site) {

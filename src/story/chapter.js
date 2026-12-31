@@ -12,6 +12,7 @@ export class Chapter {
   say(who, sub, text, opts) { this.g.ui.dialogue(who, sub, text, opts.filter(Boolean)); }
   greg(text, opts) { this.say('Greg', `Chapter ${this.n}: ${this.title}`, text, opts); }
   sub(t, n = 4) { this.g.ui.subtitle(t, n); }
+  big(t) { let e = document.getElementById('storyBig'); if (!e) { e = document.createElement('div'); e.id = 'storyBig'; document.body.append(e); } if (this.elT === t && t) return; this.elT = t; if (t) e.innerHTML = t; e.classList.toggle('on', !!t); } // an order across the screen
   note(t, k = 'info') { this.g.ui.note(t, k); }
   snd(kind, pos = null, v = 1) { this.g.audio?.animal(kind, pos, v); }
   tone(o) { if (this.g.audio?.ok?.()) this.g.audio.tone(o); }
@@ -28,7 +29,7 @@ export class Chapter {
   end() { if (this.group) { this.g.scene.remove(this.group); this.group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); this.group = null; } for (const p of this.spots) this.g.interact.removeProximity(p); this.spots = []; }
   spot(pos, prompt, action, range = 2.6) { const p = this.g.interact.addProximity({ pos, range, prompt, action }); this.spots.push(p); return p; }
   unspot(p) { this.g.interact.removeProximity(p); this.spots = this.spots.filter((q) => q !== p); }
-  reset() { this.timers = []; this.end(); }
+  reset() { this.timers = []; this.end(); this.big(''); }
   build() {}
   update() {}
   frame() {}

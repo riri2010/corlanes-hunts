@@ -42,6 +42,8 @@ export function layTrack() {
 export class Mine extends Chapter {
   constructor(story) { super(story, 2, 'The Voice in the Mine'); this.lampK = 1; this.taps = 0; }
 
+  get locked() { return !!this.place?.on; }
+
   // ================================================================ out in the world
   get goal() {
     const s = this.step; if (this.place?.on) return { text: this.task || 'Find Danny' };
@@ -183,7 +185,6 @@ export class Mine extends Chapter {
   caught() { // it has you. Black, and back to the last checkpoint
     const g = this.g; if (g.jumpscare.busy) return; this.dark = null; this.big(''); if (this.sk) this.sk.group.visible = false; const again = () => { g.ui.fade(1); setTimeout(() => { if (this.place?.on && this.step === 'mine') { this.down(); this.sub(pick(['You wake up in the dark. Something let you go. Something wants you to keep looking.', 'You wake up on the cold rock. Your headlamp is still on.']), 5); } g.ui.fade(0); }, 900); }; g.jumpscare.play('skinwalker', this.sk ? { model: this.sk.group } : null, again);
   }
-  big(t) { if (!this.el) { this.el = document.createElement('div'); this.el.id = 'storyBig'; document.body.append(this.el); } if (this.elT === t) return; this.elT = t; this.el.innerHTML = t; this.el.classList.toggle('on', !!t); }
 
   // ---------------------------------------------------------------- the two Dannys
   meet() {

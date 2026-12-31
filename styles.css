@@ -327,3 +327,7 @@ body.wardrobe :is(#needs,#hint,#equip,#topright,#compass,#crosshair,#prompt,#det
 #storyBig b.on{background:#ffd21e;color:#1a1200;border-color:#ffd21e;text-shadow:none}
 body.inset :is(#compass,#clock,#wx,#wind,#minimap,#detect,#vehHud,#radioHud){display:none!important}
 body.caught #storyBig{opacity:0}
+#runHud{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:12;display:none;gap:18px;align-items:center;pointer-events:none;font:700 17px/1 "Barlow Condensed";letter-spacing:.05em;color:#f4ecd8;background:rgba(10,12,12,.62);padding:9px 16px;border-radius:8px;white-space:nowrap}
+#runHud.on{display:flex}#runHud .hot{color:#ff7a4a}#runHud small{opacity:.7}
+#runHud b{display:inline-block;width:120px;height:9px;margin-left:6px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden;vertical-align:1px}#runHud b i{display:block;height:100%}
+body:is(.caught,.titled) #runHud{display:none}

@@ -172,7 +172,7 @@ export class Property {
   }
   travel(dest, look, msg) {
     const g = this.game, p = g.player, ui = g.ui;
-    if (!g.playing || !dest) return;
+    if (!g.playing || !dest) return; if (g.story?.C?.locked) { ui.note('Not now, Boss. You are in the middle of the story.', 'bad'); return; }
     if (this._going) return; this._going = true;
     if (ui.isOpen()) ui.close();
     ui.fade(1);

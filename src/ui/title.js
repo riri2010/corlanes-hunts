@@ -2,7 +2,7 @@
 import { esc } from '../core/utils.js';
 import { Vehicle, VEHICLES } from '../entities/vehicles.js';
 
-const CHAPTERS = [['The Missing Camera', "Greg's trail camera went quiet. Go and find out why."], ['The Voice in the Mine', 'Danny is calling for help. From inside the old mine.']];
+const CHAPTERS = [['The Missing Camera', "Greg's trail camera went quiet. Go and find out why."], ['The Voice in the Mine', 'Danny is calling for help. From inside the old mine.'], ['The Midnight Run', 'Get a locked crate home before sunrise. Something inside it is knocking.']];
 const SOON = 6; // chapters planned
 const svg = (d) => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PEAKS = svg('<path d="M3 39 17 15l8 13 5-8 15 19Z"/><path d="m12.5 22.800 4.500 4 4-5"/><circle cx="35" cy="11" r="4"/>'), EYES = svg('<path d="M4 23c4-7 11-8 16-1-4 6-11 7-16 1Z"/><path d="M44 23c-4-7-11-8-16-1 4 6 11 7 16 1Z"/><path d="M12.500 20v5M35.500 20v5"/><path d="M13 36l4 3 3.500-3 3.500 3 3.500-3 3.500 3 4-3"/>');
