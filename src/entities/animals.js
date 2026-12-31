@@ -477,7 +477,7 @@ export class Animals {
       if (d > 1000 && !(a.dead && a.tagged)) { a.remove(); this.list.splice(i, 1); continue; }
       if (a.dead && !a.tagged && g.time.total - a.diedAt > 60 * 36) { a.remove(); this.list.splice(i, 1); continue; }
       if (a.harvested) { a.remove(); this.list.splice(i, 1); continue; }
-      a.update(dt, d > 220);
+      if (d > 110 && !a.dead) { a._w = (a._w || 0) + dt; if (a._w >= 0.09) { a.update(Math.min(a._w, 0.12), d > 220); a._w = 0; } } else a.update(dt, d > 220); // the far ones, lost in the fog, only think about ten times a second
       if (!a.dead && d < 300) maxA = Math.max(maxA, a.state === 'flee' ? 1 : a.aware);
     }
     for (let i = this.birds.length - 1; i >= 0; i--) { const b = this.birds[i]; const d = b.pos.distanceTo(p); if (d > 800) { b.remove(); this.birds.splice(i, 1); continue; } b.update(dt, d > 200); }

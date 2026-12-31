@@ -34,7 +34,7 @@ class NPC {
     if (d < range) { const rel = wrapAngle(Math.atan2(pl.x - this.pos.x, pl.z - this.pos.z) - this.yaw); this.st.look = clamp(rel, -1.1, 1.1); } else this.st.look = 0;
     return d;
   }
-  sync() { this.model.position.copy(this.pos); this.model.rotation.y = this.yaw; this.model.visible = this.visible && this.pos.distanceToSquared(this.game.camera.position) < 25600; }
+  sync() { this.model.position.copy(this.pos); this.model.rotation.y = this.yaw; this.model.visible = this.visible && this.pos.distanceToSquared(this.game.camera.position) < (this.game.player.interior ? 2500 : 25600); }
   distToPlayer() { return this.pos.distanceTo(this.game.player.pos); }
 }
 

@@ -406,12 +406,12 @@ function loop() {
     g.vehicles.traffic?.update(dt);
   }
   const wl = turn(4, dt, 30); if (wl) { updateLights(g, wl); lightCutouts(g.weather.daylight); turnHeads(g.camera); g.terrain.update(wl); }
-  const wet = g.weather.precip > 0.02 || !g.playing, ww = wet ? dt : turn(5, dt, 30); if (ww) g.weather.update(ww, camera.position); g.wakes?.update(dt, g.weather.daylight, innerHeight * 0.9);
+  const wet = g.weather.precip > 0.02 || !g.playing, ww = wet ? dt : turn(5, dt, 30); if (ww) { g.weather.update(ww, camera.position); } g.wakes?.update(dt, g.weather.daylight, innerHeight * 0.9);
   g.viewLimit.update(dt); const cap = g.viewCap || 1e9, viewDist = Math.min(VIEW, g.regionCap || 1e9, cap); // cap: the fog wall on really old PCs
   g.vegetation.update(camera.position, cap); g.backdrop.visible = cap > 1500 && (g.regions?.at || 'A') === 'A';
   g.terrain.updateTiles(camera.position, viewDist, g.viewCap ? 130 : 320, cap);
   updateDistanceCulling(g, dt, viewDist);
-  g.regions?.update(dt); if (g.playing && turn(6, dt, 60)) g.groundShade.update();
+  if (ww) g.regions?.update(ww); /* right after the weather: the city's smog goes on top of it */ if (g.playing && turn(6, dt, 60)) g.groundShade.update();
   g.grass.update(player.vehicle ? player.vehicle.pos : player.pos);
   g.audio.update(dt);
   g.viewLimit.apply();
@@ -435,12 +435,12 @@ function setupDistanceCulling(g) {
   g._cullT = 0;
 }
 function updateDistanceCulling(g, dt, viewDist) {
-  if (!g.cullList) return; g._cullT -= dt; if (g._cullT > 0) return; g._cullT = 0.2;
-  const cam = g.camera.position, room = g.playing ? g.player.interior : null, inside = !!room; cullBaked(cam, viewDist, room); watchBaked(cam);
+  if (!g.cullList) return; g._cullT -= dt; if (g._cullT > 0) return; g._cullT = 0.06; const part = (g._cullN = ((g._cullN ?? -1) + 1) % 4); // a quarter of the work at a time
+  const cam = g.camera.position, room = g.playing ? g.player.interior : null, inside = !!room; if (part === 0 || room !== g._cullRoom) { g._cullRoom = room; cullBaked(cam, viewDist, room); } if (part === 1) watchBaked(cam);
   { const h = hazeUniforms.uHazeColor.value; lampU.uLampK.value[3] = inside ? 0 : 0.028 * h.g * h.g; }
-  for (const e of g.cullList) {
-    // small props vanish sooner; indoors, nothing farther than 150 m can be seen anyway
-    const lim = Math.min(viewDist, e.r < 3 ? 90 : e.r < 10 ? 260 : viewDist, inside ? 150 : 1e9);
+  const L = g.cullList; for (let i = part; i < L.length; i += 4) { const e = L[i];
+    // small props vanish sooner; indoors, hardly anything farther than 50 m can be seen anyway
+    const lim = Math.min(viewDist, e.r < 3 ? 90 : e.r < 10 ? 260 : viewDist, inside ? 50 : 1e9);
     e.o._culled = e.c.distanceTo(cam) - e.r > lim;
   }
 }

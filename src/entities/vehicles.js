@@ -1376,7 +1376,7 @@ export class Vehicles {
     const g = this.game, p = g.player, inp = g.input; const v = p.vehicle;
     const cp = g.camera.position;
     for (const o of this.list) {
-      const d = o.pos.distanceTo(cp); o.model.visible = o === v || d < (o.owned ? 600 : 260);
+      const d = o.pos.distanceTo(cp); o.model.visible = o === v || d < (p.interior ? 50 : g.viewCap ? Math.min(260, g.viewCap + 10) : o.owned ? 600 : 260); // walls hide the rest while you're indoors, and the fog outdoors
       const still = o !== v && !o.isHorse && !o.tf && !o.robot; if (still !== o.model._still) { o.model._still = still; o.model._stillK = NaN; } // parked: nothing below it needs working out each frame (core/rig.js)
       if (o.tf) o.tfAnim(dt);
       if (o !== v) o.idle(dt);

@@ -131,7 +131,7 @@ export function checkBaked(obj) { let top = obj; while (top.parent && !top.paren
 export function dropBaked(root) { const i = bakes.findIndex((b) => b.root === root); if (i >= 0) bakes.splice(i, 1); }
 // far: how far buildings are drawn. room: the one you're standing in
 export function cullBaked(cam, far, room) {
-  for (const b of bakes) { if (!b.root.visible) continue; for (const l of b.list) { const B = l.box, d = Math.hypot(Math.max(B.min.x - cam.x, 0, cam.x - B.max.x), Math.max(B.min.z - cam.z, 0, cam.z - B.max.z)); l.mesh.visible = l.room ? d < l.far && (l.room === room || d < 14) : d < Math.min(l.far, far, room ? 120 : 1e9); if (l.pre) l.pre.visible = !!room && d < 1 && l.mesh.visible; } }
+  for (const b of bakes) { if (!b.root.visible) continue; for (const l of b.list) { const B = l.box, d = Math.hypot(Math.max(B.min.x - cam.x, 0, cam.x - B.max.x), Math.max(B.min.z - cam.z, 0, cam.z - B.max.z)); l.mesh.visible = l.room ? d < l.far && (l.room === room || d < 14) : d < Math.min(l.far, far, room ? 50 : 1e9); if (l.pre) l.pre.visible = !!room && d < 1 && l.mesh.visible; } }
 }
 
 // ---------------------------------------------------------------- moving models
