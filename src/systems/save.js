@@ -1,5 +1,6 @@
 // Save / load: three manual slots + an autosave for the open world and one for the story, so neither ever writes over the other. Stored in localStorage (with an in-memory fallback).
 import { fmtMoney } from '../core/utils.js';
+import { VEHICLES } from '../entities/vehicles.js';
 
 const KEY = 'corlanes-hunts-save-';
 const mem = {};
@@ -14,7 +15,7 @@ export class SaveSystem {
   exists(slot) { return !!store.get(this.key(slot)); }
   describe(slot) { const raw = store.get(this.key(slot)); if (!raw) return 'Empty'; try { const d = JSON.parse(raw); return d.meta?.text || 'Saved game'; } catch (e) { return 'Corrupt save'; } }
   // everything the home screen needs to know about the saves, newest first
-  list() { const out = []; for (const slot of ['auto', 'story', 0, 1, 2]) { const raw = store.get(this.key(slot)); if (!raw) continue; try { const d = JSON.parse(raw); out.push({ slot, real: d.meta?.real || 0, text: d.meta?.text || 'Saved game', mode: d.stats?.mode === 'story' ? 'story' : 'open', story: d.stats?.story || null }); } catch (e) {} } return out.sort((a, b) => b.real - a.real); }
+  list() { const out = []; for (const slot of ['auto', 'story', 0, 1, 2]) { const raw = store.get(this.key(slot)); if (!raw) continue; try { const d = JSON.parse(raw); out.push({ slot, real: d.meta?.real || 0, text: d.meta?.text || 'Saved game', mode: d.stats?.mode === 'story' ? 'story' : 'open', story: d.stats?.story || null, ride: (d.vehicles || []).filter((v) => VEHICLES[v.kind] && !['horse', 'boat', 'sled'].includes(VEHICLES[v.kind].type)).sort((a, b) => (b.uid === d.inVehicle) - (a.uid === d.inVehicle))[0] || null }); } catch (e) {} } return out.sort((a, b) => b.real - a.real); }
   get own() { return this.game.stats?.mode === 'story' ? 'story' : 'auto'; } // the autosave that belongs to the game you are in
   auto() { return this.save(this.own); }
   snapshot() {

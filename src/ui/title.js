@@ -2,18 +2,28 @@
 import { esc } from '../core/utils.js';
 import { Vehicle, VEHICLES } from '../entities/vehicles.js';
 
-const CHAPTERS = [['The Missing Camera', "Greg's trail camera went quiet. Go and find out why."], ['The Voice in the Mine', 'Danny is calling for help. Or something is.'], ['The Long Winter', 'It is waking up under the mountain.']], READY = 1; // how many can be played so far
+const CHAPTERS = [['The Missing Camera', "Greg's trail camera went quiet. Go and find out why."]];
+const svg = (d) => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PEAKS = svg('<path d="M3 39 17 15l8 13 5-8 15 19Z"/><path d="m12.5 22.800 4.500 4 4-5"/><circle cx="35" cy="11" r="4"/>'), EYES = svg('<path d="M4 23c4-7 11-8 16-1-4 6-11 7-16 1Z"/><path d="M44 23c-4-7-11-8-16-1 4 6 11 7 16 1Z"/><path d="M12.500 20v5M35.500 20v5"/><path d="M13 36l4 3 3.500-3 3.500 3 3.500-3 3.500 3 4-3"/>');
 
 export function titleMenu(g, go, newGame) {
   const $ = (id) => document.getElementById(id), el = $('titleBtns'), saves = g.save.list(), open = saves.find((s) => s.mode === 'open'), story = saves.find((s) => s.mode === 'story');
   const done = Math.max(0, ...saves.map((s) => s.story?.done || 0)), busy = story?.story && !story.story.done ? story.story.ch : 0;
+  const ride = saves[0]?.ride, line = (s) => esc(s.text);
   el.innerHTML = `
-    <section class="tcard"><h2>🌲 Open World</h2><p>Hunt, fish, drive and buy stuff. No story, do whatever you want.</p>
-      ${open ? `<button class="primary" data-cont>Continue<small>${esc(open.text)}</small></button>` : ''}<button ${open ? '' : 'class="primary"'} data-new>New game<small>Start with $14,500</small></button><button data-sandbox>Sandbox<small>Unlimited money · buy anything</small></button><button data-load>Load game</button></section>
-    <section class="tcard"><h2>📖 Story</h2><p>Something is out there. Play the chapters one by one.</p>
-      ${story ? `<button class="primary" data-story>Continue story<small>${esc(story.text)}</small></button>` : ''}
-      ${CHAPTERS.map(([name, line], i) => { const n = i + 1, can = n <= READY; return `<button data-ch="${n}" ${can ? '' : 'disabled'} ${can && !story ? 'class="primary"' : ''}><b>${done >= n ? '✅' : can ? '▶' : '🔒'} Chapter ${n}: ${name}</b><small>${!can ? 'Coming soon' : done >= n ? 'Finished! Play it again' : busy === n ? 'Start it over' : line}</small></button>`; }).join('')}</section>
+    <section class="tcard open" data-mood="0"><header>${PEAKS}<div><h2>Open World</h2><p>Hunt, fish, drive and buy stuff. No story.</p></div></header>
+      ${open ? `<button class="primary" data-cont>Continue<small>${line(open)}</small></button>` : ''}
+      <button ${open ? '' : 'class="primary"'} data-new>New game<small>Start with $14,500</small></button>
+      <div class="tpair"><button data-sandbox>Sandbox<small>Unlimited money</small></button><button data-load>Load game<small>Pick a save</small></button></div></section>
+    <section class="tcard story" data-mood="1"><header>${EYES}<div><h2>Story</h2><p>Something is out there. Find out what.</p></div></header>
+      ${story ? `<button class="primary" data-story>Continue story<small>${line(story)}</small></button>` : ''}
+      ${CHAPTERS.map(([name, about], i) => { const n = i + 1; return `<button class="tch${story ? '' : ' primary'}" data-ch="${n}"><i>${done >= n ? '✓' : n}</i><span>${name}<small>${done >= n ? 'Finished. Play it again' : busy === n ? 'Start it over' : about}</small></span></button>`; }).join('')}
+      <div class="tch soon"><i>${CHAPTERS.length + 1}</i><span>More chapters<small>Coming soon</small></span></div></section>
     <div class="tfoot"><button data-ctl>Controls</button></div>`;
+  g.home.enter(ride); $('titleRide').innerHTML = ride ? `<small>Your ride</small>${esc(VEHICLES[ride.kind].name)}` : '';
+  // pointing at a side changes the world behind it
+  const mood = (n) => { g.home.mood(n); $('title').classList.toggle('dark', !!n); }; mood(0);
+  for (const c of el.querySelectorAll('[data-mood]')) for (const ev of ['pointerenter', 'focusin']) c.addEventListener(ev, () => mood(+c.dataset.mood));
   $('titleRadio').innerHTML = '';
   const on = (q, fn) => { const b = el.querySelector(q); if (b) b.onclick = fn; };
   on('[data-new]', () => go(() => newGame(false))); on('[data-sandbox]', () => go(() => newGame(false, true))); on('[data-ctl]', () => g.ui.openControls(false));

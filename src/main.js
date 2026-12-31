@@ -63,6 +63,7 @@ import { Marina } from './systems/marina.js';
 import { Business } from './systems/business.js';
 import { OldMan } from './systems/oldman.js';
 import { titleMenu } from './ui/title.js';
+import { HomeScene } from './systems/homescene.js';
 import { Story } from './systems/story.js';
 import { NewTowns } from './systems/newtowns.js';
 import { buildFrostbite } from './world/frostbite.js';
@@ -304,8 +305,8 @@ function newGame(silent, sandbox = false, mode = 'open') {
 function showTitle() {
   const g = game; g.playing = false; g.paused = true; $('hud').classList.add('hidden'); $('title').classList.remove('hidden');
   g.player.teleport(52, 266, 0.35); g.player.pitch = 0.08; g.player.updateCamera(0);
-  const go = (fn) => { g.audio.init(); if (!g.radio.out) g.radio.init(); $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); g.playing = true; g.paused = false; g.input.requestLock(); fn(); g.used = true; };
-  titleMenu(g, go, newGame);
+  const go = (fn) => { g.home.leave(); g.audio.init(); if (!g.radio.out) g.radio.init(); $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); g.playing = true; g.paused = false; g.input.requestLock(); fn(); g.used = true; };
+  g.home ||= new HomeScene(g); titleMenu(g, go, newGame);
   // start the menu music on the first interaction with the title screen
   const startMenuMusic = () => { g.audio.init(); if (!g.radio.out) g.radio.init(); if (!g.playing) g.radio.setRoute('menu'); };
   $('title').addEventListener('pointerdown', startMenuMusic, { once: true });
@@ -402,9 +403,7 @@ function loop() {
     const old = performance.now() - g._dragSince > 7000;
     $('lockHint').classList.toggle('hidden', inp.locked || g.modal || (old && (hintKey !== 'lock' || inp.dragLook)));
   } else {
-    // title screen: slow orbit of the camera over town
-    const t = performance.now() * 0.00004; camera.position.set(110 + Math.cos(t) * 150, g.terrain.townH + 45, 250 + Math.sin(t) * 150); camera.lookAt(120, g.terrain.townH + 5, 250);
-    g.time.update(dt * 0.3);
+    g.home?.update(dt); // title screen: systems/homescene.js has the camera, the hour and the weather
     g.greg.update(dt); g.hank.update(dt); g.cash.update(dt);
     g.vehicles.traffic?.update(dt);
   }
