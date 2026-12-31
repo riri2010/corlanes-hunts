@@ -46,7 +46,7 @@ function kit(g) {
   for (const [id, qty] of [['rifle_308', 1], ['ammo_308', 40], ['headlamp', 1], ['bearspray', 1], ['firstaid', 1]]) I.add({ id, qty });
 }
 function begin(g, n = 1) { // out in front of Corlanes, in the morning
-  const old = g.stats.story, fin = old?.fin || Object.fromEntries(Array.from({ length: old?.done || 0 }, (_, i) => [i + 1, 1])); g.stats.story = n > 1 ? { ch: n - 1, step: 'end', found: {}, done: n - 1, want: n, fin } : null; const h = g.time.hour; if (h < 7 || h > 15) g.advanceTime(h < 7 ? 8 - h : 32 - h, { sleeping: true });
+  const old = g.stats.story, fin = old?.fin || Object.fromEntries(Array.from({ length: old?.done || 0 }, (_, i) => [i + 1, 1])); g.stats.story = n > 1 ? { ch: n - 1, step: 'end', found: {}, done: n - 1, want: n, fin } : null; g.story.build(); const h = g.time.hour; if (h < 7 || h > 15) g.advanceTime(h < 7 ? 8 - h : 32 - h, { sleeping: true });
   const V = g.vehicles, ride = g.player.vehicle || V.owned().find((v) => !v.isHorse && !v.isBoat && !v.isSled); if (g.player.vehicle) V.exit(true); g.regions?.setAt('A'); if (ride) ride.place(g.storeSpot.clone().setX(g.storeSpot.x + 7), 0); // your ride is waiting in the lot
   const a = g.storeSpot, b = g.storeLook; g.player.teleport(a.x, a.z, Math.atan2(a.x - b.x, a.z - b.z)); g.player.pitch = 0; g.player.updateCamera?.(0);
   g.story.card(n > 1 ? `CHAPTER ${n}` : 'STORY', n > 1 ? CHAPTERS[n - 1][0] : 'Something is out there'); g.ui.note('📖 Greg wants to talk to you. He is inside Corlanes, at the counter.', 'good'); setTimeout(() => g.save.auto(), 400);

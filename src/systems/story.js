@@ -135,6 +135,7 @@ export class Story {
   clear() { const g = this.game; if (this.props) { g.scene.remove(this.props); this.props.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); this.props = null; } for (const p of this.spots) g.interact.removeProximity(p); this.spots = []; this.led = null; }
   spot(x, z, prompt, action, range = 2.6) { const g = this.game; this.spots.push(g.interact.addProximity({ pos: new THREE.Vector3(x, g.terrain.heightAt(x, z), z), range, prompt, action })); }
   build() {
+    for (const n in this.chapters) { const c = this.chapters[n]; if (c !== this.C && (c.group || c.place?.on)) c.reset(); } // picked another chapter half way: tidy up the one you left
     this.clear(); const g = this.game, s = this.step, T = g.terrain; if (this.C) this.C.build(); if (this.S?.done) this.proof(); if (!['camera', 'tree', 'camp', 'walt'].includes(s)) return; const G = (this.props = new THREE.Group()); g.scene.add(G);
     const M = (this.mats ||= { cloth: std(0xffffff, { side: THREE.DoubleSide, map: tentTexture() }), dark: std(0x17130f, { side: THREE.DoubleSide }), wood: std(0xffffff, { map: Tex.bark(0x5a4632) }), pale: std(0xd8b888), steel: std(0x777c80, { roughness: 0.5, metalness: 0.4 }), blue: std(0x2c4a72), paper: std(0xe8e0c8), boot: std(0x4a3322), red: std(0xa8281e), green: std(0x24401f), glass: std(0x20262a, { roughness: 0.2 }), hair: std(0x0e0c0a), track: new THREE.MeshBasicMaterial({ map: trackTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }) });
     const put = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, to = G) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; to.add(m); return m; }, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n);
@@ -215,7 +216,7 @@ export class Story {
 
   // ------------------------------------------------------------ every frame
   update(dt) {
-    const g = this.game, p = g.player; if (this.was !== g.stats) { this.was = g.stats; if (this.sc) this.stopScene(); for (const n in this.chapters) this.chapters[n].reset(); this.build(); this.t = 0; } // new game or another save
+    const g = this.game, p = g.player; if (this.was !== g.stats) { this.was = g.stats; if (this.sc) this.stopScene(); for (const n in this.chapters) this.chapters[n].reset(); this.build(); this.t = 0; for (const [n, id] of [[4, 'buckle_starman'], [5, 'buckle_longnight']]) if (this.S?.fin?.[n] && !g.inventory.has(id)) g.inventory.add(id); } // new game or another save
     if (!g.playing) return; const live = !g.modal; this.t += live ? dt : 0; const S = this.S;
     if (this.jolt > 0 && !g.jumpscare?.busy) { this.jolt = Math.max(0, this.jolt - dt * (this.sc?.n === 10 ? 0.5 : 1.6)); const j = this.jolt * 7, c = document.getElementById('c'); if (c) c.style.transform = this.jolt ? `translate(${(Math.random() - 0.5) * j}px,${(Math.random() - 0.5) * j}px) scale(${1 + this.jolt * 0.012})` : ''; }
     const C = this.C; if (C) { if (live) C.tick(dt); C.update(Math.min(dt, 0.05), live); }
