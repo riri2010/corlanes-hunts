@@ -553,7 +553,7 @@ export class Vehicle {
   place(p, yaw = this.yaw) {
     const T = this.game.terrain; let y = this.game.physics.groundHeight(p.x, p.z, (p.y || 0) + 3);
     if (this.isBoat) { const wl = T.waterLevelAt(p.x, p.z); y = wl > -1e8 && T.rawDepth(p.x, p.z) > this.def.draft ? wl : y + this.def.draft * 0.8; this.vel = { x: 0, z: 0 }; this.speed = 0; }
-    this.pos.set(p.x, y, p.z); this.yaw = yaw; this.syncModel(0); this.park();
+    this.pos.set(p.x, y, p.z); this.yaw = yaw; this.dv = null; this.syncModel(0); this.park();
   }
   // a parked boat with a deck can be walked on: the hull is solid up to the deck, and the deck itself is a floor
   park() { this.unpark(); const d = this.def, dk = this.isBoat ? DECK[d.style] : 0; this.col = this.game.physics.addBox({ x: this.pos.x, z: this.pos.z, hx: d.W / 2, hz: d.L / 2, rot: this.yaw, y0: this.pos.y - 0.5, y1: dk ? this.pos.y + dk - 0.12 : this.pos.y + 2.2, tag: 'vehicle' }); this.col.vehicle = this; if (dk) this.floor = this.game.physics.addFloor({ x: this.pos.x, z: this.pos.z, hx: d.W / 2 * 0.82, hz: d.L / 2 * 0.86, rot: this.yaw, top: this.pos.y + dk, tag: 'boatdeck' }); }
@@ -591,13 +591,17 @@ export class Vehicle {
     const clear = d.clear + (this.acc.lift ? 0.3 : 0);
     const flooded = depth > clear + 0.25 && !this.isHorse;
     if (flooded && this.on) { this.on = false; g.ui.note('Engine flooded! The water was too deep.', 'bad'); g.audio?.splash(this.pos); this.cond = Math.max(Math.min(8, this.cond), this.cond - 15); }
-    const canRun = this.isHorse ? this.hunger > 0 : this.on && this.fuel > 0 && this.cond > 5;
+    this.surf = surf; const canRun = this.isHorse ? this.hunger > 0 : this.on && this.fuel > 0 && this.cond > 5;
     // forward direction & slope
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
     const hF = T.heightAt(this.pos.x + fx * d.wb / 2, this.pos.z + fz * d.wb / 2), hB = T.heightAt(this.pos.x - fx * d.wb / 2, this.pos.z - fz * d.wb / 2);
     const slope = (hF - hB) / d.wb;
     // longitudinal
     let thr = ctrl.throttle, brk = ctrl.brake;
+    if (!this.isHorse) { // the keys are on or off, a foot is not: ease the pedals in and out
+      this.thrS = damp(this.thrS || 0, thr, thr ? 5 : 11, dt); this.brkS = damp(this.brkS || 0, brk, brk ? 9 : 16, dt); if (!thr && this.thrS < 0.03) this.thrS = 0; if (!brk && this.brkS < 0.03) this.brkS = 0; thr = this.thrS; brk = this.brkS;
+    }
+    const sp0 = this.speed;
     let acc = 0;
     if (this.isHorse) {
       const gaitTop = ctrl.sprint && this.hunger > 15 ? d.top : ctrl.walk ? 1.6 : 6.5;
@@ -622,57 +626,69 @@ export class Vehicle {
         }
         if (brk > 0) { if (Math.abs(this.speed) > 0.4) acc -= Math.sign(this.speed) * 9 * grip * brk; else { this.speed = 0; } }
       } else {
-      if (canRun && thr > 0) { const f = Math.min(pw / Math.max(3, Math.abs(this.speed)), mass * 9.8 * grip * 0.9); acc += f / mass * thr; }
-      if (brk > 0) { if (this.speed > 0.6) acc -= 9 * grip * brk; else if (canRun) acc -= 3.5 * brk * (this.speed > -6 ? 1 : 0); }
+      if (canRun && thr > 0) { this.shiftT = Math.max(0, (this.shiftT || 0) - dt); const f = Math.min(pw / Math.max(3, Math.abs(this.speed)), mass * 9.8 * grip * 1.15); acc += f / mass * thr * (this.shiftT > 0 ? 0.3 : 1); } // (a breath while it changes gear)
+      else if (brk === 0) acc -= Math.sign(this.speed) * Math.min(0.9, Math.abs(this.speed) / dt); // rolls to a stop on the engine
+      if (brk > 0) { if (this.speed > 0.6) acc -= 11.5 * grip * brk; else if (canRun) acc -= 3.5 * brk * (this.speed > -6 ? 1 : 0); }
       }
       if (ctrl.hand) acc -= Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 7 * grip) * (dm ? 0.18 : 1);
       acc -= 9.8 * slope * 0.95;
-      acc -= Math.sign(this.speed) * (0.012 * (d.slick || 1) * this.speed * this.speed + (surf === 'mud' ? 2.2 : surf === 'snow' && d.type !== 'sled' ? 1.2 : surf === 'forest' ? 0.6 : 0.25));
+      const air = this.airK ||= Math.min(0.012 * (d.slick || 1), 0.82 * d.power * 1000 / d.mass / d.top ** 3); // never so much wind that it can't reach the top speed on its sticker
+      acc -= Math.sign(this.speed) * (air * this.speed * this.speed + (d.type === 'sled' ? (surf === 'mud' ? 2.2 : 0.25) : surf === 'mud' ? 2.2 : surf === 'snow' ? 1.2 : surf === 'forest' ? 0.9 : surf === 'sand' ? (d.sand ? 0.25 : 1.1) : surf === 'grass' ? 0.5 : 0.25));
       if (depth > 0.2) acc -= this.speed * depth * 1.8;
       if (!canRun && Math.abs(this.speed) < 0.3 && Math.abs(slope) < 0.08) { this.speed = 0; acc = 0; }
     }
     this.speed += acc * dt;
     this.speed = clamp(this.speed, -8, d.top * (this.isHorse ? 1 : (0.7 + this.cond / 330)));
-    if (Math.abs(this.speed) < 0.05 && thr === 0) this.speed = 0;
-    // steering
-    const maxSt = d.steer * (1 - clamp(Math.abs(this.speed) / (d.top * 1.4), 0, 0.7)) * (dm ? 1.45 : 1);
-    this.steerA = damp(this.steerA, ctrl.steer * maxSt, 6, dt);
-    const yawRate = this.speed / d.wb * Math.tan(this.steerA) * (0.55 + grip * 0.45) * (dm ? 1.4 : 1);
+    if (Math.abs(this.speed) < (this.isHorse || this.manual || !this.on ? 0.05 : 0.35) && thr === 0 && !(this.speed < 0 && this.backing)) this.speed = 0; // an automatic holds itself on a hill
+    // steering: the front wheels only turn as far as the tyres can hold at this speed, so it is quick in a yard and steady on the highway
+    const av = Math.abs(this.speed), loose = 1 - clamp(grip, 0, 1); let yawRate;
+    if (this.isHorse) { this.steerA = damp(this.steerA, ctrl.steer * d.steer * (1 - clamp(av / (d.top * 1.4), 0, 0.7)), 6, dt); yawRate = this.speed / d.wb * Math.tan(this.steerA) * (0.55 + grip * 0.45); }
+    else {
+      const hold = 15.5 * clamp(grip, d.type === 'sled' ? 0.5 : 0.3, 1.15) * (ctrl.hand && av > 5 ? 1.75 : dm ? 1.6 : 1), most = Math.min(d.steer * (dm ? 1.3 : 1), Math.atan(hold * d.wb / Math.max(1, av * av))), want = ctrl.steer * most;
+      this.steerA = damp(this.steerA, want, want === 0 || want * this.steerA < 0 ? 10 : 6, dt); yawRate = this.speed / d.wb * Math.tan(this.steerA);
+    }
+    const airborne = !this.isHorse && this.pos.y > (this.floorY ?? -1e9) + 0.35; if (airborne) yawRate *= 0.25; // nothing to steer against up there
     this.yaw += yawRate * dt;
     // integrate position
     const prev = this.pos.clone();
     let mvx = Math.sin(this.yaw) * this.speed, mvz = Math.cos(this.yaw) * this.speed;
-    if (dm) { // the velocity vector chases the heading: low rate = long slide. Handbrake or throttle-in-a-turn breaks the rear loose.
-      const dv = this.dv || (this.dv = { x: mvx, z: mvz }); const sp = Math.hypot(dv.x, dv.z);
-      let rate = 3.2; if (ctrl.hand) rate = 0.28; else if (thr > 0.4 && Math.abs(ctrl.steer) > 0.2 && sp > 9) rate = 0.85;
-      rate *= clamp(grip, 0.35, 1); const kk = 1 - Math.exp(-rate * dt); dv.x += (mvx - dv.x) * kk; dv.z += (mvz - dv.z) * kk; mvx = dv.x; mvz = dv.z;
-      const latV = dv.x * Math.cos(this.yaw) - dv.z * Math.sin(this.yaw); this.slip = Math.abs(latV); this.speed -= Math.sign(this.speed) * this.slip * 0.3 * dt;
+    if (!this.isHorse) { // where it is going chases where it is pointing: tightly on pavement, loosely on snow and gravel, hardly at all with the handbrake on
+      const dv = this.dv || (this.dv = { x: mvx, z: mvz }), sp = Math.hypot(dv.x, dv.z), turning = thr > 0.4 && Math.abs(ctrl.steer) > 0.2; let rate;
+      if (dm) { rate = 3.2; if (ctrl.hand) rate = 0.28; else if (turning && sp > 9) rate = 0.85; rate *= clamp(grip, 0.35, 1); }
+      else { rate = 13 * clamp(grip, 0.25, 1.1) ** 1.6; if (ctrl.hand && sp > 4) rate *= d.type === 'bike' ? 0.3 : 0.11; else if (turning && !d.fourx && d.power / d.mass > 0.28 && sp > 6 && sp < 30 && d.type === 'truck') rate *= 0.45; } // big power through the back wheels kicks the tail out a little
+      if (airborne) rate = 0; const kk = 1 - Math.exp(-rate * dt); dv.x += (mvx - dv.x) * kk; dv.z += (mvz - dv.z) * kk; mvx = dv.x; mvz = dv.z;
+      const latV = dv.x * Math.cos(this.yaw) - dv.z * Math.sin(this.yaw); this.slip = Math.abs(latV); this.speed -= Math.sign(this.speed) * this.slip * 0.3 * dt; if (this.speed === 0 && sp < 0.3) this.dv = null;
     } else { this.dv = null; this.slip = 0; }
     this.pos.x += mvx * dt; this.pos.z += mvz * dt;
     // collisions: two circles (front/rear)
-    let hitSp = 0;
+    let hitSp = 0, square = 0, turnOff = 0;
     for (const s of [1, -1]) {
       const off = s * Math.max(0, d.L / 2 - d.W / 2);
       const c = new THREE.Vector3(this.pos.x + Math.sin(this.yaw) * off, this.pos.y, this.pos.z + Math.cos(this.yaw) * off);
       const before = c.clone(); const hit = g.physics.resolve(c, d.W / 2, 1.6, { ignore: this.col });
-      if (hit) { const dx = c.x - before.x, dz = c.z - before.z; this.pos.x += dx; this.pos.z += dz; const n = Math.hypot(dx, dz) || 1; const vn = Math.abs((Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz) / n); hitSp = Math.max(hitSp, Math.abs(this.speed) * vn); }
+      if (hit) { const dx = c.x - before.x, dz = c.z - before.z; this.pos.x += dx; this.pos.z += dz; const n = Math.hypot(dx, dz) || 1; const vn = Math.abs((Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz) / n); if (n > 1e-4) { square = Math.max(square, vn); turnOff = Math.sign((Math.cos(this.yaw) * dx - Math.sin(this.yaw) * dz) * (this.speed < 0 ? -1 : 1)); } hitSp = Math.max(hitSp, Math.abs(this.speed) * vn); }
     }
     if (hitSp > 0.5) {
       if (hitSp > 6) { const dmg = (hitSp - 6) * 3.5; this.cond = Math.max(12, this.cond - dmg); g.audio?.crash(clamp(hitSp / 20, 0.2, 1.2), this.pos); if (hitSp > 16 && !d.cab) g.survival?.damage((hitSp - 16) * 5, 'crash'); else if (hitSp > 22) g.survival?.damage((hitSp - 22) * 4, 'crash'); }
-      this.speed *= hitSp > 3 ? -0.15 : 0.4; this.dv = null;
+      if (square > 0.8 || this.isHorse) this.speed *= hitSp > 3 ? -0.15 : 0.4; else { this.speed *= 1 - square * square * 0.85; this.yaw += turnOff * square * 0.22; } this.dv = null; // square on: you stop. A glancing blow scrapes along and turns you off it
     }
     if (!this.game.regions?.clampPos(this.pos, 15)) { const half = T.half - 15; this.pos.x = clamp(this.pos.x, -half, half); this.pos.z = clamp(this.pos.z, -half, half); }
     // vertical: follow ground with suspension
     const gh = g.physics.groundHeight(this.pos.x, this.pos.z, this.pos.y + 1.2);
     const gf = g.physics.lastFloor, rampF = gf && gf.tag === 'ramp' ? gf : null; // jump ramps (world/mxtrack.js)
-    const swim = T.waterLevelAt(this.pos.x, this.pos.z); const floor = this.isHorse && swim > -1e8 ? Math.max(gh, swim - 1.1) : gh;
+    this.floorY = gh; const swim = T.waterLevelAt(this.pos.x, this.pos.z); const floor = this.isHorse && swim > -1e8 ? Math.max(gh, swim - 1.1) : gh;
     if (this.pos.y > floor + 0.05) { this.vy -= 18 * dt; this.pos.y += this.vy * dt; if (this.pos.y < floor) { if (this.vy < -8 && !rampF) { this.cond = Math.max(12, this.cond - (-this.vy - 8) * 2); g.audio?.crash(0.4, this.pos); } this.pos.y = floor; this.vy = 0; } }
     else { const climb = (floor - this.pos.y) / dt; this.pos.y = floor; this.vy = Math.min(climb, 6) * 0.3; if (rampF) { const up = rampF.slope * (fx * rampF.dx + fz * rampF.dz) * this.speed; this.rampPitch = Math.atan(rampF.slope * (fx * rampF.dx + fz * rampF.dz)); if (up > 0.5) this.vy = Math.min(up * 0.9, 9); } }
     // pitch / roll from wheel samples
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     const hL = T.heightAt(this.pos.x - rx * d.W / 2, this.pos.z - rz * d.W / 2), hR = T.heightAt(this.pos.x + rx * d.W / 2, this.pos.z + rz * d.W / 2);
     const onFloor = g.physics.groundHeight(this.pos.x, this.pos.z, this.pos.y + 1) > T.heightAt(this.pos.x, this.pos.z) + 0.1;
-    this.pitch = damp(this.pitch, rampF ? -(this.rampPitch || 0) : onFloor ? 0 : -Math.atan(slope), 8, dt); this.roll = damp(this.roll, onFloor ? 0 : Math.atan((hR - hL) / d.W) + (d.type === 'bike' ? -this.steerA * clamp(this.speed / 10, 0, 1) * 0.9 : 0), 8, dt);
+    let lift = 0, sway = 0; if (!this.isHorse) { // it squats when you floor it, dives when you brake, and leans in the corners. Bikes lean into them
+      this.accS = damp(this.accS || 0, hitSp > 0.5 ? 0 : clamp((this.speed - sp0) / Math.max(dt, 0.004), -12, 12), 7, dt); this.latS = damp(this.latS || 0, clamp(yawRate * this.speed, -16, 16), 8, dt); const soft = d.type === 'sled' ? 0.6 : d.type === 'bike' ? 0.7 : clamp(0.7 + d.clear * 0.5, 0.75, 1.3);
+      lift = -this.accS * 0.0042 * soft; sway = d.type === 'bike' ? Math.atan(this.latS / 9.8) * 0.72 : -this.latS * (d.type === 'sled' ? -0.012 : 0.0034 * soft);
+      const amp = airborne || onFloor ? 0 : ({ gravel: 0.012, grass: 0.026, forest: 0.04, rock: 0.045, mud: 0.022, sand: 0.02, snow: 0.014 }[surf] || 0) * clamp(av / 14, 0, 1) * (this.acc.lift ? 0.7 : 1), X = this.pos.x, Z = this.pos.z, b1 = Math.sin(X * 1.7 + Z * 0.6) + Math.sin(Z * 1.9 - X * 0.9), b2 = Math.sin((X - Z) * 1.3); this.bump = damp(this.bump || 0, b1 * amp, 18, dt); lift += b2 * amp * 0.25; sway += b1 * amp * 0.22;
+    }
+    this.pitch = damp(this.pitch, (rampF ? -(this.rampPitch || 0) : airborne ? clamp(-this.vy * 0.03, -0.3, 0.3) : onFloor ? 0 : -Math.atan(slope)) + lift, 8, dt); this.roll = damp(this.roll, (onFloor || airborne ? 0 : TILT * Math.atan((hR - hL) / d.W)) + sway, 8, dt);
     // fuel and odometer
     const dist = prev.distanceTo(this.pos); this.odo += dist;
     if (!this.isHorse && this.on) this.fuel = Math.max(0, this.fuel - (dist / 1000) * d.burn / 100 * (0.7 + thr * 0.6) * 6 - dt * 0.0006 * d.burn);
@@ -683,8 +699,9 @@ export class Vehicle {
       let tRpm;
       if (this.manual) { this.gear = this.mGear; tRpm = !this.on ? 0 : this.mGear === 0 ? 0.15 + thr * 0.8 : clamp(0.15 + this.mRpm * 0.85 + (this.mRpm < 0.1 ? thr * 0.1 : 0), 0, 1.08); }
       else {
-        const gearTop = [0, 8, 15, 23, 32, 42, 60]; let gr = 1; while (gr < 6 && Math.abs(this.speed) > gearTop[gr]) gr++; this.gear = this.speed < -0.2 ? -1 : gr;
-        const lo = gearTop[gr - 1], hi = gearTop[gr]; tRpm = this.on ? clamp((Math.abs(this.speed) - lo) / (hi - lo), 0, 1) * 0.8 + 0.15 + thr * 0.12 : 0;
+        const cvt = d.type === 'sled', gearTop = cvt ? [0, 8, 15, 23, 32, 42, 200] : this.autoTops ||= [0, 0.13, 0.25, 0.4, 0.58, 0.8, 1.04].map((k) => k * d.top); let gr = clamp(this.gear || 1, 1, 6); while (gr < 6 && av > gearTop[gr]) gr++; while (gr > 1 && av < gearTop[gr - 1] * 0.86) gr--; // geared to its own top speed, and it doesn't hunt between two gears
+        if (!cvt && gr > this.gear && this.gear > 0 && thr > 0.3) this.shiftT = 0.16; this.gear = this.speed < -0.2 ? -1 : gr;
+        const hi = Math.min(gearTop[gr], cvt ? 60 : 1e9); tRpm = this.on ? clamp(av / hi, 0, 1) * 0.78 + 0.13 + thr * 0.14 : 0; if (this.shiftT > 0) tRpm *= 0.8;
       }
       this.rpm = damp(this.rpm, tRpm, 6, dt);
       if (!this.engine && g.audio?.ready && d.engine) this.engine = g.audio.makeEngine(d.engine);
@@ -698,7 +715,7 @@ export class Vehicle {
     this.syncModel(dt);
   }
   syncModel(dt) {
-    const m = this.model; m.position.copy(this.pos); m.rotation.set(0, 0, 0); m.rotation.order = 'YXZ'; m.rotation.y = this.yaw; m.rotation.x = this.pitch; m.rotation.z = -this.roll;
+    const m = this.model; m.position.copy(this.pos); if (this.bump) m.position.y += Math.max(-0.02, this.bump); m.rotation.set(0, 0, 0); m.rotation.order = 'YXZ'; m.rotation.y = this.yaw; m.rotation.x = this.pitch; m.rotation.z = -this.roll;
     for (const w of this.wheels) { w.spin.rotation.x += (this.speed / w.r) * dt; if (w.front) w.steerG.rotation.y = this.steerA; } for (const sp of this.steerParts) sp.rotation.y = this.steerA * (sp.userData.k ?? 1);
     for (const l of this.lightMeshes) l.material.emissiveIntensity = this.lights ? 3 : 0;
     if (this.isBoat) { const pd = m.userData.paddle || this.steerParts[0]; if (pd) { const act = this.game.player.vehicle === this && (this.game.input.down('KeyW') || this.game.input.down('KeyS')); const ph = (this.stroke || 0) * Math.PI * 2; pd.rotation.y = act ? Math.sin(ph) * 0.5 : 0; pd.rotation.z = act ? Math.cos(ph) * 0.32 : 0; } }
@@ -780,6 +797,8 @@ export class Vehicle {
 }
 
 // ------------------------------------------------------------------ traffic on Highway 77
+const TILT = -1; // the model is turned by -roll
+const DUST = { gravel: 0xb8a888, sand: 0xd9c493, snow: 0xf4f8ff, mud: 0x6a5238, grass: 0x9c9470, forest: 0x7a6a50, rock: 0xa09a90 }; // what the wheels throw up
 class Traffic {
   constructor(game) {
     this.game = game; this.cars = [];
@@ -898,20 +917,21 @@ export class Vehicles {
   smokeInit() {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(235,235,235,0.95)'); gr.addColorStop(1, 'rgba(235,235,235,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     const tex = new THREE.CanvasTexture(c); this.smoke = { acc: 0, snd: 0, list: [] };
-    for (let i = 0; i < 60; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; this.game.scene.add(sp); this.smoke.list.push({ s: sp, life: 0, vy: 0, vx: 0, vz: 0, max: 1 }); }
+    for (let i = 0; i < 60; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); sp.center.set(0.5, 0.22); sp.visible = false; this.game.scene.add(sp); this.smoke.list.push({ s: sp, life: 0, vy: 0, vx: 0, vz: 0, max: 1 }); }
   }
-  driftFx(v, dt) {
-    if (!this.smoke) this.smokeInit(); const S = this.smoke, d = v.def; const slide = v.driftMode && Math.abs(v.speed) > 5 ? clamp((v.slip || 0) / 3.5, 0, 1) : 0;
-    if (slide > 0.15) {
-      S.acc += dt * 55 * slide; S.snd -= dt;
-      if (S.snd <= 0) { S.snd = 0.09; this.game.audio?.burst({ dur: 0.14, f: 1500 + Math.random() * 900, q: 5, gain: 0.12 + 0.12 * slide, f2: 1100 }); }
+  driftFx(v, dt) { // tyre smoke and screech on pavement; dust, sand or snow thrown up behind you anywhere else
+    if (!this.smoke) this.smokeInit(); const S = this.smoke, d = v.def, av = Math.abs(v.speed), T = this.game.terrain, tint = DUST[v.surf]; if (av < 4 || v.pos.y > (v.floorY ?? -1e9) + 0.4) return;
+    const slide = clamp(((v.slip || 0) - (v.driftMode ? 0 : 1.6)) / 3.5, 0, 1), dust = tint ? clamp((av - 5) / 22, 0, 0.75) * (T.groundWet > 0.4 ? 0.3 : 1) + slide * 0.6 : 0, much = tint ? dust : slide > 0.15 ? slide : 0;
+    if (much > 0.02) {
+      S.acc += dt * (tint ? 26 : 55) * much; S.snd -= dt;
+      if (S.snd <= 0 && slide > 0.15) { S.snd = 0.09; if (tint) this.game.audio?.burst({ dur: 0.16, f: 700 + Math.random() * 400, q: 0.7, gain: 0.1 + 0.1 * slide }); else this.game.audio?.burst({ dur: 0.14, f: 1500 + Math.random() * 900, q: 5, gain: 0.12 + 0.12 * slide, f2: 1100 }); }
       const rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw), fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
-      while (S.acc >= 1) { S.acc -= 1; const p = S.list.find((q) => q.life <= 0); if (!p) break; const sx = Math.random() < 0.5 ? -1 : 1;
-        p.s.position.set(v.pos.x + rx * sx * d.W / 2 * 0.8 - fx * d.wb / 2, v.pos.y + 0.25, v.pos.z + rz * sx * d.W / 2 * 0.8 - fz * d.wb / 2); p.life = p.max = 1.2 + Math.random() * 0.8; p.vy = 0.8 + Math.random() * 0.8; p.vx = (Math.random() - 0.5) * 1.2; p.vz = (Math.random() - 0.5) * 1.2; p.s.visible = true; p.s.scale.setScalar(0.9); }
+      while (S.acc >= 1) { S.acc -= 1; const p = S.list.find((q) => q.life <= 0); if (!p) break; const sx = d.type === 'bike' ? 0 : Math.random() < 0.5 ? -1 : 1;
+        p.s.position.set(v.pos.x + rx * sx * d.W / 2 * 0.8 - fx * d.wb / 2, v.pos.y + 0.25, v.pos.z + rz * sx * d.W / 2 * 0.8 - fz * d.wb / 2); p.s.material.color.setHex(tint || 0xffffff); p.k = tint ? 0.5 : 1; p.life = p.max = 1.2 + Math.random() * 0.8; p.vy = 0.8 + Math.random() * 0.8; p.vx = (Math.random() - 0.5) * 1.2; p.vz = (Math.random() - 0.5) * 1.2; p.s.visible = true; p.s.scale.setScalar(0.9); }
     }
   }
   smokeUpdate(dt) {
-    if (!this.smoke) return; for (const p of this.smoke.list) { if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) { p.s.visible = false; continue; } const k = 1 - p.life / p.max; p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt; p.s.scale.setScalar(0.9 + k * 3.4); p.s.material.opacity = 0.55 * (1 - k) * Math.min(1, k * 8 + 0.2); }
+    if (!this.smoke) return; for (const p of this.smoke.list) { if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) { p.s.visible = false; continue; } const k = 1 - p.life / p.max; p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt; p.s.scale.setScalar(0.9 + k * 3.4); p.s.material.opacity = 0.55 * (p.k || 1) * (1 - k) * Math.min(1, k * 8 + 0.2); }
   }
   update(dt) {
     const g = this.game, p = g.player, inp = g.input; const v = p.vehicle;
@@ -937,14 +957,14 @@ export class Vehicles {
     if (v.canManual && v.def.style !== 'transformer' && inp.hit('KeyT')) { g.settings.manual = !g.settings.manual; g.saveSettings(); if (g.settings.manual) v.mGear = v.fitGear(); g.audio?.click(); g.ui.note(g.settings.manual ? `Manual transmission · now in ${v.mGear === 0 ? 'neutral' : v.mGear < 0 ? 'reverse' : 'gear ' + v.mGear}. Shift = gear up, Q = gear down.` : 'Automatic transmission.', 'info'); }
     if (v.manual) { if (inp.hit('ShiftLeft') || inp.hit('ShiftRight')) v.shift(1); if (inp.hit('KeyQ')) v.shift(-1); }
     if (v.speed < -0.2 && ctrl.brake && !v.manual) { ctrl.throttle = 0; }
-    if (v.speed <= 0.3 && ctrl.brake && !ctrl.throttle && !v.isHorse && !v.isBoat && !v.manual) { ctrl.brake = 0; ctrl.throttle = 0; if (v.on && v.fuel > 0) v.speed = damp(v.speed, -6, 0.8, dt); }
+    if (v.speed <= 0.3 && ctrl.brake && !ctrl.throttle && !v.isHorse && !v.isBoat && !v.manual) { ctrl.brake = 0; ctrl.throttle = 0; if (v.on && v.fuel > 0) { v.speed = damp(v.speed, -7, 0.9, dt); v.backing = true; } } else v.backing = false;
     if (v.robot && !v.tf) v.robotMove(dt, ctrl); else v.drive(dt, ctrl); if (v.derby) { g.derby.step(dt); if (p.vehicle !== v) return; }
     if (inp.hit('KeyE') && performance.now() - (this.enterT || 0) > 400) { if (v.tf) g.ui.note('Mid-transformation. Hold on.', 'bad'); else if (v.robot) g.ui.note('You ARE the robot. Press T to turn back into a truck before you get out.', 'info'); else { this.exit(); return; } }
     if (inp.hit('KeyH') && !v.isHorse) { v.lights = !v.lights; g.audio?.click(); }
     if (v.def.drift) {
       if (inp.hit('KeyX')) { v.driftMode = !v.driftMode; if (!v.driftMode) v.dv = null; g.audio?.click(); g.ui.note(v.driftMode ? 'Drift mode ON: let it slide. Throttle in a turn or Space (handbrake) breaks the rear loose.' : 'Drift mode off: grip driving.', 'info'); }
-      this.driftFx(v, dt);
     }
+    if (!v.isHorse && !v.isBoat && !v.robot && !v.tf) this.driftFx(v, dt);
     if (inp.hit('KeyN') && !v.isHorse) { v.radioOn = !v.radioOn; g.ui.showRadio(); g.ui.note(v.radioOn ? 'Radio on: CRZY 98.1 The Northern Howl' : 'Radio off', 'info'); }
     if (inp.hit('BracketRight') && !v.isHorse) { g.radio?.skip(); g.ui.showRadio(); }
     if (inp.hit('KeyF') && !v.isHorse) g.audio?.horn(v.pos);
@@ -963,20 +983,24 @@ export class Vehicles {
     let rig = this.riderModel; const open = !v.def.cab;
     const mode = g.camMode || 0; g.camView = mode;
     if (mode) {
-      const back = mode === 2 ? v.def.L * 0.9 + 3.5 : v.def.L * 1.3 + 3.2; const yaw = v.yaw + this.look.yaw + (mode === 2 ? 0 : Math.PI);
-      const hb = v.robot ? 4.2 : 1.4, bk = v.robot ? back + 6 : back; const tgt = v.pos.clone().add(new THREE.Vector3(0, hb, 0));
+      // it swings round behind you a moment late, sits further back the faster you go, and doesn't shake over every bump
+      const quick = clamp(Math.abs(v.speed) / 45, 0, 1), far = this.camOf !== v || !this.camAt || this.camAt.distanceTo(v.pos) > 25; if (far) { this.camOf = v; this.camYaw = v.yaw; this.camY = v.pos.y; } this.camAt = (this.camAt || new THREE.Vector3()).copy(v.pos);
+      this.camYaw += wrapAngle(v.yaw - this.camYaw) * (1 - Math.exp(-dt * (v.isBoat ? 3 : 4.5))); this.camY = damp(this.camY, v.pos.y, 9, dt);
+      const back = (mode === 2 ? v.def.L * 0.9 + 3.5 : v.def.L * 1.3 + 3.2) * (1 + 0.16 * quick); const yaw = (mode === 2 ? v.yaw : this.camYaw) + this.look.yaw + (mode === 2 ? 0 : Math.PI);
+      const hb = v.robot ? 4.2 : 1.4, bk = v.robot ? back + 6 : back; const tgt = new THREE.Vector3(v.pos.x, this.camY + hb, v.pos.z);
       const pos = tgt.clone().add(new THREE.Vector3(Math.sin(yaw) * bk, 1.4 + bk * 0.25 - this.look.pitch * 3, Math.cos(yaw) * bk));
       const gh = g.terrain.heightAt(pos.x, pos.z) + 0.6; if (pos.y < gh) pos.y = gh;
-      cam.position.lerp(pos, 1 - Math.exp(-dt * 10)); cam.lookAt(tgt);
+      cam.position.copy(pos); cam.lookAt(tgt);
       const sig = g.playerBody?.outfitSig(); if (open && sig && sig !== this.riderSig) { this.riderSig = sig; g.scene.remove(rig); rig = this.riderModel = buildHuman(lookFor(g.inventory.slots, g.stats?.look)); g.scene.add(rig); } // the rider wears your clothes
       rig.visible = open && !v.robot; if (open && !v.robot) { rig.position.copy(v.seat).applyEuler(v.model.rotation).add(v.pos); rig.position.y -= v.isHorse ? 1.34 : 1.25; rig.rotation.set(v.model.rotation.x, v.yaw, -v.roll * 0.5, 'YXZ'); const st = rig.userData.st ||= {}; st.sit = true; st.speed = 0; st.anim = 'drive'; animateHuman(rig, st, dt); }
     } else {
       rig.visible = false;
       const seat = v.seat.clone().applyEuler(new THREE.Euler(v.pitch, v.yaw, -v.roll, 'YXZ')).add(v.pos);
-      cam.position.copy(seat);
-      cam.rotation.set(0, 0, 0); cam.rotation.order = 'YXZ'; cam.rotation.y = v.yaw + Math.PI + this.look.yaw; cam.rotation.x = this.look.pitch - v.pitch * 0.9; cam.rotation.z = v.roll * 0.6;
+      cam.position.copy(seat); if (v.bump) cam.position.y += v.bump * 0.6;
+      cam.rotation.set(0, 0, 0); cam.rotation.order = 'YXZ'; cam.rotation.y = v.yaw + Math.PI + this.look.yaw; cam.rotation.x = this.look.pitch - v.pitch * 0.9; cam.rotation.z = v.roll * (v.def.type === 'bike' ? 0.75 : 0.6);
       if (v.robot) { cam.position.y += Math.abs(Math.sin(v.walkPh || 0)) * 0.1 * Math.min(1, Math.abs(v.speed) / 6) + (v.stepShake || 0) * (Math.random() - 0.5) * 0.25; }
     }
+    this.fovUp = v.isHorse || v.isBoat || v.robot ? 0 : 13 * clamp((Math.abs(v.speed) - 12) / 45, 0, 1); // the world opens up as you go faster (used by systems/hunting.js)
     if (v.derby) g.derby.shake(cam, dt);
     // keep the player's look direction in sync for when they get out
     g.player.yaw = v.yaw + Math.PI + this.look.yaw;

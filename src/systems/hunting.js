@@ -132,7 +132,7 @@ export class Hunting {
     const cw = (p.crawlW || 0) * (1 - a); if (cw > 0.01) { this.vm.position.y -= 0.2 * cw; this.vm.position.x += 0.1 * cw; this.vm.rotation.z += 0.7 * cw; this.vm.rotation.x -= 0.2 * cw; } // rifle slung aside while crawling
   }
   setFov(dt) {
-    const g = this.game, cam = g.camera; let fov = 70;
+    const g = this.game, cam = g.camera; let fov = 70 + (g.player.vehicle ? g.vehicles.fovUp || 0 : 0);
     if (this.binos) fov = 70 / this.binoZoom; else if (this.aiming && this.scoped && this.aimT > 0.85) fov = 56 / this.zoomNow; else if (this.aiming) fov = 70 / 1.25;
     cam.fov = this.binos || (this.aiming && this.scoped && this.aimT > 0.85) ? fov : damp(cam.fov, fov, 10, dt);
     g.player.zoom = 70 / cam.fov; cam.updateProjectionMatrix();
