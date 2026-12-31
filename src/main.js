@@ -62,6 +62,7 @@ import { buildNewTowns, makeNewTownNpcs } from './world/towns.js';
 import { Marina } from './systems/marina.js';
 import { Business } from './systems/business.js';
 import { OldMan } from './systems/oldman.js';
+import { titleMenu } from './ui/title.js';
 import { Story } from './systems/story.js';
 import { NewTowns } from './systems/newtowns.js';
 import { buildFrostbite } from './world/frostbite.js';
@@ -217,7 +218,7 @@ async function boot() {
   const spare = () => { if (!variants.next().done) setTimeout(spare, 60); }; setTimeout(spare, 300);
   await setLoad('Ready', 1);
   $('loading').classList.add('hidden');
-  showTitle();
+  game.fresh = JSON.stringify(game.save.snapshot()); showTitle();
   bindKeys();
 }
 
@@ -280,8 +281,8 @@ game.playerArea = () => {
 };
 
 // ---------------------------------------------------------------- new game / title
-function newGame(silent, sandbox = false) {
-  const g = game;
+function newGame(silent, sandbox = false, mode = 'open') {
+  const g = game; if (g.used) g.save.apply(JSON.parse(g.fresh)); // played already since the page opened: trucks, barn and all go back to how they start
   g.time.total = g.time.fromDate(9, 8, 6, 30); g.weather.setType('partly', true);
   g.economy.sandbox = false; g.economy.money = 14500; g.economy.sandbox = sandbox; g.licenses.owned = {}; g.licenses.used = {}; g.licenses.harvests = [];
   g.inventory.items = []; g.inventory.slots = { jacket: 'jacket_wool', vest: null, pants: null, hat: 'hat_cap', gloves: null, boots: 'boots_leather', pack: null }; g.inventory.weapon = null; g.inventory.loaded = {}; g.gunsmith?.reset();
@@ -289,7 +290,7 @@ function newGame(silent, sandbox = false) {
   Object.assign(g.survival, { hunger: 85, thirst: 85, fatigue: 10, body: 37, scentBuff: 0, scentT: 0, bottleFill: 0, uses: {}, motelUntil: -1, sick: 0 });
   g.player.health = 100; g.player.stamina = 100; g.player.wet = 0;
   g.player.teleport(40, 240, 0); g.player.pitch = -0.05;
-  g.stats = {}; g.business?.refreshLamps(); g.fishing?.putAway(); g.spearfish?.putAway(); g.talk.metGreg = false; g.talk.metDale = false; g.jobs.active = []; g.jobs.offers = []; g.jobs.refresh();
+  g.stats = { mode }; g.business?.refreshLamps(); g.fishing?.putAway(); g.spearfish?.putAway(); g.talk.metGreg = false; g.talk.metDale = false; g.jobs.active = []; g.jobs.offers = []; g.jobs.refresh();
   g.hunting.onEquip(); g.dogs.reset(); g.bigfoot.reset(); g.yeti?.reset(); g.wendigo?.reset(); g.skinwalker?.reset(); g.cocainebear?.reset(); g.seamonster?.reset(); g.rougarou?.reset(); g.elilbon?.reset(); g.ufo?.reset(); g.plane?.load(null); g.weatherfauna?.reset(); g.photos?.toggle(false); g.farm?.reset(); g.ranch?.reset(); g.tour?.reset();
   if (!silent) {
     g.ui.panel(`<div class="pbox" style="width:min(620px,94vw)"><div class="phead"><h2>Fireweed Flats, BC · September 8${sandbox ? ' · Sandbox' : ''}</h2></div><div class="pbody">
@@ -303,21 +304,13 @@ function newGame(silent, sandbox = false) {
 function showTitle() {
   const g = game; g.playing = false; g.paused = true; $('hud').classList.add('hidden'); $('title').classList.remove('hidden');
   g.player.teleport(52, 266, 0.35); g.player.pitch = 0.08; g.player.updateCamera(0);
-  const latest = g.save.latest();
-  $('titleBtns').innerHTML = `${latest !== null ? `<button class="primary" data-cont>Continue<small>${esc(g.save.describe(latest))}</small></button>` : ''}<button ${latest === null ? 'class="primary"' : ''} data-new>New season</button><button data-sandbox>Sandbox<small>Unlimited money · buy anything</small></button><button data-load>Load game</button><button data-ctl>Controls</button>`;
-  $('titleRadio').innerHTML = '';
-  const go = (fn) => { g.audio.init(); if (!g.radio.out) g.radio.init(); $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); g.playing = true; g.paused = false; g.input.requestLock(); fn(); };
-  const el = $('titleBtns');
-  el.querySelector('[data-new]').onclick = () => go(() => newGame(false));
-  el.querySelector('[data-sandbox]').onclick = () => go(() => newGame(false, true));
-  const c = el.querySelector('[data-cont]'); if (c) c.onclick = () => go(() => g.save.load(latest));
-  el.querySelector('[data-load]').onclick = () => { g.audio.init(); g.ui.panel(`<div class="pbox" style="width:min(480px,94vw)"><div class="phead"><h2>Load game</h2></div><div class="pbody"><div class="list">${['auto', 0, 1, 2].map((s) => `<div class="row"><div><b>${s === 'auto' ? 'Autosave' : 'Slot ' + (s + 1)}</b><small>${esc(g.save.describe(s))}</small></div><button data-s="${s}" ${g.save.exists(s) ? '' : 'disabled'}>Load</button></div>`).join('')}</div></div><div class="pfoot"><button data-close>Back</button></div></div>`, (p) => p.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { const s = b.dataset.s === 'auto' ? 'auto' : +b.dataset.s; g.ui.close(); go(() => g.save.load(s)); })); };
-  el.querySelector('[data-ctl]').onclick = () => g.ui.openControls(false);
+  const go = (fn) => { g.audio.init(); if (!g.radio.out) g.radio.init(); $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); g.playing = true; g.paused = false; g.input.requestLock(); fn(); g.used = true; };
+  titleMenu(g, go, newGame);
   // start the menu music on the first interaction with the title screen
   const startMenuMusic = () => { g.audio.init(); if (!g.radio.out) g.radio.init(); if (!g.playing) g.radio.setRoute('menu'); };
   $('title').addEventListener('pointerdown', startMenuMusic, { once: true });
 }
-game.toTitle = () => { if (game.player.vehicle) game.vehicles.exit(true); game.input.exitLock(); game.radio.setRoute('off'); showTitle(); };
+game.toTitle = () => { if (game.player.vehicle) game.vehicles.exit(true); if (game.stats.mode === 'story' && !game.story.sc) game.save.auto(); game.input.exitLock(); game.radio.setRoute('off'); showTitle(); };
 
 // ---------------------------------------------------------------- keys
 function bindKeys() {
@@ -344,8 +337,9 @@ function handleKeys() {
   g._escClosed = false;
   if (inp.hit('Tab')) { if (ui.isOpen()) { if (document.querySelector('#panel h2')?.textContent === 'Inventory') ui.close(); } else ui.openInventory(); }
   if (inp.hit('KeyM')) { if (ui.isOpen()) { if (document.querySelector('#panel .map')) ui.close(); } else ui.openMap(); }
-  if (inp.hit('F5')) g.save.save(0);
-  if (inp.hit('F9')) { if (g.save.exists(0)) g.save.load(0); else ui.note('No quick save yet (F5 saves to slot 1).', 'info'); }
+  const quick = g.stats.mode === 'story' ? 'story' : 0; // the story keeps to its own save
+  if (inp.hit('F5')) g.save.save(quick);
+  if (inp.hit('F9')) { if (g.save.exists(quick)) g.save.load(quick); else ui.note('No quick save yet (F5 saves to slot 1).', 'info'); }
   if (g.modal || g.player.held) return;
   if (inp.hit('KeyK')) g.property.goHome();
   if (inp.hit('KeyJ')) g.property.goToCorlanes();

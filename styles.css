@@ -22,11 +22,18 @@ kbd{display:inline-block;font:700 12px Barlow,sans-serif;background:#f2ead6;colo
 .lbar{height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-top:14px}
 .lbar i{display:block;height:100%;width:0;background:var(--orange);transition:width .2s}
 .screen{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;padding:6vh 6vw;background:linear-gradient(90deg,rgba(8,10,8,.82) 0%,rgba(8,10,8,.35) 45%,rgba(8,10,8,0) 70%)}
-.tbox{max-width:460px}
+.tbox{max-width:800px}
 .tlogo{font:800 74px/0.9 "Barlow Condensed",sans-serif;color:var(--ink);text-shadow:0 4px 30px rgba(0,0,0,.6)}
 .tlogo span{color:var(--orange)}
 .tsub{margin:10px 0 26px;color:var(--dim);font-weight:600}
-.tbtns{display:flex;flex-direction:column;gap:8px;width:280px}
+.tbtns{display:flex;gap:16px;align-items:stretch;flex-wrap:wrap}
+.tcard{flex:1 1 300px;max-width:390px;display:flex;flex-direction:column;gap:8px;padding:16px;background:rgba(16,20,17,.72);border:1px solid var(--line);border-radius:12px}
+.tcard h2{margin:0;font:800 30px/1 "Barlow Condensed",sans-serif;color:var(--ink)}
+.tcard p{margin:0 0 4px;font-size:14px;color:var(--dim)}
+.tfoot{flex:1 0 100%}
+#title:not(.hidden)~#panel{z-index:45}
+.tbtns.pick{flex-direction:column;gap:8px}
+@media (max-height:800px){.tlogo{font-size:52px}.tsub{margin:6px 0 14px}.tcard{gap:6px;padding:12px}.tcard button{padding:6px 12px}}
 .tbtns button{text-align:left;font-size:17px}
 .tradio{margin-top:22px;font-size:13px;color:var(--dim)}
 
@@ -287,3 +294,4 @@ body.wardrobe :is(#needs,#hint,#equip,#topright,#compass,#crosshair,#prompt,#det
 .bk img{width:132px;max-width:100%;display:block;box-shadow:0 3px 10px rgba(0,0,0,.5)}
 .bk .no img{filter:brightness(.62) saturate(.7)}
 .bk small{color:var(--dim);font:500 13px Barlow}
+.tbtns .primary small{color:rgba(27,18,11,.75)}

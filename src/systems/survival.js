@@ -139,7 +139,7 @@ export class Survival {
       this.hunger = clamp(this.hunger - hours * 1.1, 0, 100); this.thirst = clamp(this.thirst - hours * 1.6, 0, 100);
       g.player.health = Math.min(100, g.player.health + hours * 6); this.body = rough && g.weather.temp < -5 && g.inventory.warmth() < 6 ? 35.6 : 37;
       g.player.wet = 0;
-      if (kind === 'cabin' || kind === 'motel' || kind === 'yacht') { g.save.save('auto'); }
+      if (kind === 'cabin' || kind === 'motel' || kind === 'yacht') { g.save.auto(); }
       g.ui.fade(0); g.ui.note(`You slept ${hours} hours. ${g.time.clock()}, ${g.time.dateStr()}. ${g.weather.label()}.`, 'info');
     }, 900);
   }

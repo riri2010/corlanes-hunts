@@ -1,6 +1,7 @@
 // The story. Chapter 1, "The Missing Camera": Greg's trail camera has gone quiet up the Trapline. You find it smashed, follow
 // tracks that are too big to be Bigfoot's to a torn-up camp, hear what Walt and Old Amos know, and look at the pictures with Greg.
 // Everything it needs to remember is in g.stats.story, so it is saved with the game and can be left and picked up at any time.
+// It has its own way in from the home screen (ui/title.js) and its own autosave; g.stats.mode is 'story' there, and in the open world nobody brings it up.
 // Greg starts it (systems/talk.js); Walt (world/towns.js) and Old Amos (systems/oldman.js) ask here first if they have a part to play.
 import * as THREE from 'three';
 import { makeItemModel } from '../data/itemModels.js';
@@ -40,16 +41,19 @@ function glow(draw, w = 128, h = 128) { const c = document.createElement('canvas
 
 export class Story {
   constructor(game) {
-    this.game = game; this.props = null; this.key = ''; this.t = 0; this.told = false; this.sc = null; this.spots = [];
+    this.game = game; this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
     const el = (this.hud = document.createElement('div')); el.id = 'storyHud'; el.className = 'hidden'; document.getElementById('topright').append(el);
   }
   get S() { return this.game.stats?.story; } // { ch, step, found: {tent, book, boot}, hold, done: last chapter finished }
   get step() { const S = this.S; return S && !S.done ? S.step : null; }
+  get on() { return this.game.stats?.mode === 'story'; } // playing the story, not the open world
   get isNight() { const h = this.game.time.hour; return h >= 21.5 || h < 5; }
-  go(step, note) { const g = this.game; this.S.step = step; this.t = 0; g.audio?.pickup(); if (note !== false) g.ui.note(`📖 ${note || STEPS[step][0]}. Follow the yellow ! on your map (M).`, 'good'); this.build(); }
+  keep() { if (this.on) this.game.save?.auto(); }
+  go(step, note) { const g = this.game; this.S.step = step; this.t = 0; setTimeout(() => this.keep(), 50); g.audio?.pickup(); if (note !== false) g.ui.note(`📖 ${note || STEPS[step][0]}. Follow the yellow ! on your map (M).`, 'good'); this.build(); }
   keeper(name) { return this.game.newKeepers?.find((k) => k.name === name); }
   // where the yellow ! goes
   get goal() {
+    if (!this.S && this.on) return { x: 40, z: 200, text: 'Go inside Corlanes and talk to Greg' };
     const s = this.step; if (!s || this.S.hold) return null; const at = STEPS[s][1], g = this.game;
     if (typeof at === 'string') { const k = this.keeper(at); return k ? { x: k.pos.x, z: k.pos.z, text: STEPS[s][0] } : null; }
     let text = STEPS[s][0]; if (s === 'back' && !this.isNight) text = 'Come back after 10 PM and look behind Corlanes'; if (s === 'camp') { const n = Object.keys(this.S.found).length; if (n) text = `Search the torn-up camp (${n} of 3 clues)`; }
@@ -57,9 +61,10 @@ export class Story {
   }
 
   // ------------------------------------------------------------ Greg
-  greet() { return this.S ? (this.step === 'greg' ? 'Greg: Boss! Did you find it? Come over to the counter.' : null) : 'Greg: Boss, am I glad to see you. Come over to the counter. Something strange is going on.'; }
+  greet() { return this.S || !this.on ? (this.step === 'greg' ? 'Greg: Boss! Did you find it? Come over to the counter.' : null) : 'Greg: Boss, am I glad to see you. Come over to the counter. Something strange is going on.'; }
   gregOption(end) {
     const g = this.game, S = this.S, s = this.step, say = (text, opts) => g.ui.dialogue('Greg', 'Chapter 1: The Missing Camera', text, opts);
+    if (!S && !this.on) return null;
     if (!S) return { label: '⭐ STORY: What is going on, Greg?', fn: () => say('Something has been scaring folks at night. Dogs barking at nothing. Trees snapping up on the ridge. I put a trail camera up the Trapline Logging Road to see what it is, and two nights ago it just... stopped.', [
       { label: 'What do you think it is?', fn: () => say('I would have said a bear. But Hank will not go near the back door, and Hank is not scared of anything except the vacuum. Would you drive up there and find my camera? I would go myself, but... well. I do not want to.', [
         { label: 'I will find it. (Start chapter 1)', fn: () => { end(); this.start(); } }, { label: 'Not right now.', fn: end }]) },
@@ -185,7 +190,7 @@ export class Story {
     setTimeout(() => {
       const h = g.time.hour; g.advanceTime(h < 6.5 ? 6.5 - h : 30.5 - h, { sleeping: true }); const a = g.storeSpot, b = g.storeLook; g.player.teleport(a.x, a.z, Math.atan2(a.x - b.x, a.z - b.z)); g.player.pitch = 0; g.player.updateCamera?.(0); g.ui.fade(0);
       if (first) { g.economy.earn(PAY, "Greg's thank you"); if (!g.inventory.has(BUCKLE)) g.inventory.add(BUCKLE); if (!g.inventory.slots.buckle) g.inventory.equip(BUCKLE); g.audio?.cash(); }
-      g.ui.panel(`<div class="pbox" style="width:min(600px,94vw)"><div class="phead"><h2>End of chapter 1</h2><span class="muted">The Missing Camera</span></div><div class="pbody"><p style="font-size:17px">You wake up in the parking lot. It is morning, and Greg is standing over you with a coffee. It let you go.</p><p style="font-size:17px">Behind the store there is one track, three toes, longer than a truck. It points straight at the mountain. And there are claw marks down the back wall of Corlanes, right where it was knocking. Go and see for yourself.</p><p><b>You got:</b> ${fmtMoney(PAY)} from Greg, and the <b>Night Watch belt buckle</b>. Nobody can buy that one.</p><p class="muted">To be continued in chapter 2...</p></div><div class="pfoot"><button class="primary" data-close>I will be ready</button></div></div>`);
+      this.keep(); g.ui.panel(`<div class="pbox" style="width:min(600px,94vw)"><div class="phead"><h2>End of chapter 1</h2><span class="muted">The Missing Camera</span></div><div class="pbody"><p style="font-size:17px">You wake up in the parking lot. It is morning, and Greg is standing over you with a coffee. It let you go.</p><p style="font-size:17px">Behind the store there is one track, three toes, longer than a truck. It points straight at the mountain. And there are claw marks down the back wall of Corlanes, right where it was knocking. Go and see for yourself.</p><p><b>You got:</b> ${fmtMoney(PAY)} from Greg, and the <b>Night Watch belt buckle</b>. Nobody can buy that one.</p><p class="muted">To be continued in chapter 2...${this.on ? ' You can stay and look around, or go back to the home screen for the open world.' : ''}</p></div><div class="pfoot"><button class="primary" data-close>I will be ready</button></div></div>`);
     }, 1900);
   }
   stopScene() { this.sc = null; this.jolt = 0; if (this.bf) this.bf.model.visible = false; if (this.giant) this.giant.group.visible = false; const c = document.getElementById('c'); if (c) c.style.transform = ''; this.game.jumpscare?.hush(false); }
@@ -197,7 +202,6 @@ export class Story {
     if (this.jolt > 0 && !g.jumpscare?.busy) { this.jolt = Math.max(0, this.jolt - dt * (this.sc?.n === 10 ? 0.5 : 1.6)); const j = this.jolt * 7, c = document.getElementById('c'); if (c) c.style.transform = this.jolt ? `translate(${(Math.random() - 0.5) * j}px,${(Math.random() - 0.5) * j}px) scale(${1 + this.jolt * 0.012})` : ''; }
     if (!this.giant && S && !S.done && this.t > 8 && ['walt', 'amos', 'greg', 'back'].includes(this.step)) this.wake();
     if (this.sc) { if (live) this.play(Math.min(dt, 0.05)); return; }
-    if (!S && !this.told && this.t > 25 && live) { this.told = true; g.ui.note('📖 NEW: there is a story now! Talk to Greg at Corlanes to start chapter 1.', 'good'); }
     if (this.led) this.led.scale.setScalar(performance.now() % 1400 < 220 ? 0.55 : 0.001);
     const at = p.vehicle ? p.vehicle.pos : p.pos; if (this.props) this.props.visible = S?.done ? Math.hypot(at.x - BACK[0], at.z - BACK[1]) < 200 : Math.abs(at.x + 850) < 700 && Math.abs(at.z + 740) < 700;
     if (this.step === 'back' && live && !S.hold && !p.vehicle && !p.interior && this.isNight && Math.hypot(at.x - BACK[0], at.z - BACK[1]) < 15) { this.finale(); this.show(''); return; }
