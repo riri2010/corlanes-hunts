@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { buildHuman, animateHuman } from '../entities/human.js';
 import { lookFor, SLOTS } from '../entities/playerBody.js';
+import { unpack } from '../data/looks.js';
 import { buildModel, VEHICLES } from '../entities/vehicles.js';
 import { buildPlaneModel } from '../entities/planeModel.js';
 import { esc, damp } from '../core/utils.js';
@@ -42,7 +43,7 @@ class Remote {
     const key = s.v ? s.v + ':' + (s.vp ?? '') : null; if (key !== this.vkey) { this.vkey = key; this.setVehicle(s.v, s.vp); }
   }
   dress(sig) { // friends wear what they really have on
-    this.of = sig; try { const v = sig.split('|'), old = this.human, m = buildHuman({ ...lookFor(Object.fromEntries(SLOTS.map((k, i) => [k, v[i] === '-' ? null : v[i]]))), skin: this.skin }); m.visible = old.visible; m.position.copy(old.position); m.rotation.copy(old.rotation); this.group.remove(old); this.group.add(m); this.human = m; } catch (e) { console.warn('outfit', e); }
+    this.of = sig; try { const v = sig.split('|'), old = this.human, L = unpack(v[SLOTS.length]), o = lookFor(Object.fromEntries(SLOTS.map((k, i) => [k, !v[i] || v[i] === '-' ? null : v[i]])), L), m = buildHuman(L.skin ? o : { ...o, skin: this.skin }); m.visible = old.visible; m.position.copy(old.position); m.rotation.copy(old.rotation); this.group.remove(old); this.group.add(m); this.human = m; } catch (e) { console.warn('outfit', e); }
   }
   setVehicle(kind, paint) {
     if (this.veh) { this.group.remove(this.veh.g); this.veh = null; }

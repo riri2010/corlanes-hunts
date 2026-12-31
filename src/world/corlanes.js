@@ -1,4 +1,5 @@
 // CORLANES SPORTING GOODS — fully walkable store with physical merchandise.
+import { BUCKLES } from '../data/buckles.js';
 import * as THREE from 'three';
 import { Builder, Mats, SlidingDoor, HingedDoor, boxGeo } from './buildings.js';
 import { makeItemModel, loft, RB } from '../data/itemModels.js';
@@ -144,6 +145,12 @@ export function buildCorlanes(game, parent) {
   [['hat_cowboy_felt', -17.55, 8.15, 0.3], ['hat_cowboy_brown', -17.0, 8.2, -0.4], ['hat_cowboy_black', -17.6, 8.68, 2.6], ['hat_cowboy_straw', -17.05, 8.7, 1.9]].forEach(([id, x, z, r]) => place(id, x, 0.885, z, r));
   b.cyl(0.015, 0.015, 0.62, Mats.plain(0x555555, 0.4, 0.7), -17.3, 1.17, 8.4, { seg: 6 });
   b.sign('WESTERN HATS', 1.4, 0.3, -17.3, 1.6, 8.4, { w: 384, h: 80, bg: '#5a3a22', fg: '#f4ead0', border: '#c9a24a' }, Math.PI / 2);
+  // the buckle case: a glass-topped counter with every buckle they sell on green steps, and a mirror to try things on
+  { const cx = -12.6, cz = 11.4, felt = Mats.plain(0x1e4a30, 0.95), ids = Object.keys(BUCKLES).filter((id) => !BUCKLES[id].win); b.box(2.6, 0.8, 0.8, oak, cx, 0.4, cz, V); b.box(2.7, 0.06, 0.9, dark, cx, 0.83, cz, V); b.collider(cx, 0.6, cz, 2.6, 1.2, 0.8); F.shade(cx, cz, 3.2, 1.5);
+    for (let r = 0; r < 2; r++) { b.box(2.5, 0.08 + r * 0.13, 0.3, felt, cx, 0.86 + (0.08 + r * 0.13) / 2, cz - 0.18 + r * 0.32, V); } ids.forEach((id, i) => { const r = i % 2, m = place(id, cx + 1.12 - i * 2.24 / (ids.length - 1), 0.945 + r * 0.13, cz - 0.2 + r * 0.32, Math.PI, 1.15); m.rotation.x = 0.28; });
+    b.sign('BELT BUCKLES', 1.7, 0.3, cx, 0.46, cz - 0.415, { w: 512, h: 90, bg: '#5a3a22', fg: '#f4ead0', border: '#c9a24a' }, Math.PI);
+    const mx = -15.6, mz = 11.6; b.box(1.0, 2.0, 0.07, dark, mx, 1.1, mz, V); b.collider(mx, 1, mz, 1, 2, 0.2); for (const s of [-1, 1]) b.box(0.08, 0.1, 0.6, dark, mx + s * 0.4, 0.05, mz, V);
+    const spot = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.86, 0.02), Mats.plain(0xc8d8e0, 0.06, 0.95)); spot.position.set(mx, 1.1, mz - 0.045); b.group.add(spot); game.interact.add(spot, { prompt: () => 'Mirror: change your look [E]', action: () => game.wardrobe.open('clothes'), range: 2.8, size: 1.2 }); }
   // wood stove corner
   b.box(2.3, 0.1, 2.3, Mats.brick(0x8a4a38), -18.7, 0.05, 12.72, V); b.box(0.09, 2.3, 2.3, Mats.brick(0x8a4a38), -19.76, 1.2, 12.72, V); b.box(2.3, 2.3, 0.09, Mats.brick(0x8a4a38), -18.7, 1.2, 13.76, V); b.box(0.14, 0.08, 2.36, dark, -19.75, 2.38, 12.72, V); b.box(2.36, 0.08, 0.14, dark, -18.7, 2.38, 13.75, V);
   { const cast = Mats.plain(0x1c1d1e, 0.5, 0.25), sx = -18.6, sz = 12.6; b.collider(sx, 0.5, sz, 0.95, 1, 0.75); F.shade(sx, sz, 1.7, 1.5, 0.108);

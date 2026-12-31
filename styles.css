@@ -239,3 +239,26 @@ body.rodeo:has(#rodeoHud[style*="none"]) #subtitle{bottom:36px}
 #rodeoHud .pop{position:absolute;bottom:calc(100% + 60px);left:50%;transform:translateX(-50%);font-size:42px;white-space:nowrap;opacity:0}
 #rodeoHud .pop.go{animation:rodeoPop 1.2s ease-out}
 @keyframes rodeoPop{0%{opacity:0;transform:translateX(-50%) scale(.5)}15%{opacity:1;transform:translateX(-50%) scale(1.12)}30%{transform:translateX(-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
+
+/* My Look: you on the left, choices on the right */
+body.wardrobe :is(#needs,#hint,#equip,#topright,#compass,#crosshair,#prompt,#detect,#lockHint){display:none}
+#panel.inspect .pbox.wd{width:min(470px,96vw);max-height:92vh}
+.wd .phead{flex-wrap:wrap;gap:8px}
+.wd .tabs,.wd .wo{display:flex;flex-wrap:wrap;gap:6px}
+.wd .pbody{overflow:auto}
+.wr{margin:0 0 14px}
+.wr h4{margin:0 0 6px;font:700 17px "Barlow Condensed";letter-spacing:.03em}
+.wd .wo button{padding:7px 12px}
+.sw{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.sw button{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.25);font-size:17px;line-height:1}
+.sw button.on{border-color:#fff;box-shadow:0 0 0 3px var(--orange)}
+.arrows{display:flex;align-items:center;gap:8px}
+.arrows span{flex:1;text-align:center;font-weight:600}
+.arrows button{min-width:44px}
+.arrows + .sw + .wo{margin-top:8px}
+.bk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bk button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;text-align:center;opacity:1}
+.bk button.on{outline:3px solid var(--orange)}
+.bk img{width:132px;max-width:100%;display:block;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+.bk .no img{filter:brightness(.62) saturate(.7)}
+.bk small{color:var(--dim);font:500 13px Barlow}

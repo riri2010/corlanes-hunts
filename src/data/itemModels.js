@@ -4,6 +4,7 @@ import { itemDef, ITEMS } from './items.js';
 import { Tex } from '../core/textures.js';
 import { mergeChildren } from '../world/batch.js';
 import { buildGun, isGun } from './gunModels.js';
+import { BUCKLES, buckleMesh } from './buckles.js';
 
 const mcache = new Map();
 const mat = (c, r = 0.7, m = 0) => { const k = c + '_' + r + '_' + m; if (!mcache.has(k)) { const q = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); q.userData.flat = r < 0.56 ? 1 : 0; mcache.set(k, q); } return mcache.get(k); };
@@ -179,6 +180,7 @@ function buildItem(id, d) {
       if (id === 'hat_trapper') { const fur = texMat('furT', () => new THREE.MeshStandardMaterial({ map: Tex.fur(0x8a7356, 3), roughness: 1 })); add(g, new THREE.SphereGeometry(0.105, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(c, 0.8), 0, 0.05, 0).scale.set(1, 0.95, 1.12); add(g, new THREE.TorusGeometry(0.1, 0.032, 10, 22), fur, 0, 0.055, 0, Math.PI / 2).scale.set(1, 1.12, 1.1); add(g, RB(0.15, 0.075, 0.035, 0.014), fur, 0, 0.05, 0.115); for (const s of [-1, 1]) add(g, RB(0.035, 0.11, 0.1, 0.014), fur, s * 0.115, -0.015 + 0.02, -0.01); break; }
       add(g, knit([[0.098, 0.045], [0.1, 0.07], [0.094, 0.1], [0.078, 0.128], [0.05, 0.147], [0.018, 0.153], [0, 0.153]]), m); add(g, knit([[0.094, 0], [0.105, 0.002], [0.109, 0.03], [0.106, 0.056], [0.098, 0.058]]), id === 'hat_toque' ? mat(0x8a2a22, 0.98) : m); if (id !== 'hat_beanie') { const pm = new THREE.IcosahedronGeometry(0.034, lite ? 1 : 2), p = pm.attributes.position; for (let i = 0; i < p.count; i++) { const q = 1 + 0.18 * Math.sin(p.getX(i) * 310 + p.getY(i) * 270) * Math.cos(p.getZ(i) * 330); p.setXYZ(i, p.getX(i) * q, p.getY(i) * q, p.getZ(i) * q); } pm.computeVertexNormals(); add(g, pm, m, 0, 0.175, 0); } else add(g, B(0.04, 0.022, 0.003), mat(0x2a1c12, 0.8), 0, 0.028, 0.121); break;
     }
+    case 'buckle': { const m = buckleMesh(id), k = BUCKLES[id].k || 1; m.position.y = 0.0435 * k; m.castShadow = true; g.add(m); break; }
     case 'cowboy': g.add(cowboyHat(c, d.band ?? 0x2a1c12, d.straw)); break;
     case 'cap': {
       const m = cloth({ tex: id === 'hat_cap_camo' ? 'camo' : null }, c), crown = new THREE.SphereGeometry(0.095, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); crown.scale(1, 1.12, 1.12); add(g, crown, m, 0, 0.004, 0); add(g, C(0.008, 0.01, 0.006, 10), m, 0, 0.113, 0);

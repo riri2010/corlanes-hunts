@@ -16,6 +16,7 @@ import { buildSites } from './world/sites.js';
 import { buildMxTrack } from './world/mxtrack.js';
 import { Derby } from './systems/derby.js';
 import { Rodeo } from './systems/rodeo.js';
+import { Wardrobe } from './ui/wardrobe.js';
 import { KillCam } from './systems/killcam.js';
 import { Stealth } from './systems/stealth.js';
 import { grassPart } from './core/shaders.js';
@@ -163,7 +164,7 @@ async function boot() {
   game.warm.begin(world);
   await setLoad('Building your cabin on Loon Lake…', 0.68);
   game.property = new Property(game); game.property.build(world);
-  buildSites(game, world); buildFrostbite(game, world); buildPlains(game, world); buildAirfield(game, world); buildMxTrack(game, world); game.derby = new Derby(game); game.rodeo = new Rodeo(game);
+  buildSites(game, world); buildFrostbite(game, world); buildPlains(game, world); buildAirfield(game, world); buildMxTrack(game, world); game.derby = new Derby(game); game.rodeo = new Rodeo(game); game.wardrobe = new Wardrobe(game);
   game.camp.building = false;
   game.dealer = null;
 

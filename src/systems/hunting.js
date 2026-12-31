@@ -37,7 +37,7 @@ export class Hunting {
   onEquip() {
     const g = this.game; if (this.vm) { g.camera.remove(this.vm); this.vm = null; } this.vmId = null; this.aiming = false;
     g.gunsmith?.close(); const id = g.inventory.weapon; if (!id) return;
-    const m = makeItemModel(id); const grp = new THREE.Group(); grp.add(m); if (isGun(ITEMS[id].model)) { const k = lookFor(g.inventory.slots), hands = buildHands(ITEMS[id], { skin: k.skin, gloves: k.gloves, sleeve: k.shirt }); mergeChildren(hands); m.add(hands); } m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.renderOrder = 3; } });
+    const m = makeItemModel(id); const grp = new THREE.Group(); grp.add(m); if (isGun(ITEMS[id].model)) { const k = lookFor(g.inventory.slots, g.stats?.look), hands = buildHands(ITEMS[id], { skin: k.skin, gloves: k.gloves, sleeve: k.shirt }); mergeChildren(hands); m.add(hands); } m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.renderOrder = 3; } });
     if (ITEMS[id].wtype === 'bow') { m.rotation.set(0, 0, -0.25); }
     grp.add(this.flash); this.flash.position.set(0, 0.05, ITEMS[id].flashZ ?? (ITEMS[id].wtype === 'shotgun' ? -0.85 : -0.82));
     g.camera.add(grp); this.vm = grp; this.vmId = id; g.audio?.cloth(); g.ui.note(`${ITEMS[id].name.split(',')[0]} ready · ${g.inventory.loaded[id] || 0} loaded${(g.inventory.loaded[id] || 0) === 0 ? ' (R to load)' : ''}`, 'info');

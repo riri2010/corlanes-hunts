@@ -1,6 +1,8 @@
 // Item catalogue. Prices in CAD. Weights in kg.
 // cat: weapon, ammo, optics, call, clothing, pack, camping, gear, placeable, fishing, cooler, food, tack, meat, trophy, misc
+import { BUCKLES } from './buckles.js';
 export const ITEMS = {
+  ...Object.fromEntries(Object.entries(BUCKLES).map(([id, b]) => [id, { name: b.name, cat: 'clothing', slot: 'buckle', price: b.price, w: 0.1, model: 'buckle', color: 0xc0964a, warmth: 0, camo: 0, noise: 1, desc: b.desc }])),
   // ---- firearms & bows (behind the counter)
   rifle_3006: { name: '.30-06 Bolt Rifle, 3-9x Scope', cat: 'weapon', price: 1149, w: 3.9, model: 'rifle', color: 0x4a3322, wtype: 'rifle', ammo: 'ammo_3006', mag: 4, vel: 860, energy: 1.0, zoom: [3, 9], recoil: 0.05, desc: 'The classic Canadian moose and elk rifle. Flat enough for open cutblocks, enough punch for a bull moose.' },
   rifle_308: { name: '.308 Win Lever-Action, 2-7x', cat: 'weapon', price: 1299, w: 3.4, model: 'rifle', color: 0x5a3a22, wtype: 'rifle', ammo: 'ammo_308', mag: 5, vel: 820, energy: 0.9, zoom: [2, 7], recoil: 0.045, desc: 'Quick-handling lever gun for thick bush. Great for deer and black bear at timber ranges.' },

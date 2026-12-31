@@ -1,23 +1,26 @@
 // The hunter's own body, seen in 2nd- and 3rd-person views. Dressed from the worn clothing slots,
 // holds the equipped weapon, and poses for walking, crouching, prone, aiming and sitting.
 import * as THREE from 'three';
-import { buildHuman, animateHuman, reachTo } from './human.js';
+import { buildHuman, animateHuman, reachTo, forgetHuman } from './human.js';
 import { makeItemModel } from '../data/itemModels.js';
 import { ITEMS } from '../data/items.js';
+import { BUCKLES } from '../data/buckles.js';
+import { applyLook, beltColor, pack } from '../data/looks.js';
 import { damp, clamp } from '../core/utils.js';
 
 const _g = new THREE.Vector3(), _f = new THREE.Vector3(), _v = new THREE.Vector3(), _p1 = new THREE.Vector3(-0.75, -0.6, -0.35), _p2 = new THREE.Vector3(0.65, -0.8, 0.1);
-export const SLOTS = ['jacket', 'vest', 'pants', 'hat', 'boots', 'gloves'];
+export const SLOTS = ['jacket', 'vest', 'pants', 'hat', 'boots', 'gloves', 'buckle'];
 export const CAM_MODES = ['1st person', '3rd person', '2nd person'];
 
 // what somebody looks like in these clothes (also used for the rider on a quad or horse, and for friends in multiplayer)
-export function lookFor(slots) {
+export function lookFor(slots, look) {
   const J = ITEMS[slots.jacket], V = ITEMS[slots.vest], P = ITEMS[slots.pants], H = ITEMS[slots.hat], B = ITEMS[slots.boots], L = ITEMS[slots.gloves];
   const o = { skin: 0xd9a88a, shirt: J ? J.color : 0x5a6a4a, pants: P ? P.color : 0x4a4a3a, boots: B ? B.color ?? 0x3a2a1a : 0x3a2a1a, hair: 0x4a3222, eyes: 0x4a6a3a };
   if (J?.tex === 'plaid') { o.shirtTex = 'plaid'; o.shirt2 = 0x1d1d1d; } else if (J?.tex === 'camo') o.shirtTex = 'camo';
   if (P?.tex === 'camo') o.pantsTex = 'camo'; if (V) o.vest = V.color; if (L) o.gloves = L.color ?? 0x3a2a1a;
   if (H?.model === 'cowboy') { o.hat = H.color; o.hatBand = H.band ?? 0x2a1c12; } else if (H?.model === 'cap') { o.cap = H.color; o.capLogo = 0xe8dcb8; } else if (H) { o.toque = H.color; if (slots.hat === 'hat_trapper') o.flaps = 1; }
-  return o;
+  if (Object.hasOwn(BUCKLES, slots.buckle || '')) { o.buckle = slots.buckle; o.belt = beltColor(look); }
+  return applyLook(o, look);
 }
 
 export class PlayerBody {
@@ -25,18 +28,21 @@ export class PlayerBody {
 
   outfitSig() {
     const s = this.game.inventory?.slots || {};
-    return SLOTS.map((k) => s[k] || '-').join('|');
+    return SLOTS.map((k) => s[k] || '-').join('|') + '|' + pack(this.game.stats?.look);
   }
 
+  // hats come off while you pick your hair, so you can see it
+  bare() { const W = this.game.wardrobe; return !!W?.on && W.tab === 'face'; }
+
   rebuild() {
-    const g = this.game, o = lookFor(g.inventory?.slots || {}), J = ITEMS[g.inventory?.slots?.jacket];
+    const g = this.game, s = g.inventory?.slots || {}, o = lookFor(this.bare() ? { ...s, hat: null } : s, g.stats?.look); if (this.look && g.wardrobe?.on) forgetHuman(this.look); this.look = o;
     if (this.root) { g.scene.remove(this.root); this.root = null; }
     const root = buildHuman(o); root.name = 'playerBody';
     root.visible = false; g.scene.add(root);
     // first-person crawling arms: sleeves and hands that reach into view hand over hand
     if (this.fp) g.camera.remove(this.fp);
-    const sleeve = new THREE.MeshStandardMaterial({ color: J ? J.color : 0x5a6a4a, roughness: 0.9 }), skin = new THREE.MeshStandardMaterial({ color: o.skin, roughness: 0.7 });
-    const glove = g.inventory?.isWearing?.('gloves') ? new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.8 }) : skin;
+    const sleeve = new THREE.MeshStandardMaterial({ color: o.shirt, roughness: 0.9 }), skin = new THREE.MeshStandardMaterial({ color: o.skin, roughness: 0.7 });
+    const glove = o.gloves !== undefined ? new THREE.MeshStandardMaterial({ color: o.gloves, roughness: 0.8 }) : skin;
     this.fp = new THREE.Group(); this.fpArms = [];
     for (const sd of [-1, 1]) {
       const arm = new THREE.Group(); arm.position.set(sd * 0.2, -0.3, 0.1);
@@ -48,7 +54,7 @@ export class PlayerBody {
       this.fp.add(arm); this.fpArms.push({ arm, sd });
     }
     this.fp.visible = false; g.camera.add(this.fp);
-    this.root = root; this.gunId = null; this.gun = null; this.sig = this.outfitSig();
+    this.root = root; this.gunId = null; this.gun = null; this.sig = this.outfitSig() + this.bare();
   }
 
   setGun(id) {
@@ -66,12 +72,12 @@ export class PlayerBody {
   // view: 0 first person (body hidden), 1 third, 2 second
   update(dt, view) {
     const g = this.game, p = g.player;
-    if (!this.root || this.sig !== this.outfitSig()) this.rebuild();
+    if (!this.root || this.sig !== this.outfitSig() + this.bare()) this.rebuild();
     const R = this.root, h = R.userData.h;
     this.updateFP(dt, view);
     const show = view !== 0 && !p.vehicle && !g.rodeo?.on;
     R.visible = show; if (!show) return;
-    this.setGun(g.inventory?.weapon || null);
+    this.setGun(g.wardrobe?.on ? null : g.inventory?.weapon || null);
     const st = this.st; const hunt = g.hunting; const aiming = !!hunt?.aiming || !!hunt?.binos;
     // place the body; the model faces +z so it needs yaw + PI to face where the player looks
     const prone = p.stance === 'prone' && !p.stand, crouch = (p.stance === 'crouch' || p.stand) && !prone;

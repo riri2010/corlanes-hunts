@@ -28,7 +28,7 @@ export class Container {
 export class Inventory extends Container {
   constructor(game) {
     super('player', 25, 'Backpack'); this.game = game;
-    this.slots = { jacket: null, vest: null, pants: null, hat: null, gloves: null, boots: null, pack: null };
+    this.slots = { jacket: null, vest: null, pants: null, hat: null, gloves: null, boots: null, buckle: null, pack: null };
     this.weapon = null;   // item id of equipped weapon
     this.loaded = {};     // weaponId -> rounds in magazine
     this.optic = null;    // binocular id in use

@@ -11,6 +11,8 @@ import { buildHuman, animateHuman, reachTo } from '../entities/human.js';
 import { lookFor } from '../entities/playerBody.js';
 import { Shopkeeper } from '../entities/npc.js';
 import { Derby } from './derby.js';
+import { ITEMS } from '../data/items.js';
+import { buckleIcon, buckleRound } from '../data/buckles.js';
 import { buildRodeoSite, HX, HZ } from '../world/rodeoSite.js';
 import { clamp, damp, lerp, wrapAngle, rand, pick, fmtMoney, esc, smoothstep } from '../core/utils.js';
 
@@ -23,6 +25,7 @@ export const BULLS = [
 const OFF = ['And DOWN he goes! No, wait, they\'re up! They\'re okay!', 'That bull just filed a complaint!', 'Ooooh, right in the sand!', 'And the bull wins this one, folks!', 'Somebody get that cowboy a broom!'];
 const MID = [[3, 'Three seconds! Look at them go!'], [5, 'Five! The crowd is on its feet!'], [6.6, 'Hang on! HANG ON!']];
 const BUCKLE = [['🥉', 'Bronze', 0, '#d08a4a'], ['🥈', 'Silver', 0.55, '#d4dae0'], ['🥇', 'Gold', 0.8, '#ffc83a']], CHAMP = 15000; // what share of the rider's 50 points each one takes
+const PRIZE = ['buckle_rodeo_bronze', 'buckle_rodeo_silver', 'buckle_rodeo_gold'];
 const buckle = (i, s) => (s ? ((s - BULLS[i].pts) / 50 >= 0.8 ? 3 : (s - BULLS[i].pts) / 50 >= 0.55 ? 2 : 1) : 0);
 const hump = (x, a, b, c) => smoothstep(a, b, x) * (1 - smoothstep(b, c, x));
 const V3 = THREE.Vector3, _v = new V3(), _w = new V3(), _q = new THREE.Quaternion(), POLE = [new V3(-0.8, -0.2, -0.6), new V3(0.8, -0.2, -0.6)];
@@ -59,12 +62,12 @@ export class Rodeo {
   // the rider wears your clothes; built again only when they change
   dress() {
     const g = this.game, sig = g.playerBody?.outfitSig() || '-'; if (this.rider && sig === this.sig) return; this.sig = sig; this.rider?.removeFromParent();
-    const h = (this.rider = buildHuman(lookFor(g.inventory?.slots || {}))); h.traverse((o) => { if (o.isMesh) o.castShadow = true; }); h.visible = false; g.scene.add(h); this.rst = { sit: true };
+    const h = (this.rider = buildHuman(lookFor(g.inventory?.slots || {}, g.stats?.look))); h.traverse((o) => { if (o.isMesh) o.castShadow = true; }); h.visible = false; g.scene.add(h); this.rst = { sit: true };
   }
 
   // ---------------------------------------------------------------- signing up
   openMenu() {
-    const g = this.game; if (this.on || g.player.vehicle || g.player.held || g.ui.isOpen()) return; if (this.seen) { g.ui.note("Somebody's riding right now! Grab a seat and watch, then sign up.", 'info'); return; }
+    const g = this.game; if (this.on || g.player.vehicle || g.player.held || g.ui.isOpen()) return; this.hand(); if (this.seen) { g.ui.note("Somebody's riding right now! Grab a seat and watch, then sign up.", 'info'); return; }
     let i = this.pickI; const R = g.stats?.rodeo || {}, best = R.best || {};
     const html = () => `<div class="pbox" style="width:min(720px,95vw)"><div class="phead"><h2>Rowdy Rodeo · Bull Riding</h2><span class="muted">Dusty · ${R.made ? `${R.made} full ride${R.made > 1 ? 's' : ''} so far` : 'no full rides yet'} · ${esc(g.economy.label())}</span></div><div class="pbody"><p>Stay on for <b>8 seconds</b> and you win the prize. Lean with <b>A</b> and <b>D</b> the way he spins, and hold <b>Space</b> when he does a <b>big buck</b>. Hold <b>W</b> to wave your hat for more points, but it's harder to hang on. You can't get hurt.</p><p>${R.champ ? '🏆 <b>You are the Rowdy Rodeo champion!</b>' : `Ride all four bulls to win the <b>champion's purse: ${fmtMoney(CHAMP)}</b>. You've done ${BULLS.filter((_, k) => best[k]?.s).length} of 4.`}</p><div class="sec">PICK YOUR BULL</div><div class="list">${BULLS.map((b, k) => `<div class="row" style="${k === i ? 'outline:2px solid #f0a020' : ''}"><div><b>${b.name} <span class="muted">· ${b.level}</span>${buckle(k, best[k]?.s) ? ` ${BUCKLE[buckle(k, best[k].s) - 1][0]}` : ''}</b><small>${b.desc} Costs ${fmtMoney(b.fee)}, prize is ${fmtMoney(b.prize)}.${best[k] ? ` Your best: ${best[k].t.toFixed(1)} s${best[k].s ? `, ${best[k].s} points` : ''}.` : ''}</small></div><button data-bull="${k}">${k === i ? 'Picked' : 'Pick'}</button></div>`).join('')}</div></div><div class="pfoot"><button data-close>Not today</button><button class="primary" data-go>Ride ${BULLS[i].name} (${fmtMoney(BULLS[i].fee)})</button></div></div>`;
     const bind = (el) => { el.querySelectorAll('[data-bull]').forEach((b) => (b.onclick = () => { i = +b.dataset.bull; g.audio?.click(); el.innerHTML = html(); bind(el); })); el.querySelector('[data-close]').onclick = () => g.ui.close(); el.querySelector('[data-go]').onclick = () => { if (!g.economy.spend(BULLS[i].fee, 'Rodeo entry')) return; g.ui.close(); this.start(i); }; };
@@ -96,11 +99,17 @@ export class Rodeo {
   results() {
     const g = this.game, S = this.site, i = this.bull.i, d = this.bull.d, t = this.t, made = this.made, sc = this.score, J = this.judge, extra = made ? Math.floor(Math.max(0, t - 8)) * d.prize * 0.1 : 0, R = ((g.stats ||= {}).rodeo ||= { made: 0, best: {} }), old = R.best[i] || { t: 0, s: 0 }, rec = t > old.t + 0.05 || sc > old.s;
     const bk = buckle(i, sc), had = buckle(i, old.s), won = bk > had ? BUCKLE[bk - 1] : null, bonus = won ? d.prize * [0, 0.25, 0.5][bk - 1] : 0; R.best[i] = { t: Math.max(old.t, +t.toFixed(1)), s: Math.max(old.s, sc) }; if (made) R.made++;
-    const champ = !R.champ && BULLS.every((_, k) => R.best[k]?.s); if (champ) R.champ = 1; const prize = made ? d.prize + extra + bonus + (champ ? CHAMP : 0) : 0, left = BULLS.filter((_, k) => !R.best[k]?.s).length;
+    const champ = !R.champ && BULLS.every((_, k) => R.best[k]?.s); if (champ) R.champ = 1; const item = this.hand().at(-1), prize = made ? d.prize + extra + bonus + (champ ? CHAMP : 0) : 0, left = BULLS.filter((_, k) => !R.best[k]?.s).length;
     this.stop(); g.player.teleport(S.spot.x, S.spot.z, Math.atan2(-(S.look.x - S.spot.x), -(S.look.z - S.spot.z))); g.player.pitch = 0; if (prize) { g.economy.earn(prize, 'Rodeo prize'); g.audio?.cash(); }
     if (champ) { this.cheer(1); g.ui.note('🏆 Rowdy Rodeo CHAMPION! You rode all four bulls!', 'good'); }
     const why = made ? `The judges gave you <b>${sc} out of 100</b>.` : t > 6 ? 'So close! Eight seconds is the magic number.' : this.knock > 0 ? 'That big buck got you. When you see BIG BUCK, hold Space.' : 'Lean the way he spins, and get back on.', row = (a, b) => `<span>${a}</span><span>${b}</span>`;
-    g.ui.panel(`<div class="pbox" style="width:min(500px,94vw)"><div class="phead"><h2>${champ ? '🏆 Rodeo champion!' : made ? `You rode ${d.name}!` : `${d.name} bucked you off`}</h2></div><div class="pbody"><p>${why}${rec ? ' <b>New personal best!</b>' : ''}</p>${won ? `<p style="font-size:22px;font-weight:800;color:${won[3]}">${won[0]} You won the ${won[1]} buckle!</p>` : ''}<div class="kv">${row('Time on the bull', t.toFixed(1) + ' seconds')}${made ? row('How mean the bull is', `${d.pts} points`) + row('Staying in the middle', `${J[0]} of 24`) + row('Waving your hat', `${J[1]} of 12`) + row('Big bucks held', `${this.held} of ${this.bigs}, ${J[2]} of 14`) : ''}${row('Prize', prize ? fmtMoney(prize) + (extra ? ` (${fmtMoney(extra)} for staying on)` : '') : 'nothing this time')}${bonus ? row('Buckle bonus', fmtMoney(bonus) + ' (in the prize)') : ''}${champ ? row("Champion's purse", fmtMoney(CHAMP) + ' (in the prize)') : R.champ ? '' : row('Bulls left to ride', left)}</div></div><div class="pfoot"><button data-close>Done</button><button data-menu>Change bull</button><button class="primary" data-again>Ride again (${fmtMoney(d.fee)})</button></div></div>`, (el) => { el.querySelector('[data-again]').onclick = () => { if (!g.economy.spend(d.fee, 'Rodeo entry')) return; g.ui.close(); this.start(i, true); }; el.querySelector('[data-menu]').onclick = () => { g.ui.close(); this.openMenu(); }; });
+    g.ui.panel(`<div class="pbox" style="width:min(500px,94vw)"><div class="phead"><h2>${champ ? '🏆 Rodeo champion!' : made ? `You rode ${d.name}!` : `${d.name} bucked you off`}</h2></div><div class="pbody"><p>${why}${rec ? ' <b>New personal best!</b>' : ''}</p>${won ? `<p style="font-size:22px;font-weight:800;color:${won[3]}">${won[0]} You won the ${won[1]} buckle!</p>` : ''}${item ? `<p style="display:flex;align-items:center;gap:12px"><img src="${buckleIcon(item)}" alt="" style="width:120px;border-radius:${buckleRound(item)}"><span><b>${ITEMS[item].name}</b><br>You can wear it on your belt! Change it any time in My Look.</span></p>` : ''}<div class="kv">${row('Time on the bull', t.toFixed(1) + ' seconds')}${made ? row('How mean the bull is', `${d.pts} points`) + row('Staying in the middle', `${J[0]} of 24`) + row('Waving your hat', `${J[1]} of 12`) + row('Big bucks held', `${this.held} of ${this.bigs}, ${J[2]} of 14`) : ''}${row('Prize', prize ? fmtMoney(prize) + (extra ? ` (${fmtMoney(extra)} for staying on)` : '') : 'nothing this time')}${bonus ? row('Buckle bonus', fmtMoney(bonus) + ' (in the prize)') : ''}${champ ? row("Champion's purse", fmtMoney(CHAMP) + ' (in the prize)') : R.champ ? '' : row('Bulls left to ride', left)}</div></div><div class="pfoot"><button data-close>Done</button><button data-menu>Change bull</button><button class="primary" data-again>Ride again (${fmtMoney(d.fee)})</button></div></div>`, (el) => { el.querySelector('[data-again]').onclick = () => { if (!g.economy.spend(d.fee, 'Rodeo entry')) return; g.ui.close(); this.start(i, true); }; el.querySelector('[data-menu]').onclick = () => { g.ui.close(); this.openMenu(); }; });
+  }
+
+  // the real buckles: one of each kind you've earned goes in your pack, once. Also catches up with rides from before there were any
+  hand() {
+    const g = this.game, R = g.stats?.rodeo; if (!R?.best) return []; const got = (R.got ||= {}), best = Math.max(0, ...BULLS.map((_, k) => buckle(k, R.best[k]?.s))), won = PRIZE.filter((id, i) => i < best && !got[id]); if (R.champ && !got.buckle_champion) won.push('buckle_champion');
+    for (const id of won) { got[id] = 1; g.inventory.add(id); if (won.at(-1) === id && !g.inventory.slots.buckle) g.inventory.equip(id); } if (won.length) g.ui.note(`${ITEMS[won.at(-1)].name}! Wear it from My Look, under Buckles.`, 'good'); return won;
   }
 
   // how hard you're being shoved and pulled, and what A and D do about it. key: -1 = A, 1 = D
