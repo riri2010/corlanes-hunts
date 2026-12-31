@@ -14,6 +14,8 @@ import { Mine } from '../story/mine.js';
 import { Run } from '../story/run.js';
 import { Lights } from '../story/lights.js';
 import { Night } from '../story/night.js';
+import { Giant } from '../story/giant.js';
+import { buildSkull } from '../story/skull.js';
 import { Deer } from '../story/deer.js';
 import { clamp, fmtMoney, lerp, wrapAngle } from '../core/utils.js';
 
@@ -47,7 +49,7 @@ function glow(draw, w = 128, h = 128) { const c = document.createElement('canvas
 
 export class Story {
   constructor(game) {
-    this.game = game; this.chapters = {}; for (const C of [Mine, Run, Lights, Night, Deer]) { const c = new C(this); this.chapters[c.n] = c; } this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
+    this.game = game; this.chapters = {}; for (const C of [Mine, Run, Lights, Night, Giant, Deer]) { const c = new C(this); this.chapters[c.n] = c; } this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
     const el = (this.hud = document.createElement('div')); el.id = 'storyHud'; el.className = 'hidden'; document.getElementById('topright').append(el);
   }
   get S() { return this.game.stats?.story; } // { ch, step, found: {tent, book, boot}, hold, done: last chapter finished }
@@ -136,7 +138,7 @@ export class Story {
   spot(x, z, prompt, action, range = 2.6) { const g = this.game; this.spots.push(g.interact.addProximity({ pos: new THREE.Vector3(x, g.terrain.heightAt(x, z), z), range, prompt, action })); }
   build() {
     for (const n in this.chapters) { const c = this.chapters[n]; if (c !== this.C && (c.group || c.place?.on)) c.reset(); } // picked another chapter half way: tidy up the one you left
-    this.clear(); const g = this.game, s = this.step, T = g.terrain; if (this.C) this.C.build(); if (this.S?.done) this.proof(); if (!['camera', 'tree', 'camp', 'walt'].includes(s)) return; const G = (this.props = new THREE.Group()); g.scene.add(G);
+    this.clear(); const g = this.game, s = this.step, T = g.terrain; if (this.C) this.C.build(); this.trophy(); if (this.S?.done) this.proof(); if (!['camera', 'tree', 'camp', 'walt'].includes(s)) return; const G = (this.props = new THREE.Group()); g.scene.add(G);
     const M = (this.mats ||= { cloth: std(0xffffff, { side: THREE.DoubleSide, map: tentTexture() }), dark: std(0x17130f, { side: THREE.DoubleSide }), wood: std(0xffffff, { map: Tex.bark(0x5a4632) }), pale: std(0xd8b888), steel: std(0x777c80, { roughness: 0.5, metalness: 0.4 }), blue: std(0x2c4a72), paper: std(0xe8e0c8), boot: std(0x4a3322), red: std(0xa8281e), green: std(0x24401f), glass: std(0x20262a, { roughness: 0.2 }), hair: std(0x0e0c0a), track: new THREE.MeshBasicMaterial({ map: trackTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }) });
     const put = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, to = G) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; to.add(m); return m; }, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n);
     { // the tracks, all the way from the camera to the camp
@@ -169,6 +171,11 @@ export class Story {
       const S = this.S.found, mark = (id, m) => { if (s !== 'camp' || S[id]) return; const [x, z, prompt] = FIND[id], act = { tent: () => this.clue('tent', 'The ripped tent', 'Four slashes, top to bottom, right through both sides. The sleeping bag is dragged out, but there is no blood. Whoever was in here got away. There is a name on the backpack: DANNY.'), book: () => this.clue('book', "Danny's notebook", '"Night 1. Great spot. Quiet. Night 2. TOO quiet. No birds. Night 3. Something is walking around the tent. It said my name in Uncle Walt\'s voice. Uncle Walt is in Whistle Stop. Night 4. The voice ran away. Something bigger is coming. The ground is sh"  The writing stops there.'), boot: () => this.clue('boot', 'A single boot', 'Something rattles in the toe. It is a memory card, with GREG written on it in marker! Danny must have found it by the smashed camera and hidden it here. Smart kid.') }[id]; this.spot(cx + x, cz + z, prompt, act, 1.9); };
       put(box(0.24, 0.03, 0.32), M.red, 2.6, at(2.6, 1.5) + 0.05, 1.5, 0, 0.5, 0, c); put(box(0.22, 0.02, 0.3), M.paper, 2.62, at(2.6, 1.5) + 0.075, 1.5, 0, 0.62, 0.04, c); put(box(0.13, 0.1, 0.32), M.boot, 0.3, at(0.3, 3.4) + 0.06, 3.4, 0, 0.8, 0, c); put(cyl(0.075, 0.07, 0.26, 10), M.boot, 0.39, at(0.3, 3.4) + 0.2, 3.31, 0.1, 0, 0.1, c); for (const id in FIND) mark(id);
     }
+  }
+  // every chapter finished: the giant's skull goes up on the front of your barn
+  trophy() {
+    const g = this.game, o = g.property?.origin, F = this.S?.fin, all = F && [1, 2, 3, 4, 5, 6, 7].every((n) => F[n]); if (!all || !o) { if (this.skull) this.skull.visible = false; return; }
+    if (!this.skull) { const m = (this.skull = buildSkull()); m.scale.setScalar(1.55); m.position.set(o.x, o.y + 4.3, o.z + 5.45); m.rotation.x = 0.1; g.scene.add(m); } this.skull.visible = true;
   }
   proof() { // after the end: one giant track behind the store, and claw marks down the back wall
     const g = this.game, G = (this.props = new THREE.Group()), y = g.physics.groundHeight(BACK[0], BACK[1] - 4, 3), o = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }; g.scene.add(G); this.proofMats ||= [new THREE.MeshBasicMaterial({ map: trackTexture(), ...o }), new THREE.MeshBasicMaterial({ ...o, map: glow((q) => { for (let i = 0; i < 4; i++) for (const [w, c] of [[17, 'rgba(214,170,120,.9)'], [10, '#0c0805']]) { const a = 60 + i * 44; q.fillStyle = c; q.beginPath(); q.moveTo(a, 8 + i % 2 * 14); q.quadraticCurveTo(a - 14 + w, 128, a - 34, 246 - i % 3 * 16); q.quadraticCurveTo(a - 14 - w, 128, a, 8 + i % 2 * 14); q.fill(); } }, 256, 256) })];

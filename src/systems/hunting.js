@@ -15,7 +15,7 @@ import { joint } from '../entities/animalModels.js';
 import { dirTo } from './huntlog.js';
 
 const CALL_SOUND = { elk: 'elk', elkcow: 'elkcow', moose: 'moose', deer: 'deergrunt', rattle: 'rattle', duck: 'duck', goose: 'goose', predator: 'predator', calm: 'whistle', bigfoot: 'whistle' };
-const WEAPONS = ['rifle_3006', 'rifle_308', 'rifle_300wm', 'rifle_243', 'rifle_3030', 'rifle_65cm', 'rifle_7mm', 'rifle_22lr', 'shotgun_12', 'shotgun_ou', 'shotgun_slug', 'pistol_9mm', 'pistol_45', 'pistol_10mm', 'revolver_357', 'revolver_44', 'muzzle_inline', 'muzzle_flint', 'muzzle_capball', 'bow_compound', 'supercharger', 'ray_gun'];
+const WEAPONS = ['rifle_3006', 'rifle_308', 'rifle_300wm', 'rifle_243', 'rifle_3030', 'rifle_65cm', 'rifle_7mm', 'rifle_22lr', 'shotgun_12', 'shotgun_ou', 'shotgun_slug', 'pistol_9mm', 'pistol_45', 'pistol_10mm', 'revolver_357', 'revolver_44', 'muzzle_inline', 'muzzle_flint', 'muzzle_capball', 'bow_compound', 'supercharger', 'ray_gun', 'giant_slayer'];
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const bearing = (yaw) => DIRS[Math.round((((Math.atan2(Math.sin(yaw), -Math.cos(yaw)) * 180 / Math.PI) + 360) % 360) / 45) % 8]; // yaw: model forward (sin,cos)
 
