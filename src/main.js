@@ -382,7 +382,7 @@ function loop() {
     const agents = [player.vehicle ? player.vehicle.pos : player.pos, g.greg.visible ? g.greg.pos : null, g.hank.agentPos, g.cash.agentPos, g.rockit?.agentPos, ...g.dogs.agents, g.bigfoot.agentPos, g.yeti?.agentPos, g.wendigo?.agentPos, g.rougarou?.agentPos, g.elilbon?.agentPos, g.dale.visible ? g.dale.pos : null];
     for (const d of g.slidingDoors || []) d.update(dt, agents);
     for (const d of g.doors || []) d.update(dt);
-    if (live) { g.animals.update(dt * g.killcam.slow); g.huntlog.update(dt); g.survival.update(dt, gameHours); g.camp.update(dt, gameHours); g.shop.update(); }
+    if (live) { g.animals.update(dt * g.killcam.slow); if (!player.interior?.set) g.huntlog.update(dt); g.survival.update(dt, gameHours); g.camp.update(dt, gameHours); g.shop.update(); }
     else if (g.modal) g.hunting.update(dt);
     g.stealth.update(dt);
     accHours += gameHours; stTick -= dt; if (stTick <= 0) { stTick = 1; g.storage.tick(accHours); accHours = 0; }
@@ -417,7 +417,7 @@ function loop() {
   g.regions?.update(dt); if (g.playing) g.groundShade.update();
   grassPart.value = damp(grassPart.value, !player.vehicle && (player.stance === 'crouch' || player.stance === 'prone') ? 1 : 0, 5, dt); g.grass.update(g.killcam.landed && g.killcam.busy ? g.killcam.mid : player.vehicle ? player.vehicle.pos : player.pos);
   g.audio.update(dt);
-  g.viewLimit.apply(); g.post.updateEnv(dt);
+  g.viewLimit.apply(); g.story.light(); g.post.updateEnv(dt);
   g.post.frame(dt);
   g.input.endFrame();
 }

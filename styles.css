@@ -319,3 +319,11 @@ body.wardrobe :is(#needs,#hint,#equip,#topright,#compass,#crosshair,#prompt,#det
 .bk .no img{filter:brightness(.62) saturate(.7)}
 .bk small{color:var(--dim);font:500 13px Barlow}
 .tbtns .primary small{color:rgba(27,18,11,.75)}
+
+/* story chapters: big orders on the screen, and nothing but the essentials while you are inside a story place */
+#storyBig{position:fixed;left:50%;top:27%;transform:translate(-50%,-50%);z-index:20;pointer-events:none;opacity:0;transition:opacity .12s;font:800 clamp(24px,3.6vw,46px)/1.1 "Barlow Condensed";letter-spacing:.05em;color:#ffe9b0;text-shadow:0 2px 10px #000,0 0 3px #000;text-align:center;white-space:nowrap}
+#storyBig.on{opacity:1}
+#storyBig b{display:inline-block;padding:3px 14px;margin:0 8px;border:3px solid rgba(255,233,176,.5);border-radius:8px;background:rgba(0,0,0,.45)}
+#storyBig b.on{background:#ffd21e;color:#1a1200;border-color:#ffd21e;text-shadow:none}
+body.inset :is(#compass,#clock,#wx,#wind,#minimap,#detect,#vehHud,#radioHud){display:none!important}
+body.caught #storyBig{opacity:0}

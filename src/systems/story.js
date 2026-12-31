@@ -2,6 +2,7 @@
 // tracks that are too big to be Bigfoot's to a torn-up camp, hear what Walt and Old Amos know, and look at the pictures with Greg.
 // Everything it needs to remember is in g.stats.story, so it is saved with the game and can be left and picked up at any time.
 // It has its own way in from the home screen (ui/title.js) and its own autosave; g.stats.mode is 'story' there, and in the open world nobody brings it up.
+// The chapters after the first are files of their own in src/story/; this one hands over to whichever you are in.
 // Greg starts it (systems/talk.js); Walt (world/towns.js) and Old Amos (systems/oldman.js) ask here first if they have a part to play.
 import * as THREE from 'three';
 import { makeItemModel } from '../data/itemModels.js';
@@ -9,6 +10,7 @@ import { Bigfoot } from '../entities/bigfoot.js';
 import { Creature } from '../entities/creature.js';
 import { warmCreatures } from '../entities/monsterBody.js';
 import { Tex } from '../core/textures.js';
+import { Mine } from '../story/mine.js';
 import { clamp, fmtMoney, lerp, wrapAngle } from '../core/utils.js';
 
 const CAM = [-686, -593.5], TREE = [-786, -725], CAMP = [-1008, -872], BACK = [40, 166], PAY = 5000, BUCKLE = 'buckle_night', BIG = 7;
@@ -41,27 +43,35 @@ function glow(draw, w = 128, h = 128) { const c = document.createElement('canvas
 
 export class Story {
   constructor(game) {
-    this.game = game; this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
+    this.game = game; this.chapters = {}; for (const C of [Mine]) { const c = new C(this); this.chapters[c.n] = c; } this.props = null; this.key = ''; this.t = 0; this.sc = null; this.spots = [];
     const el = (this.hud = document.createElement('div')); el.id = 'storyHud'; el.className = 'hidden'; document.getElementById('topright').append(el);
   }
   get S() { return this.game.stats?.story; } // { ch, step, found: {tent, book, boot}, hold, done: last chapter finished }
-  get step() { const S = this.S; return S && !S.done ? S.step : null; }
+  get step() { const S = this.S; return S && S.step !== 'end' ? S.step : null; }
+  get C() { return this.step && this.S.ch > 1 ? this.chapters[this.S.ch] : null; } // the chapter you are in, after the first
+  more(n) { return this.chapters[n] ? `Talk to Greg when you are ready for chapter ${n}.` : `To be continued in chapter ${n}...`; }
+  // the headlamp, a shot, and the light: only a chapter that is on cares
+  get lampK() { return this.C?.lampK ?? 1; }
+  lamp(inp) { return this.C?.lamp?.(inp) || false; }
+  shot() { this.C?.shot?.(); }
+  light() { this.C?.light(); }
   get on() { return this.game.stats?.mode === 'story'; } // playing the story, not the open world
   get isNight() { const h = this.game.time.hour; return h >= 21.5 || h < 5; }
   keep() { if (this.on) this.game.save?.auto(); }
   go(step, note) { const g = this.game; this.S.step = step; this.t = 0; setTimeout(() => this.keep(), 50); g.audio?.pickup(); if (note !== false) g.ui.note(`📖 ${note || STEPS[step][0]}. Follow the yellow ! on your map (M).`, 'good'); this.build(); }
+  enter(note) { const g = this.game; this.t = 0; setTimeout(() => this.keep(), 50); g.audio?.pickup(); if (note) g.ui.note(`📖 ${note}. Follow the yellow ! on your map (M).`, 'good'); this.build(); } // a new step in a later chapter
   keeper(name) { return this.game.newKeepers?.find((k) => k.name === name); }
   // where the yellow ! goes
   get goal() {
     if (!this.S && this.on) return { x: 40, z: 200, text: 'Go inside Corlanes and talk to Greg' };
-    const s = this.step; if (!s || this.S.hold) return null; const at = STEPS[s][1], g = this.game;
+    const s = this.step; if (!s || this.S.hold) return null; if (this.C) return this.C.goal; const at = STEPS[s][1], g = this.game;
     if (typeof at === 'string') { const k = this.keeper(at); return k ? { x: k.pos.x, z: k.pos.z, text: STEPS[s][0] } : null; }
     let text = STEPS[s][0]; if (s === 'back' && !this.isNight) text = 'Come back after 10 PM and look behind Corlanes'; if (s === 'camp') { const n = Object.keys(this.S.found).length; if (n) text = `Search the torn-up camp (${n} of 3 clues)`; }
     if (s === 'greg' && !g.greg.open) text += ' (he opens at 6 AM)'; return { x: at[0], z: at[1], text };
   }
 
   // ------------------------------------------------------------ Greg
-  greet() { return this.S || !this.on ? (this.step === 'greg' ? 'Greg: Boss! Did you find it? Come over to the counter.' : null) : 'Greg: Boss, am I glad to see you. Come over to the counter. Something strange is going on.'; }
+  greet() { if (this.C) return this.C.greet?.() || null; return this.S || !this.on ? (this.step === 'greg' ? 'Greg: Boss! Did you find it? Come over to the counter.' : null) : 'Greg: Boss, am I glad to see you. Come over to the counter. Something strange is going on.'; }
   gregOption(end) {
     const g = this.game, S = this.S, s = this.step, say = (text, opts) => g.ui.dialogue('Greg', 'Chapter 1: The Missing Camera', text, opts);
     if (!S && !this.on) return null;
@@ -69,6 +79,8 @@ export class Story {
       { label: 'What do you think it is?', fn: () => say('I would have said a bear. But Hank will not go near the back door, and Hank is not scared of anything except the vacuum. Would you drive up there and find my camera? I would go myself, but... well. I do not want to.', [
         { label: 'I will find it. (Start chapter 1)', fn: () => { end(); this.start(); } }, { label: 'Not right now.', fn: end }]) },
       { label: 'Not right now.', fn: end }]) };
+    if (this.C) return this.C.gregSays(end); const next = S.step === 'end' && this.chapters[S.done + 1]; if (next) return next.offer(end);
+    if (S.done > 1) return { label: '⭐ STORY: What happens now, Greg?', fn: () => say('I do not know, Boss. But it is not over. Get some rest while you can.', [{ label: `To be continued in chapter ${S.done + 1}...`, fn: end }]) };
     if (S.done) return { label: '⭐ STORY: What was that thing, Greg?', fn: () => say('I have been thinking about it all day. Those trees out back were snapped off as high as my roof. Old Amos says it came down from under the mountain. Keep your doors locked, Boss. This is not over.', [{ label: 'To be continued in chapter 2...', fn: end }]) };
     if (s === 'greg') return { label: '⭐ STORY: I found the memory card.', fn: () => { end(); this.pictures(0); } };
     return { label: '⭐ STORY: What was I doing again?', fn: () => say({ camera: 'My trail camera, up the Trapline Logging Road, by the tree stand. Look for the yellow ! on your map.', tree: 'You found the camera smashed? And tracks? Follow them. Carefully.', camp: 'The tracks go up to the old logging camp? See if anybody is up there, and if they are okay.', walt: 'Danny is Walt\'s nephew. Walt runs the general store over in Whistle Stop. Go and ask him.', amos: 'Old Amos? The fella in the rocking chair at the gas station in Whistle Stop? If Walt says he knows something, go ask him.', back: 'Come back after dark, about ten, and look behind the store. I am NOT going out there.' }[s], [
@@ -117,7 +129,7 @@ export class Story {
   clear() { const g = this.game; if (this.props) { g.scene.remove(this.props); this.props.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); this.props = null; } for (const p of this.spots) g.interact.removeProximity(p); this.spots = []; this.led = null; }
   spot(x, z, prompt, action, range = 2.6) { const g = this.game; this.spots.push(g.interact.addProximity({ pos: new THREE.Vector3(x, g.terrain.heightAt(x, z), z), range, prompt, action })); }
   build() {
-    this.clear(); const g = this.game, s = this.step, T = g.terrain; if (this.S?.done) this.proof(); if (!['camera', 'tree', 'camp', 'walt'].includes(s)) return; const G = (this.props = new THREE.Group()); g.scene.add(G);
+    this.clear(); const g = this.game, s = this.step, T = g.terrain; if (this.C) this.C.build(); if (this.S?.done) this.proof(); if (!['camera', 'tree', 'camp', 'walt'].includes(s)) return; const G = (this.props = new THREE.Group()); g.scene.add(G);
     const M = (this.mats ||= { cloth: std(0xffffff, { side: THREE.DoubleSide, map: tentTexture() }), dark: std(0x17130f, { side: THREE.DoubleSide }), wood: std(0xffffff, { map: Tex.bark(0x5a4632) }), pale: std(0xd8b888), steel: std(0x777c80, { roughness: 0.5, metalness: 0.4 }), blue: std(0x2c4a72), paper: std(0xe8e0c8), boot: std(0x4a3322), red: std(0xa8281e), green: std(0x24401f), glass: std(0x20262a, { roughness: 0.2 }), hair: std(0x0e0c0a), track: new THREE.MeshBasicMaterial({ map: trackTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }) });
     const put = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, to = G) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; to.add(m); return m; }, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n);
     { // the tracks, all the way from the camera to the camp
@@ -197,21 +209,22 @@ export class Story {
 
   // ------------------------------------------------------------ every frame
   update(dt) {
-    const g = this.game, p = g.player; if (this.was !== g.stats) { this.was = g.stats; if (this.sc) this.stopScene(); this.build(); this.t = 0; } // new game or another save
+    const g = this.game, p = g.player; if (this.was !== g.stats) { this.was = g.stats; if (this.sc) this.stopScene(); for (const n in this.chapters) this.chapters[n].reset(); this.build(); this.t = 0; } // new game or another save
     if (!g.playing) return; const live = !g.modal; this.t += live ? dt : 0; const S = this.S;
     if (this.jolt > 0 && !g.jumpscare?.busy) { this.jolt = Math.max(0, this.jolt - dt * (this.sc?.n === 10 ? 0.5 : 1.6)); const j = this.jolt * 7, c = document.getElementById('c'); if (c) c.style.transform = this.jolt ? `translate(${(Math.random() - 0.5) * j}px,${(Math.random() - 0.5) * j}px) scale(${1 + this.jolt * 0.012})` : ''; }
-    if (!this.giant && S && !S.done && this.t > 8 && ['walt', 'amos', 'greg', 'back'].includes(this.step)) this.wake();
+    const C = this.C; if (C) { if (live) C.tick(dt); C.update(Math.min(dt, 0.05), live); }
+    if (!this.giant && S && S.ch === 1 && !S.done && this.t > 8 && ['walt', 'amos', 'greg', 'back'].includes(this.step)) this.wake();
     if (this.sc) { if (live) this.play(Math.min(dt, 0.05)); return; }
     if (this.led) this.led.scale.setScalar(performance.now() % 1400 < 220 ? 0.55 : 0.001);
     const at = p.vehicle ? p.vehicle.pos : p.pos; if (this.props) this.props.visible = S?.done ? Math.hypot(at.x - BACK[0], at.z - BACK[1]) < 200 : Math.abs(at.x + 850) < 700 && Math.abs(at.z + 740) < 700;
     if (this.step === 'back' && live && !S.hold && !p.vehicle && !p.interior && this.isNight && Math.hypot(at.x - BACK[0], at.z - BACK[1]) < 15) { this.finale(); this.show(''); return; }
     this.ht = (this.ht || 0) - dt; if (this.ht > 0) return; this.ht = 0.25; const G = this.goal, away = g.regions?.inB || g.regions?.inC; let txt = '';
-    if (G) { const d = Math.hypot(G.x - at.x, G.z - at.z), turn = wrapAngle(Math.atan2(G.x - at.x, G.z - at.z) - ((p.vehicle ? p.vehicle.yaw + Math.PI : p.yaw) + Math.PI)); txt = `<b>📖 ${G.text}</b><span>${away ? 'Back in Fireweed Flats' : d < 12 ? 'Right here' : `<i style="transform:rotate(${Math.round(-turn * 18 / Math.PI) * 10}deg)">▲</i> ${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`}`}</span>`; } this.show(txt);
+    if (G) { const d = Math.hypot(G.x - at.x, G.z - at.z), turn = wrapAngle(Math.atan2(G.x - at.x, G.z - at.z) - ((p.vehicle ? p.vehicle.yaw + Math.PI : p.yaw) + Math.PI)); txt = G.x === undefined ? `<b>📖 ${G.text}</b>` : `<b>📖 ${G.text}</b><span>${away ? 'Back in Fireweed Flats' : d < 12 ? 'Right here' : `<i style="transform:rotate(${Math.round(-turn * 18 / Math.PI) * 10}deg)">▲</i> ${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`}`}</span>`; } this.show(txt);
   }
   show(txt) { if (txt === this.txt) return; this.txt = txt; this.hud.innerHTML = txt; this.hud.classList.toggle('hidden', !txt); }
   // the yellow ! on the little map (stays on the rim when it is far off) and the big one
   mark(x, P, s, rim) {
-    const G = this.goal; if (!G) return null; const q = P(G); if (rim) { const dx = q.x - rim, dy = q.y - rim, d = Math.hypot(dx, dy), m = rim - 11 * s; if (d > m) { q.x = rim + dx / d * m; q.y = rim + dy / d * m; } }
+    const G = this.goal; if (!G || G.x === undefined) return null; const q = P(G); if (rim) { const dx = q.x - rim, dy = q.y - rim, d = Math.hypot(dx, dy), m = rim - 11 * s; if (d > m) { q.x = rim + dx / d * m; q.y = rim + dy / d * m; } }
     x.fillStyle = '#ffd21e'; x.strokeStyle = '#1a1200'; x.lineWidth = 2 * s; x.beginPath(); x.arc(q.x, q.y, 8.5 * s, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#1a1200'; x.font = `900 ${Math.round(14 * s)}px Barlow, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', q.x, q.y + 0.5 * s); x.textBaseline = 'alphabetic'; return [G.text, q];
   }
 }

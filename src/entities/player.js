@@ -55,13 +55,13 @@ export class Player {
     if (this.drag) sp = Math.min(sp, 1.5);
     if (enc > 1) sp *= enc > 1.5 ? 0.35 : 0.65;
     if (g.hunting && g.hunting.aiming) sp *= 0.5;
-    const depth = T.waterDepth(this.pos.x, this.pos.z);
+    const set = this.interior?.set ? this.interior : null, depth = set ? 0 : T.waterDepth(this.pos.x, this.pos.z); // set: a story place far above the map
     const hasWaders = g.inventory?.isWearing('waders');
     if (depth > 0.35) sp *= hasWaders ? 0.75 : 0.5;
     // slope
     const fwdX = -Math.sin(this.yaw), fwdZ = -Math.cos(this.yaw);
     const wx = (fwdX * -mz) + (Math.cos(this.yaw) * mx), wz = (fwdZ * -mz) + (-Math.sin(this.yaw) * mx);
-    if (len > 0) {
+    if (len > 0 && !set) {
       const ahead = T.heightAt(this.pos.x + wx * 1.5, this.pos.z + wz * 1.5) - T.heightAt(this.pos.x, this.pos.z);
       const slope = ahead / 1.5; if (slope > 0.25) sp *= clamp(1 - (slope - 0.25) * 1.2, 0.2, 1);
       if (slope > 1.1 && !this.interior) sp *= 0.1; // cliffs
@@ -81,11 +81,11 @@ export class Player {
     this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; this.pos.y += this.vel.y * dt;
     // collisions
     const h = this.stance === 'stand' ? 1.75 : this.stance === 'crouch' ? 1.2 : 0.5;
-    phys.resolve(this.pos, this.radius, h);
+    if (set) set.keep(this.pos, this.radius); else phys.resolve(this.pos, this.radius, h);
     if (!this.game.regions?.clampPos(this.pos, 12)) { const half = T.half - 12; this.pos.x = clamp(this.pos.x, -half, half); this.pos.z = clamp(this.pos.z, -half, half); }
     // ground
-    let ground = phys.groundHeight(this.pos.x, this.pos.z, Math.max(this.pos.y, prevY));
-    const wl = T.waterLevelAt(this.pos.x, this.pos.z);
+    let ground = set ? set.y : phys.groundHeight(this.pos.x, this.pos.z, Math.max(this.pos.y, prevY));
+    const wl = set ? -Infinity : T.waterLevelAt(this.pos.x, this.pos.z);
     const swimFloor = wl - 1.35;
     if (wl > -Infinity && ground < swimFloor) ground = swimFloor; // wading/swimming at surface
     if (this.pos.y <= ground || (this.onGround && this.pos.y - ground < 0.45 && this.vel.y <= 0)) {
@@ -161,6 +161,6 @@ export class Player {
     }
     g.playerBody?.update(dt, view);
   }
-  serialize() { return { pos: (this.held?.home || this.pos).toArray(), yaw: this.yaw, health: this.health, stamina: this.stamina }; }
+  serialize() { return { pos: (this.held?.home || (this.interior?.set?.on && this.interior.set.home) || this.pos).toArray(), yaw: this.yaw, health: this.health, stamina: this.stamina }; }
   load(d) { this.pos.fromArray(d.pos); this.yaw = d.yaw; this.health = d.health ?? 100; this.vel.set(0, 0, 0); this.vehicle = null; this.stand = null; this.held = null; }
 }

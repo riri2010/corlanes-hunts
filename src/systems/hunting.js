@@ -15,7 +15,7 @@ import { joint } from '../entities/animalModels.js';
 import { dirTo } from './huntlog.js';
 
 const CALL_SOUND = { elk: 'elk', elkcow: 'elkcow', moose: 'moose', deer: 'deergrunt', rattle: 'rattle', duck: 'duck', goose: 'goose', predator: 'predator' };
-const WEAPONS = ['rifle_3006', 'rifle_308', 'rifle_300wm', 'rifle_243', 'rifle_3030', 'rifle_65cm', 'rifle_7mm', 'rifle_22lr', 'shotgun_12', 'shotgun_ou', 'shotgun_slug', 'pistol_9mm', 'pistol_45', 'pistol_10mm', 'revolver_357', 'revolver_44', 'muzzle_inline', 'muzzle_flint', 'muzzle_capball', 'bow_compound'];
+const WEAPONS = ['rifle_3006', 'rifle_308', 'rifle_300wm', 'rifle_243', 'rifle_3030', 'rifle_65cm', 'rifle_7mm', 'rifle_22lr', 'shotgun_12', 'shotgun_ou', 'shotgun_slug', 'pistol_9mm', 'pistol_45', 'pistol_10mm', 'revolver_357', 'revolver_44', 'muzzle_inline', 'muzzle_flint', 'muzzle_capball', 'bow_compound', 'supercharger'];
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const bearing = (yaw) => DIRS[Math.round((((Math.atan2(Math.sin(yaw), -Math.cos(yaw)) * 180 / Math.PI) + 360) % 360) / 45) % 8]; // yaw: model forward (sin,cos)
 
@@ -54,8 +54,9 @@ export class Hunting {
     for (const pf of this.puffs) if (pf.t > 0) { pf.t -= dt; pf.s.material.opacity = pf.t * 0.6; pf.s.scale.multiplyScalar(1 + dt * 1.5); pf.s.position.y += dt * 0.3; if (pf.t <= 0) pf.s.visible = false; }
     this.flash.material.opacity = Math.max(0, this.flash.material.opacity - dt * 20);
     // headlamp
-    if (inp.hit('KeyL') && !g.modal && !inp.down('ShiftLeft') && inv.has('headlamp')) { this.headlamp = !this.headlamp; g.audio?.click(); }
-    this.lamp.intensity = this.headlamp && !p.vehicle ? 60 : 0;
+    if (g.story?.lamp(inp)) this.headlamp = true; // down the mine it has a mind of its own
+    else if (inp.hit('KeyL') && !g.modal && !inp.down('ShiftLeft') && inv.has('headlamp')) { this.headlamp = !this.headlamp; g.audio?.click(); }
+    this.lamp.intensity = this.headlamp && !p.vehicle ? 60 * (g.story?.lampK ?? 1) : 0;
     const busy = g.modal || p.vehicle || g.fishing?.out || g.spearfish?.out || g.photos?.on;
     if (this.vm) this.vm.visible = !busy && !this.binos && !(this.scoped && this.aimT > 0.85) && !g.camView;
     if ((g.photos?.on || g.fishing?.out) && !g.modal && !p.vehicle && !g.spearfish?.out) this.slotKeys(); // slot keys still work with the camera up or the rod out
@@ -100,7 +101,7 @@ export class Hunting {
         if (inp.btn(0) && (inv.loaded[inv.weapon] || 0) > 0) { this.draw = Math.min(1.2 + 5, this.draw + dt); if (this.draw > 0.2 && !this._drawSnd) { this._drawSnd = true; g.audio?.cloth(); } }
         if (inp.release(0)) { if (this.draw >= 0.9) this.fire(); else if (this.draw > 0) g.ui.note('Draw fully before releasing (hold the mouse button).', 'info'); this.draw = 0; this._drawSnd = false; }
         if (inp.click(0) && (inv.loaded[inv.weapon] || 0) === 0) { g.audio?.dryFire(); g.ui.note('Nock an arrow first (R).', 'info'); }
-      } else if (inp.click(0)) { if (this.cycleT > 0) {} else if ((inv.loaded[inv.weapon] || 0) <= 0) { g.audio?.dryFire(); g.ui.note('Empty. Press R to reload.', 'bad'); } else this.fire(); }
+      } else if (inp.click(0) || (this.def.auto && inp.btn(0) && inv.loaded[inv.weapon] > 0)) { if (this.cycleT > 0) {} else if ((inv.loaded[inv.weapon] || 0) <= 0) { g.audio?.dryFire(); g.ui.note('Empty. Press R to reload.', 'bad'); } else this.fire(); }
     }
     this.motion = damp(this.motion, Math.abs(inp.mouse.dx) + Math.abs(inp.mouse.dy) > 4 ? 0.5 : 0, 4, dt);
     this.viewmodel(dt);
@@ -123,7 +124,7 @@ export class Hunting {
     if (!this.vm) return; const d = this.def; const a = this.aimT; const p = this.game.player;
     const bob = Math.sin(p.bob * 2) * 0.01 * clamp(p.speed / 3.6, 0, 1.5);
     const pis = d.model === 'pistol' || d.model === 'revolver'; const hip = d.wtype === 'bow' ? new THREE.Vector3(0.18, -0.2, -0.45) : pis ? new THREE.Vector3(0.15, -0.135, -0.4) : new THREE.Vector3(0.2, -0.22, -0.4);
-    const ads = d.wtype === 'bow' ? new THREE.Vector3(0.012, -0.091, -0.5 + this.draw * 0.02) : pis ? new THREE.Vector3(0, d.model === 'revolver' ? -0.056 : -0.046, -0.39) : new THREE.Vector3(0, -0.12, -0.3);
+    const ads = d.wtype === 'bow' ? new THREE.Vector3(0.012, -0.091, -0.5 + this.draw * 0.02) : pis ? new THREE.Vector3(0, d.model === 'revolver' ? -0.056 : -0.046, -0.39) : new THREE.Vector3(0, d.adsY ?? -0.12, -0.3);
     this.vm.position.lerpVectors(hip, ads, a); this.vm.position.y += bob - (this.reloadT > 0 ? 0.15 : 0);
     const lo = (this.lowT = damp(this.lowT || 0, p.stance === 'crouch' ? 1 : 0, 7, dt)) * (1 - a); this.vm.position.y -= 0.035 * lo; this.vm.position.x += 0.02 * lo; // carried low while you sneak, so it's out of the way
     const kick = p.recoil * 2.5;
@@ -163,7 +164,7 @@ export class Hunting {
     if (g.gunsmith && (d.custom || d.zoom[1] > 1)) { const o = d.custom ? g.gunsmith.aimOffsets(id) : { up: launchAngle(g, id), right: 0 }; const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize(); const up = new THREE.Vector3().crossVectors(right, dir).normalize(); dir.addScaledVector(up, Math.tan(o.up)).addScaledVector(right, Math.tan(o.right)).normalize(); }
     if (!this.aiming) { dir.x += rand(-0.03, 0.03); dir.y += rand(-0.03, 0.03); dir.normalize(); }
     const kickMul = { stand: 1, crouch: 0.8, prone: 0.45 }[p.stance] || 1; const through = this.scoped && this.aiming ? 1 / (1 + this.zoomNow * 0.35) : 1; p.recoil += d.recoil * kickMul * through; p.pitch += d.recoil * kickMul * 0.6 * through ** 2; // through a scope the picture jumps, but you don't lose the animal
-    if (d.wtype === 'bow') g.audio?.animal('hoof', p.pos, 0.2); else { g.audio?.gunshot(origin, d.snd || d.wtype); this.flash.material.opacity = 1; }
+    g.story?.shot(); if (d.wtype === 'bow') g.audio?.animal('hoof', p.pos, 0.2); else { g.audio?.gunshot(origin, d.snd || d.wtype); this.flash.material.opacity = 1; }
     for (let i = 0; i < (d.smoke || 0); i++) this.puff(origin.clone().addScaledVector(dir, 0.9 + i * 0.7).add(new THREE.Vector3(0, 0.05 * i, 0)), false, 1.6 + i * 0.5);
     const after = d.after ?? (d.wtype === 'shotgun' ? 'pump' : 'bolt'); if (d.wtype !== 'bow' && after !== 'none') setTimeout(() => after === 'pump' ? g.audio?.reload() : g.audio?.bolt(), 350);
     // legality warnings at the moment of the shot
