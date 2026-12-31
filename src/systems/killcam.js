@@ -33,7 +33,7 @@ export class KillCam {
     const g = this.game; this.busy = true; this.t = 0; this.hit = hit; this.a = hit.animal; this.land = land; this.landed = false; this.slow = 0.02; this.hp = g.player.health;
     const P = [...hit.path, hit.point.clone()], D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + P[i].distanceTo(P[i - 1])); this.P = P; this.D = D; this.len = D[D.length - 1];
     this.fly = clamp(1.0 + this.len / 260, 1.15, 2.3); this.o = d.wtype === 'bow' ? this.arrow : this.bullet; this.o.visible = true; this.wake.visible = d.wtype !== 'bow'; this.side = Math.random() < 0.5 ? 1 : -1; this.spin = 0;
-    const h = g.hunting; if (h.vm) h.vm.visible = false; for (const id of ['scope', 'binos']) document.getElementById(id).classList.add('hidden');
+    const h = g.hunting; if (h.vm) h.vm.visible = false; h.view.update(0, false, h); document.getElementById('binos').classList.add('hidden');
     document.body.classList.add('killcam'); this.bars.lastElementChild.textContent = `${Math.round(hit.dist)} m`; g.audio?.tone?.({ f0: 900, f1: 240, dur: this.fly, type: 'sine', gain: 0.05 });
   }
   at(s, out) { const { P, D } = this; let i = 1; while (i < D.length - 1 && D[i] < s) i++; return out.lerpVectors(P[i - 1], P[i], clamp((s - D[i - 1]) / Math.max(1e-6, D[i] - D[i - 1]), 0, 1)); }

@@ -123,7 +123,7 @@ class Animal {
       const rel = Math.abs(wrapAngle(Math.atan2(dx, dz) - this.yaw)); const fov = this.S.prey ? 2.6 : 1.8;
       if (rel < fov) {
         const inv = g.inventory; let vis = (1 - inv.camo() * 0.55) * ({ stand: 1, crouch: 0.55, prone: 0.28 }[p.stance] || 1);
-        if (p.stand) vis *= p.stand.blind ? 0.12 : 0.35; if (p.vehicle) vis = 0.8;
+        vis *= g.stealth?.cover ?? 1; if (p.stand) vis *= p.stand.blind ? 0.12 : 0.35; if (p.vehicle) vis = 0.8;
         const move = p.vehicle ? 1 : clamp(0.15 + p.speed / 3.6 + (g.hunting?.motion || 0), 0.15, 2);
         vis *= move; if (p.interior && !p.interior.porch) vis = 0;
         const v = vis * (1 - d / sightR);

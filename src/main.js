@@ -17,6 +17,8 @@ import { buildMxTrack } from './world/mxtrack.js';
 import { Derby } from './systems/derby.js';
 import { Rodeo } from './systems/rodeo.js';
 import { KillCam } from './systems/killcam.js';
+import { Stealth } from './systems/stealth.js';
+import { grassPart } from './core/shaders.js';
 import { HuntLog } from './systems/huntlog.js';
 import { POIS } from './world/layout.js';
 import { batchStatic } from './world/batch.js';
@@ -76,7 +78,7 @@ import { Jobs } from './systems/jobs.js';
 import { Hunting } from './systems/hunting.js';
 import { Butcher } from './systems/butcher.js';
 import { SaveSystem } from './systems/save.js';
-import { esc } from './core/utils.js';
+import { esc, damp } from './core/utils.js';
 import { fastScene } from './core/rig.js';
 import { GroundShade } from './world/groundShade.js';
 import { ViewLimit } from './core/viewLimit.js';
@@ -177,7 +179,7 @@ async function boot() {
   game.vehicles = new Vehicles(game); game.vehicles.init(); game.derby.init(); game.rodeo.init(); game.dealer = game.vehicles; game.plane = new Plane(game);
   game.warm.begin(scene);
   await setLoad('Releasing the wildlife…', 0.8);
-  game.animals = new Animals(game); game.hunting = new Hunting(game); game.huntlog = new HuntLog(game); game.killcam = new KillCam(game); game.butcher = new Butcher(game); game.save = new SaveSystem(game);
+  game.animals = new Animals(game); game.hunting = new Hunting(game); game.huntlog = new HuntLog(game); game.killcam = new KillCam(game); game.stealth = new Stealth(game); game.butcher = new Butcher(game); game.save = new SaveSystem(game);
   game.regions = new Regions(game);
   if (game.motelBed) game.interact.addProximity({ pos: game.motelBed, range: 2.5, prompt: () => 'Motel room bed: sleep [E]', action: () => game.survival.openSleep('motel') });
   setupLights(game);
@@ -383,6 +385,7 @@ function loop() {
     for (const d of g.doors || []) d.update(dt);
     if (live) { g.animals.update(dt * g.killcam.slow); g.huntlog.update(dt); g.survival.update(dt, gameHours); g.camp.update(dt, gameHours); g.shop.update(); }
     else if (g.modal) g.hunting.update(dt);
+    g.stealth.update(dt);
     accHours += gameHours; stTick -= dt; if (stTick <= 0) { stTick = 1; g.storage.tick(accHours); accHours = 0; }
     // jobs board refresh on new day
     if (g.time.dayOfYear !== g._day) { g._day = g.time.dayOfYear; if (g.jobs.lastRefresh !== g._day) g.jobs.refresh(); }
@@ -415,7 +418,7 @@ function loop() {
   g.terrain.updateTiles(camera.position, viewDist, g.viewCap ? 130 : 320, cap);
   updateDistanceCulling(g, dt, viewDist);
   g.regions?.update(dt); if (g.playing) g.groundShade.update();
-  g.grass.update(g.killcam.landed && g.killcam.busy ? g.killcam.mid : player.vehicle ? player.vehicle.pos : player.pos);
+  grassPart.value = damp(grassPart.value, !player.vehicle && (player.stance === 'crouch' || player.stance === 'prone') ? 1 : 0, 5, dt); g.grass.update(g.killcam.landed && g.killcam.busy ? g.killcam.mid : player.vehicle ? player.vehicle.pos : player.pos);
   g.audio.update(dt);
   g.viewLimit.apply(); g.post.updateEnv(dt);
   g.post.frame(dt);

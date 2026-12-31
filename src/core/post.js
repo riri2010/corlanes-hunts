@@ -36,9 +36,9 @@ const GradeShader = {
         float pulse = 0.82 + 0.18 * sin(uTime * 3.2);
         float glow = (1.0 - m) * (1.0 - outline) * r2 * (0.7 + far * 1.3) * pulse;
         float gl = dot(col, vec3(0.299, 0.587, 0.114));
-        vec3 grey = vec3(gl) * vec3(0.7, 0.73, 0.79);
+        vec3 grey = mix(vec3(gl), col, 0.6) * vec3(0.74, 0.8, 0.88); // the world goes cool and quiet but keeps some of its colour
         vec3 gold = mix(vec3(1.0, 0.74, 0.1), vec3(1.0, 0.95, 0.55), smoothstep(0.15, 0.7, gl)) * (0.55 + gl * 1.1);
-        vec3 hv = mix(grey, gold, m) + vec3(1.0, 0.97, 0.75) * rim * 0.55 + vec3(1.0, 0.86, 0.18) * outline * 1.1 + vec3(1.0, 0.8, 0.15) * glow * 0.75;
+        vec3 hv = mix(grey, gold, m * smoothstep(0.2, 0.9, uSense)) + vec3(1.0, 0.97, 0.75) * rim * 0.55 + vec3(1.0, 0.86, 0.18) * outline * 1.25 + vec3(1.0, 0.8, 0.15) * glow * (0.8 + far * 0.5);
         col = mix(col, hv, uSense);
       }
       col += (h(floor(vUv * uRes) + fract(uTime * 7.31) * 113.0) - 0.5) * uGrain;
@@ -97,7 +97,7 @@ export class Post {
   frame(dt) {
     const g = this.game, U = this.grade.uniforms, r = g.renderer; U.uTime.value += dt; U.uVig.value = 0.28 + g.weather.night * 0.25;
     // hunter vision fades in while crouched or prone on foot
-    const p = g.player; const want = g.playing && !g.modal && p && !p.vehicle && (p.stance === 'crouch' || p.stance === 'prone') && g.settings.hunterVision !== false ? 1 : 0;
+    const p = g.player; const want = g.playing && !g.modal && p && !p.vehicle && (p.stance === 'crouch' || p.stance === 'prone') && g.settings.hunterVision !== false ? (document.body.classList.contains('scoped') ? 0.28 : 1) : 0; // through a scope the colours come back, the glow stays
     this.sense += (want - this.sense) * Math.min(1, dt * 5); if (this.sense < 0.002) this.sense = 0;
     U.uSense.value = this.sense; r.render(g.scene, g.camera); if (this.sense > 0) this.vision();
   }

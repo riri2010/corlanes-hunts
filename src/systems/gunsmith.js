@@ -70,7 +70,7 @@ export const BALLISTIX = { name: 'Ballistix Custom Yardage Turret', price: 289,
 
 // ---- ballistics (must match Hunting.ballistic) --------------------------------------------------------
 const STEP = 1 / 400;
-function dropAt(def, distM, angle) { // height of the bullet (m) relative to the line of sight when it has travelled distM
+export function dropAt(def, distM, angle) { // height of the bullet (m) relative to the line of sight when it has travelled distM
   const drag = 1 - 0.0009 * (def.drag ?? 1);
   let x = 0, y = 0, vx = Math.cos(angle) * def.vel, vy = Math.sin(angle) * def.vel;
   for (let i = 0; i < 20000 && x < distM; i++) { vy -= 9.8 * STEP; vx *= drag; vy *= drag; x += vx * STEP; y += vy * STEP; if (vx < 1) return -1e3; }
@@ -83,6 +83,10 @@ export function angleFor(def, distM) {
   let a = 0; for (let k = 0; k < 4; k++) a -= dropAt(def, distM, a) / distM;
   angleFor.cache.set(key, a); return a;
 }
+
+// the angle the gun in your hands throws the bullet at, above where you're looking: its zero plus whatever is dialled
+// (off-the-shelf rifles with a scope come sighted in at 100 yards)
+export function launchAngle(g, id) { const d = ITEMS[id]; return d.custom ? g.gunsmith.aimOffsets(id).up : d.zoom[1] > 1 ? angleFor(d, 100 * YD) : 0; }
 
 // ---- builds & items -----------------------------------------------------------------------------------
 export function buildPrice(b) {

@@ -19,7 +19,7 @@ export class Player {
   teleport(x, z, yaw) { this.pos.set(x, this.game.physics.groundHeight(x, z, 1e5) + 0.05, z); this.vel.set(0, 0, 0); if (yaw !== undefined) this.yaw = yaw; this.stand = null; }
 
   look(dt) {
-    const inp = this.game.input; const s = 0.0022 * (this.game.settings.sensitivity || 1) / Math.max(1, this.zoom * 0.7);
+    const inp = this.game.input; const s = 0.0022 * (this.game.settings.sensitivity || 1) / Math.max(1, this.zoom * 0.8);
     this.yaw -= inp.mouse.dx * s; this.pitch -= inp.mouse.dy * s;
     this.pitch = clamp(this.pitch, -1.5, 1.5);
   }
@@ -47,10 +47,10 @@ export class Player {
     if (inp.down('KeyW')) mz -= 1; if (inp.down('KeyS')) mz += 1; if (inp.down('KeyA')) mx -= 1; if (inp.down('KeyD')) mx += 1;
     const len = Math.hypot(mx, mz); if (len > 0) { mx /= len; mz /= len; }
     const enc = g.inventory ? g.inventory.encumbrance() : 0; // 0..
-    let sp = this.stance === 'stand' ? (this.stalk ? 1.7 : 3.6) : this.stance === 'crouch' ? 1.7 : 0.75;
+    let sp = this.stance === 'stand' ? (this.stalk ? 1.7 : 3.6) : this.stance === 'crouch' ? (this.stalk ? 1.1 : 2.1) : 0.75;
     const wantSprint = inp.down('ShiftLeft') && this.stance === 'stand' && mz < 0 && this.stamina > 1 && enc < 1 && !(g.hunting && g.hunting.aiming);
     if (wantSprint) sp = 7.6;
-    const crawling = this.stance === 'prone' && len > 0; this.hurry = crawling && inp.down('ShiftLeft') && this.stamina > 5;
+    const crawling = this.stance === 'prone' && len > 0; const sneak = this.stance === 'crouch' && len > 0; this.hurry = (crawling || sneak) && inp.down('ShiftLeft') && this.stamina > 5 && !g.hunting?.aiming; if (sneak && this.hurry) sp = 3.4; // crouched: X creeps, Shift scoots
     if (this.stance === 'prone') { if (this.hurry) sp = 1.25; sp *= 0.45 + 1.1 * Math.sin(this.crawlPh || 0) ** 2; if (this.eyeH > 0.7) sp *= 0.25; }
     if (this.drag) sp = Math.min(sp, 1.5);
     if (enc > 1) sp *= enc > 1.5 ? 0.35 : 0.65;
@@ -70,6 +70,7 @@ export class Player {
     this.vel.x = damp(this.vel.x, wx * sp, accel, dt); this.vel.z = damp(this.vel.z, wz * sp, accel, dt);
     // stamina
     if (crawling && this.speed > 0.1) { this.stamina = Math.max(0, this.stamina - (this.hurry ? 7 : 1.2) * dt); this.heart = Math.min(130, this.heart + (this.hurry ? 10 : 2) * dt); }
+    else if (sneak && this.hurry) { this.stamina = Math.max(0, this.stamina - 5 * dt); this.heart = Math.min(120, this.heart + 8 * dt); }
     else if (wantSprint && len > 0) { this.stamina = Math.max(0, this.stamina - 11 * dt); this.heart = Math.min(160, this.heart + 22 * dt); }
     else { this.stamina = Math.min(100 * (g.survival ? g.survival.staminaCap() : 1), this.stamina + 9 * dt); this.heart = damp(this.heart, len > 0 ? 85 : 68, 0.25, dt); }
     // jump
@@ -103,7 +104,7 @@ export class Player {
       if (Math.floor(this.crawlPh / Math.PI) !== before) { g.audio?.footstep(this.surface, this.hurry ? 0.55 : 0.3); g.audio?.cloth?.(); }
     } else if (this.onGround && this.speed > 0.3) {
       this.stepAcc += this.speed * dt; const stride = this.speed > 5.5 ? 1.6 : this.stance === 'stand' ? 0.95 : 0.7;
-      if (this.stepAcc > stride) { this.stepAcc = 0; g.audio?.footstep(this.surface, clamp(this.speed / 5.5, 0.15, 1.2) * (this.stance === 'stand' ? 1 : 0.55)); }
+      if (this.stepAcc > stride) { this.stepAcc = 0; g.audio?.footstep(this.surface, clamp(this.speed / 5.5, 0.15, 1.2) * (this.stance === 'stand' ? 1 : this.stalk ? 0.3 : 0.5)); }
       this.bob += this.speed * dt * (this.speed > 5.5 ? 1.3 : 1.7);
     }
     // noise footprint (0..1+), used by animal hearing
@@ -131,6 +132,7 @@ export class Player {
     const cw = this.crawlW = damp(this.crawlW || 0, this.stance === 'prone' && this.speed > 0.1 ? 1 : 0, 5, dt), cph = this.crawlPh || 0;
     if (cw > 0.01) { const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), side = Math.sin(cph) * 0.06 * cw; cam.position.x += rx * side; cam.position.z += rz * side; cam.position.y += (Math.abs(Math.sin(cph)) * 0.05 - 0.02) * cw; }
     cam.rotation.set(this.pitch + this.sway.y + this.recoil + Math.sin(cph * 2) * 0.015 * cw, this.yaw + this.sway.x + Math.sin(cph) * 0.03 * cw, -Math.sin(cph) * 0.05 * cw, 'YXZ');
+    const low = this.lowW = damp(this.lowW || 0, this.stance === 'crouch' ? clamp(this.speed / 2, 0, 1) : 0, 6, dt); if (low > 0.01) { cam.rotation.z += Math.cos(this.bob) * 0.012 * low; cam.position.y -= Math.abs(Math.cos(this.bob)) * 0.03 * low; } // a sneaking step rolls from foot to foot
     // 2nd / 3rd person: scopes and binoculars always snap back to your own eyes
     const g = this.game, hunt = g.hunting; const mode = g.camMode || 0;
     const view = mode && !(hunt && ((hunt.aiming && hunt.scoped && hunt.aimT > 0.5) || hunt.binos)) ? mode : 0;

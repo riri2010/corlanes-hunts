@@ -112,12 +112,13 @@ export function addFarTrees(m, near0, near1) {
   });
 }
 // Grass tufts. aPos: x y z size, aTint: colour, kind (0 green, 1 dry, 2 fern) + random turn. They shrink away at the edge of the patch
+export const grassPart = { value: 0 }; // 1 = you're down low: the grass right in front of your eyes lies flat so you can see out
 export function addGrass(m, R) {
   return onTop(m, 'grass', (sh) => {
-    Object.assign(sh.uniforms, { uAmb: seasonUniforms.uAmb, uWind: seasonUniforms.uWind, uGust: seasonUniforms.uGust });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPos, aTint; uniform float uWind, uGust; varying vec3 vTint;')
+    Object.assign(sh.uniforms, { uAmb: seasonUniforms.uAmb, uWind: seasonUniforms.uWind, uGust: seasonUniforms.uGust, uPart: grassPart });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPos, aTint; uniform float uWind, uGust, uPart; varying vec3 vTint;')
       .replace('#include <uv_vertex>', `float kind = floor(aTint.w), turn = fract(aTint.w) * 6.98; { vec2 o = kind < 0.5 ? vec2(0.75, 0.25) : kind < 1.5 ? vec2(0.5, 0.0) : vec2(0.75, 0.0); vMapUv = o + 0.004 + uv * 0.242; } vTint = aTint.rgb * mix(0.42, 1.12, uv.y);`)
-      .replace('#include <begin_vertex>', `float gk = aPos.w * (1.0 - smoothstep(${(R * 0.68).toFixed(1)}, ${R.toFixed(1)}, distance(aPos.xz, cameraPosition.xz)));
+      .replace('#include <begin_vertex>', `float near = distance(aPos.xz, cameraPosition.xz), gk = aPos.w * mix(1.0, 0.25 + 0.75 * smoothstep(0.8, 4.5, near), uPart) * (1.0 - smoothstep(${(R * 0.68).toFixed(1)}, ${R.toFixed(1)}, near));
  float gc = cos(turn), gs = sin(turn); vec3 transformed = vec3(position.x * gc - position.z * gs, position.y * 0.9, position.x * gs + position.z * gc) * gk * vec3(1.7, 1.0, 1.7);
  { float a = uWind * 1.7 + aPos.x * 0.35 + aPos.z * 0.3; vec2 b = vec2(0.5 + sin(a), cos(a * 0.8)) * position.y * gk * 0.22 * uGust; transformed.xz += b; transformed.y -= dot(b, b) * 0.5; } transformed += aPos.xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint; uniform float uAmb;')

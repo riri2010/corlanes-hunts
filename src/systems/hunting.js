@@ -1,5 +1,7 @@
 // Hunting: weapon viewmodels, aiming/scopes/sway/breath, ballistics & hit zones, bows, binoculars & rangefinder,
 // calls, reading tracks and blood, headlamp, and hunting regulations (legal light, town, roads, seasons, tags).
+import { ScopeView } from './scope.js';
+import { launchAngle } from './gunsmith.js';
 import * as THREE from 'three';
 import { PART_LAYER } from '../core/rig.js';
 import { ITEMS } from '../data/items.js';
@@ -19,7 +21,7 @@ const bearing = (yaw) => DIRS[Math.round((((Math.atan2(Math.sin(yaw), -Math.cos(
 
 export class Hunting {
   constructor(game) {
-    this.game = game; this.aiming = false; this.aimT = 0; this.scoped = false; this.zoomLevel = 1; this.binos = false; this.binoZoom = 8; this.breath = 1; this.holding = false;
+    this.game = game; this.aiming = false; this.aimT = 0; this.scoped = false; this.zoomLevel = this.zoomNow = 1; this.view = new ScopeView(game); this.binos = false; this.binoZoom = 8; this.breath = 1; this.holding = false;
     this.cycleT = 0; this.reloadT = 0; this.draw = 0; this.motion = 0; this.vm = null; this.vmId = null; this.activeCall = null; this.lastShot = null; this.headlamp = false;
     this.ray = new THREE.Raycaster(); this.ray.layers.enable(PART_LAYER); this.swayT = 0; this.flash = null;
     this.lamp = game.lights.head; this.lamp.position.set(0, 0.1, 0); this.lamp.target.position.set(0, 0, -5); 
@@ -57,7 +59,7 @@ export class Hunting {
     const busy = g.modal || p.vehicle || g.fishing?.out || g.spearfish?.out || g.photos?.on;
     if (this.vm) this.vm.visible = !busy && !this.binos && !(this.scoped && this.aimT > 0.85) && !g.camView;
     if ((g.photos?.on || g.fishing?.out) && !g.modal && !p.vehicle && !g.spearfish?.out) this.slotKeys(); // slot keys still work with the camera up or the rod out
-    if (busy) { this.aiming = false; this.binos = false; this.setFov(dt); this.overlays(); return; }
+    if (busy) { this.aiming = false; this.binos = false; this.setFov(dt); this.overlays(dt); return; }
     // weapon select
     this.slotKeys();
 
@@ -80,8 +82,8 @@ export class Hunting {
     if (gs && inp.hit('KeyT') && !g.player.vehicle && inv.weapon) gs.toggle(inv.weapon);
     if (gs && gs.mode && (!inv.weapon || g.player.vehicle || this.binos)) gs.close();
     if (gs && gs.mode && inp.mouse.wheel) gs.scroll(inv.weapon, inp.mouse.wheel);
-    else if (this.aiming && this.scoped && inp.mouse.wheel) { this.zoomLevel = clamp(this.zoomLevel - Math.sign(inp.mouse.wheel) * 1, d.zoom[0], d.zoom[1]); }
-    if (d && this.zoomLevel < d.zoom[0]) this.zoomLevel = d.zoom[0];
+    else if (this.aiming && this.scoped && inp.mouse.wheel) { const z = this.zoomLevel; this.zoomLevel = clamp(z - Math.sign(inp.mouse.wheel) * Math.max(1, Math.round(z * 0.15)), d.zoom[0], d.zoom[1]); if (this.zoomLevel !== z) g.audio?.click(); }
+    if (d) { this.zoomLevel = clamp(this.zoomLevel, d.zoom[0], d.zoom[1]); this.zoomNow = this.aiming && this.aimT > 0.85 ? damp(this.zoomNow, this.zoomLevel, 14, dt) : Math.max(1, this.zoomLevel * 0.75); if (Math.abs(this.zoomNow - this.zoomLevel) < 0.01) this.zoomNow = this.zoomLevel; } // the zoom ring turns smoothly
     if (gs) { gs.draw(inv.weapon); gs.hud(inv.weapon, this.aiming && this.scoped && this.aimT > 0.85 && !this.binos); }
     if (this.binos && inp.mouse.wheel) this.binoZoom = clamp(this.binoZoom - Math.sign(inp.mouse.wheel), 4, ITEMS[inv.bestOptic()]?.zoom || 8);
     // breath hold
@@ -102,7 +104,7 @@ export class Hunting {
     }
     this.motion = damp(this.motion, Math.abs(inp.mouse.dx) + Math.abs(inp.mouse.dy) > 4 ? 0.5 : 0, 4, dt);
     this.viewmodel(dt);
-    this.setFov(dt); this.overlays();
+    this.setFov(dt); this.overlays(dt);
     if (this.binos) this.binoInfo(dt);
   }
   sway(dt) {
@@ -123,20 +125,21 @@ export class Hunting {
     const pis = d.model === 'pistol' || d.model === 'revolver'; const hip = d.wtype === 'bow' ? new THREE.Vector3(0.18, -0.2, -0.45) : pis ? new THREE.Vector3(0.15, -0.135, -0.4) : new THREE.Vector3(0.2, -0.22, -0.4);
     const ads = d.wtype === 'bow' ? new THREE.Vector3(0.012, -0.091, -0.5 + this.draw * 0.02) : pis ? new THREE.Vector3(0, d.model === 'revolver' ? -0.056 : -0.046, -0.39) : new THREE.Vector3(0, -0.12, -0.3);
     this.vm.position.lerpVectors(hip, ads, a); this.vm.position.y += bob - (this.reloadT > 0 ? 0.15 : 0);
+    const lo = (this.lowT = damp(this.lowT || 0, p.stance === 'crouch' ? 1 : 0, 7, dt)) * (1 - a); this.vm.position.y -= 0.035 * lo; this.vm.position.x += 0.02 * lo; // carried low while you sneak, so it's out of the way
     const kick = p.recoil * 2.5;
-    this.vm.rotation.set(kick + (this.reloadT > 0 ? -0.5 : 0) + (1 - a) * 0.04, (1 - a) * 0.08, (1 - a) * 0.05);
+    this.vm.rotation.set(kick + (this.reloadT > 0 ? -0.5 : 0) + (1 - a) * 0.04, (1 - a) * 0.08 + lo * 0.1, (1 - a) * 0.05 + lo * 0.12);
     if (this.cycleT > 0 && d.wtype !== 'bow') this.vm.position.z += Math.sin((1 - this.cycleT) * Math.PI) * 0.03;
     const cw = (p.crawlW || 0) * (1 - a); if (cw > 0.01) { this.vm.position.y -= 0.2 * cw; this.vm.position.x += 0.1 * cw; this.vm.rotation.z += 0.7 * cw; this.vm.rotation.x -= 0.2 * cw; } // rifle slung aside while crawling
   }
   setFov(dt) {
     const g = this.game, cam = g.camera; let fov = 70;
-    if (this.binos) fov = 70 / this.binoZoom; else if (this.aiming && this.scoped && this.aimT > 0.85) fov = 70 / this.zoomLevel; else if (this.aiming) fov = 70 / 1.25;
+    if (this.binos) fov = 70 / this.binoZoom; else if (this.aiming && this.scoped && this.aimT > 0.85) fov = 56 / this.zoomNow; else if (this.aiming) fov = 70 / 1.25;
     cam.fov = this.binos || (this.aiming && this.scoped && this.aimT > 0.85) ? fov : damp(cam.fov, fov, 10, dt);
     g.player.zoom = 70 / cam.fov; cam.updateProjectionMatrix();
   }
-  overlays() {
+  overlays(dt = 0) {
     const showScope = this.aiming && this.scoped && this.aimT > 0.85 && !this.game.player.vehicle;
-    document.getElementById('scope').classList.toggle('hidden', !showScope);
+    this.view.update(dt, showScope, this);
     document.getElementById('binos').classList.toggle('hidden', !this.binos || !!this.game.player.vehicle);
   }
   // ---------------------------------------------- reload / fire
@@ -157,9 +160,9 @@ export class Hunting {
     let origin = cam.getWorldPosition(new THREE.Vector3()); let dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())).normalize();
     if (g.camView === 2) { origin = p.eye; dir = p.forward(); } // 2nd person: straight out the way you face
     else if (g.camView === 1) { const aimPt = origin.clone().addScaledVector(dir, 250); origin = p.eye; dir = aimPt.sub(origin).normalize(); } // 3rd person: toward the crosshair
-    if (d.custom && g.gunsmith) { const o = g.gunsmith.aimOffsets(id); const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize(); const up = new THREE.Vector3().crossVectors(right, dir).normalize(); dir.addScaledVector(up, Math.tan(o.up)).addScaledVector(right, Math.tan(o.right)).normalize(); }
+    if (g.gunsmith && (d.custom || d.zoom[1] > 1)) { const o = d.custom ? g.gunsmith.aimOffsets(id) : { up: launchAngle(g, id), right: 0 }; const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize(); const up = new THREE.Vector3().crossVectors(right, dir).normalize(); dir.addScaledVector(up, Math.tan(o.up)).addScaledVector(right, Math.tan(o.right)).normalize(); }
     if (!this.aiming) { dir.x += rand(-0.03, 0.03); dir.y += rand(-0.03, 0.03); dir.normalize(); }
-    const kickMul = { stand: 1, crouch: 0.8, prone: 0.45 }[p.stance] || 1; p.recoil += d.recoil * kickMul; p.pitch += d.recoil * kickMul * 0.6;
+    const kickMul = { stand: 1, crouch: 0.8, prone: 0.45 }[p.stance] || 1; const through = this.scoped && this.aiming ? 1 / (1 + this.zoomNow * 0.35) : 1; p.recoil += d.recoil * kickMul * through; p.pitch += d.recoil * kickMul * 0.6 * through ** 2; // through a scope the picture jumps, but you don't lose the animal
     if (d.wtype === 'bow') g.audio?.animal('hoof', p.pos, 0.2); else { g.audio?.gunshot(origin, d.snd || d.wtype); this.flash.material.opacity = 1; }
     for (let i = 0; i < (d.smoke || 0); i++) this.puff(origin.clone().addScaledVector(dir, 0.9 + i * 0.7).add(new THREE.Vector3(0, 0.05 * i, 0)), false, 1.6 + i * 0.5);
     const after = d.after ?? (d.wtype === 'shotgun' ? 'pump' : 'bolt'); if (d.wtype !== 'bow' && after !== 'none') setTimeout(() => after === 'pump' ? g.audio?.reload() : g.audio?.bolt(), 350);
