@@ -35,8 +35,8 @@ const GUISES = [
   { id: 'hunter', w: 14, name: 'hunter', fur: 0x4a5a32, human: { skin: 0xd8a888, shirt: 0x4a5a32, shirtTex: 'camo', pants: 0x4a4a3a, vest: 0xe8641a, cap: 0xe8641a, hair: 0x3a2a1a, boots: 0x3a2a1a } },
   { id: 'hiker', w: 12, name: 'hiker', fur: 0x2f6a6a, human: { skin: 0xe2b394, fem: true, shirt: 0x2f6a6a, pants: 0x5a4a32, hair: 0x6a3a1a, boots: 0x4a2e1a } },
   { id: 'stranger', w: 10, name: 'stranger', fur: 0x3a3a40, human: { skin: 0xb8b0a8, shirt: 0x3a3a40, pants: 0x2a2a30, hair: 0x14120f, boots: 0x1a1a1a, scale: 1.08 } },
-  { id: 'greg', w: 10, name: 'Greg', fur: 0xa3241f, human: { skin: 0xe2b394, shirt: 0xa3241f, shirt2: 0x1d1d1d, shirtTex: 'plaid', vest: 0x1f3a2a, tag: 'GREG', pants: 0x34445e, beard: 0x6a5a48, hair: 0x5a4a3a, cap: 0x2c4a33, capLogo: 0xe8dcb8, wide: 1.12, belly: 1.25, glasses: true } },
-  { id: 'dale', w: 6, name: 'Dale', fur: 0x22313f, human: { skin: 0xd8a888, shirt: 0x22313f, tag: 'DALE', pants: 0x8a7a5a, hair: 0x2a2018, cap: 0x22313f, capLogo: 0xe8772e, boots: 0x2a2a2a } },
+  { id: 'greg', w: 10, name: 'Greg', fur: 0xa3241f, human: { skin: 0xe2b394, shirt: 0xa3241f, shirt2: 0x1d1d1d, shirtTex: 'plaid', vest: 0x1f3a2a, tag: 'GREG', pants: 0x34445e, beard: 0x6a5a48, hair: 0x5a4a3a, cap: 0x2c4a33, capLogo: 0xe8dcb8, wide: 1.12, belly: 1.25, glasses: true, face: 2 } },
+  { id: 'dale', w: 6, name: 'Dale', fur: 0x22313f, human: { skin: 0xd8a888, shirt: 0x22313f, tag: 'DALE', pants: 0x8a7a5a, hair: 0x2a2018, cap: 0x22313f, capLogo: 0xe8772e, boots: 0x2a2a2a, face: 1, eyes: 0x4a2e18, stubble: 0.6 } },
 ];
 
 export class Skinwalker extends Yeti {

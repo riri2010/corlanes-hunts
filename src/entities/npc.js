@@ -41,7 +41,7 @@ class NPC {
 // ---------------------------------------------------------------- Greg
 export class Greg extends NPC {
   constructor(game) {
-    super(game, buildHuman({ skin: 0xe2b394, shirt: 0xa3241f, shirt2: 0x1d1d1d, shirtTex: 'plaid', vest: 0x1f3a2a, tag: 'GREG', pants: 0x34445e, beard: 0x6a5a48, hair: 0x5a4a3a, cap: 0x2c4a33, capLogo: 0xe8dcb8, wide: 1.12, belly: 1.25, glasses: true }), 'Greg');
+    super(game, buildHuman({ skin: 0xe2b394, shirt: 0xa3241f, shirt2: 0x1d1d1d, shirtTex: 'plaid', vest: 0x1f3a2a, tag: 'GREG', pants: 0x34445e, beard: 0x6a5a48, hair: 0x5a4a3a, cap: 0x2c4a33, capLogo: 0xe8dcb8, wide: 1.12, belly: 1.25, glasses: true, face: 2 }), 'Greg');
     this.C = game.corlanes; this.place(this.C.counter, -Math.PI / 2); this.mode = 'counter'; this.timer = rand(20, 40); this.greeted = false; this.talking = false; this.speed = 1.2;
     game.interact.add(this.model, { prompt: () => (this.visible ? 'Talk to Greg [E]' : null), action: () => game.talk.greg(), range: 3.2, size: 2 });
   }
@@ -77,7 +77,7 @@ export class Greg extends NPC {
 // ---------------------------------------------------------------- Dale (dealership)
 export class Dale extends NPC {
   constructor(game) {
-    super(game, buildHuman({ skin: 0xd8a888, shirt: 0x22313f, vest: null, tag: 'DALE', pants: 0x8a7a5a, hair: 0x2a2018, cap: 0x22313f, capLogo: 0xe8772e, boots: 0x2a2a2a }), 'Dale');
+    super(game, buildHuman({ skin: 0xd8a888, shirt: 0x22313f, vest: null, tag: 'DALE', pants: 0x8a7a5a, hair: 0x2a2018, cap: 0x22313f, capLogo: 0xe8772e, boots: 0x2a2a2a, face: 1, eyes: 0x4a2e18, stubble: 0.6 }), 'Dale');
     const D = game.dealerSite; this.D = D; this.place(D.desk, 0); this.home = D.desk.clone(); this.talking = false; this.timer = 10;
     game.interact.add(this.model, { prompt: () => (this.visible ? 'Talk to Dale [E]' : null), action: () => game.talk.dale(), range: 3.2, size: 2 });
     this.greeted = false;
@@ -106,6 +106,13 @@ export class Dale extends NPC {
 }
 
 // ---------------------------------------------------------------- townsfolk
+// everybody gets a face, eyes and hair of their own, worked out from their name so it is the same every time
+const WOMEN = new Set(['Doris', 'Hazel', 'Nurse Pam', 'Marlene', 'Lucille', 'Rosa', 'Vera', 'Anika', 'Ruth', 'Hattie', 'Ruthie', 'Ingrid', 'Birdie', 'Rosalie', 'Carman', 'Dot', 'Pearl', 'Marcy']), EYE = [0x4a6a78, 0x4a2e18, 0x3a7ab8, 0x5a6a3a, 0x7a8a94, 0x6a4a22];
+export function castLook(name, look) {
+  let h = 7; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; const o = { ...look }, dark = ((o.skin >> 16) & 255) < 0xb0; if (WOMEN.has(name)) o.fem = 1; if (o.belly < 0.7) o.belly += 1;
+  if (o.fem && !o.style) o.style = ['long', 'bun', 'ponytail', 'long', 'curly'][h % 5]; else if (!o.fem && !o.style && !o.hat && !o.cap) o.style = [undefined, 'buzz', undefined, 'thin', 'curly'][h % 5];
+  o.face ??= dark ? 7 : [0, 1, 2, 3, 4, 5, 6, 8][(h >> 3) % 8]; o.eyes ??= dark ? 0x2e1a0e : EYE[(h >> 6) % 6]; if (!o.fem && !o.beard) o.stubble ??= [0.1, 0.35, 0.6, 0.85][(h >> 9) % 4]; return o;
+}
 const TOWN_LINES = {
   Earl: ['Eighty-one years in Fireweed Flats. Seen a lot of moose come through that muskeg.', 'Greg\'s dog Hank? Best dog in the Peace. Don\'t tell my wife I said that.', 'Wind\'s comin\' outta the north. Hunt into it, son.', 'Used to work Camp 4 up the logging main. Place is falling down now. Watch for grizz up there.'],
   Marcy: ['Morning! Beautiful out, eh?', 'If you\'re heading up the oil road, the lease gate\'s always open.', 'The motel\'s got cheap rooms if you don\'t want to drive home in the dark.', 'Saw a big whitetail buck in the hay fields last night. Right at dusk.'],
@@ -114,7 +121,7 @@ const TOWN_LINES = {
 };
 export class Townsperson extends NPC {
   constructor(game, name, look, points, opts = {}) {
-    super(game, buildHuman(look), name); this.points = points; this.i = 0; this.wait = rand(2, 8); this.sitting = opts.sit; this.pump = opts.pump; this.speed = 1.1;
+    super(game, buildHuman(castLook(name, look)), name); this.points = points; this.i = 0; this.wait = rand(2, 8); this.sitting = opts.sit; this.pump = opts.pump; this.speed = 1.1;
     this.place(points[0], opts.yaw || 0);
     game.interact.add(this.model, { prompt: () => `Talk to ${name} [E]`, action: () => { this.st.anim = 'talk'; this.animT = 3; game.ui.subtitle(`${name}: ${pick(TOWN_LINES[name] || ['Howdy.'])}`, 5); }, range: 3, size: 2 });
   }
@@ -132,7 +139,7 @@ export class Townsperson extends NPC {
 // ---------------------------------------------------------------- shopkeepers: stand at their post, greet you, press E to trade
 export class Shopkeeper extends NPC {
   constructor(game, name, look, pos, yaw, { action, hello = [], lines = [], idle = [null], greetRange = 6, sit = false } = {}) {
-    super(game, buildHuman(look), name); this.place(pos, yaw); this.home = pos.clone(); this.homeYaw = yaw; this.hello = hello; this.lines = lines; this.idle = idle; this.greetRange = greetRange; this.greeted = false; this.idleT = rand(4, 9); this.sit = sit; this.away = false;
+    super(game, buildHuman(castLook(name, look)), name); this.place(pos, yaw); this.home = pos.clone(); this.homeYaw = yaw; this.hello = hello; this.lines = lines; this.idle = idle; this.greetRange = greetRange; this.greeted = false; this.idleT = rand(4, 9); this.sit = sit; this.away = false;
     game.interact.add(this.model, { prompt: () => (this.away ? null : `Talk to ${name} [E]`), action: () => { if (this.away) return; this.st.anim = 'talk'; this.animT = 4; this.talkT = 6; if (lines.length) game.ui.subtitle(`${name}: ${pick(lines)}`, 4); action?.(this); }, range: 3.4, size: 2 });
   }
   update(dt) {

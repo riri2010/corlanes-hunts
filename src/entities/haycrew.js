@@ -24,7 +24,7 @@ export class HayCrew {
     const T = buildTractor(); t.add(T.shell); this.baler = T.baler; this.gate = T.gate; this.wheels = T.wheels;
     this.baleGeo = baleGeometry(); this.core = new THREE.Mesh(this.baleGeo, BALE); this.core.position.set(0, 1.24, 0); this.core.scale.set(1, 0.28, 0.28); this.baler.add(this.core); // the bale forming inside
     // Greg, seated
-    this.greg = buildHuman({ skin: 0xe2b394, shirt: 0xa3241f, shirt2: 0x1d1d1d, shirtTex: 'plaid', vest: 0x1f3a2a, pants: 0x34445e, beard: 0x6a5a48, hair: 0x5a4a3a, cap: 0x2c4a33, capLogo: 0xe8dcb8, wide: 1.12, belly: 1.25, glasses: true });
+    this.greg = buildHuman({ skin: 0xe2b394, shirt: 0xa3241f, shirt2: 0x1d1d1d, shirtTex: 'plaid', vest: 0x1f3a2a, pants: 0x34445e, beard: 0x6a5a48, hair: 0x5a4a3a, cap: 0x2c4a33, capLogo: 0xe8dcb8, wide: 1.12, belly: 1.25, glasses: true, face: 2 });
     this.greg.position.set(-0.12, 0.98, -0.5); this.greg.rotation.y = 0; t.add(this.greg); this.gst = { sit: true, speed: 0, anim: 'drive' };
     // Hank rides along on the buddy seat beside Greg
     this.hank = buildQuadruped(HANK_CFG.model); this.hank.position.set(0.4, 1.46, -0.42); t.add(this.hank); this.hst = { lie: 0, sit: 1, speed: 0, tailWag: true, wagSpeed: 14 };

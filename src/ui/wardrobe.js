@@ -9,7 +9,7 @@ import { clamp, damp, esc, fmtMoney, wrapAngle } from '../core/utils.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _r = new V3();
 const TABS = { face: 'Face', body: 'Body', clothes: 'Clothes', buckles: 'Buckles' };
 const VIEW = { face: [1.68, 0.62], body: [0.95, 2.1], clothes: [0.95, 2.1], buckles: [1.0, 0.68] }; // height looked at, how far away
-const ROWS = { face: [['skin', 'Skin'], ['eyes', 'Eyes'], ['hair', 'Hair'], ['hairC', 'Hair colour'], ['beard', 'Beard'], ['beardC', 'Beard colour'], ['glasses', 'Glasses'], ['paint', 'Face paint']], body: [['body', 'Body'], ['build', 'Build'], ['height', 'Height'], ['skin', 'Skin']] };
+const ROWS = { face: [['face', 'Face'], ['skin', 'Skin'], ['eyes', 'Eyes'], ['hair', 'Hair'], ['hairC', 'Hair colour'], ['beard', 'Beard'], ['beardC', 'Beard colour'], ['glasses', 'Glasses'], ['paint', 'Face paint']], body: [['body', 'Body'], ['build', 'Build'], ['height', 'Height'], ['skin', 'Skin']] };
 const WEAR = [['hat', 'Hat'], ['jacket', 'Jacket'], ['vest', 'Vest'], ['pants', 'Pants'], ['gloves', 'Gloves'], ['boots', 'Boots']];
 const hex = (v) => '#' + v.toString(16).padStart(6, '0');
 

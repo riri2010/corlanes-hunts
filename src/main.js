@@ -68,6 +68,7 @@ import { SwampLife } from './world/swamp.js';
 import { Vehicles } from './entities/vehicles.js';
 import { Animals } from './entities/animals.js';
 import { loadAnimals, furView } from './entities/animalModels.js';
+import { loadPeople } from './entities/humanBody.js';
 import { UI } from './ui/ui.js';
 import { Inventory, Storage, Economy, Licenses } from './systems/inventory.js';
 import { Shop } from './systems/shop.js';
@@ -120,7 +121,7 @@ function detectLowSpec() {
 const MONSTERS = ['bigfoot', 'yeti', 'wendigo', 'rougarou', 'elilbon', 'skinwalker', 'cocainebear', 'seamonster'];
 
 async function boot() {
-  const herd = loadAnimals(); herd.catch(() => {}); // the animals' bodies download while the land is made
+  const folk = loadPeople(), herd = loadAnimals(); folk.catch(() => {}); herd.catch(() => {}); // the animals' bodies download while the land is made
   const canvas = $('c');
   const spec = game.spec = detectLowSpec(); game.lowSpec = spec.low; console.info('hardware', spec);
   const cheap = spec.low;
@@ -147,7 +148,7 @@ async function boot() {
   game.post = new Post(game); game.warm = new Warmup(game); game.viewLimit = new ViewLimit(game);
   game.weather.update(0.01, camera.position); game.post.updateEnv(0, true); game.warm.begin(scene); // the sky must light things before their shaders are made, or they're all made twice
 
-  await setLoad('Opening up Corlanes…', 0.5); await herd; furView.on = !game.lowSpec;
+  await setLoad('Opening up Corlanes…', 0.5); await herd; await folk; furView.on = !game.lowSpec;
   await Promise.race([document.fonts?.load('800 40px "Barlow Condensed"').catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); // the signs are painted once, so their lettering has to be here first
   game.ui = new UI(game); game.interact = new Interact(game);
   game.audio = new AudioEngine(game); game.radio = new RockRadio(game.audio);
