@@ -21,7 +21,7 @@ function noseDown(r, y, aim) {
 }
 const A = [0, 0, 0], B = [0, 0, 0];
 
-// st: { speed (m/s), headDown 0..1, lie 0..1, sit 0..1, look (turn of the head), tailWag, wagSpeed, tailUp, tailRot, alert, pant, dead, stiff 0..1 (old age) }
+// st: { speed (m/s), headDown 0..1, lie 0..1, sit 0..1, look (turn of the head), tailWag, wagSpeed, tailUp, tailRot, rear/roll/kick/tuck/toss (bucking), alert, pant, dead, stiff 0..1 (old age) }
 export function animateRig(root, st, dt) {
   const r = root.userData.rig; if (!r) return; const { G, L } = r, sp = Math.abs(st.speed || 0), LL = r.legLen, v = sp / LL, lie = st.lie || 0, sit = (st.sit || 0) * (1 - lie), stiff = st.stiff || 0; st.t = (st.t ?? Math.random() * 20) + dt; const t = st.t;
   if (r.lieDown === undefined) { r.lieY = r.paw ? G * 0.88 : G * 0.95; r.graze = noseDown(r, r.H, 1.3); r.lieDown = noseDown(r, r.lieY, r.paw ? 0.12 : 0.9); }
@@ -30,12 +30,12 @@ export function animateRig(root, st, dt) {
   const stride = LL * clamp(1.15 + 0.34 * v, 1.2, 6.2); st.phase = (st.phase || 0) + sp / stride * dt; const duty = lerp(lerp(0.64, 0.5, trot), 0.26, run), span = Math.min(stride * duty, LL * lerp(0.95, 1.15, run)) * (1 - stiff * 0.3), P = st.phase * Math.PI * 2;
   const bounce = move * LL * (run * 0.07 * Math.sin(P - 0.6) + (1 - run) * (trot * 0.03 * Math.cos(P * 2) - (1 - trot) * 0.008 * Math.cos(P * 2)));
   const breathe = Math.sin(t * (st.pant ? 9 : 1.7)) * 0.004 * G * (1 - move);
-  const sitP = -0.6, sh = 0.32 * L; let pitch = run * move * 0.085 * Math.sin(P + 0.7) + stiff * 0.02; pitch += st.hd * 0.1 || 0; pitch = lerp(pitch, sitP, sit) * (1 - lie);
+  const sitP = -0.6, sh = 0.32 * L; let pitch = run * move * 0.085 * Math.sin(P + 0.7) + stiff * 0.02; pitch += st.hd * 0.1 || 0; pitch = lerp(pitch, sitP, sit) * (1 - lie) + (st.rear || 0);
   let y = r.H - LL * (0.004 + 0.015 * trot * move + 0.05 * run) + bounce + breathe; y = lerp(y, r.H + Math.sin(sitP) * sh * 0.88, sit); y = lerp(y, r.lieY + breathe, ease(lie));
   const dead = st.dead; if (!dead) st.dk = 0; else st.dk = Math.min(1, (st.dk || 0) + dt / 0.85); const dk = dead ? ease(st.dk) : 0, kn = dead ? Math.min(1, st.dk * 2) : 0, away = st.fall || 1; // dk: how far over it has gone. The knees go first
   if (st.jolt) { st.jolt = Math.max(0, st.jolt - dt * 2.6); const q = Math.sin(st.jolt * Math.PI); pitch += q * 0.2; y += q * 0.07 * LL; }
   if (dead) { y = lerp(y - LL * 0.35 * Math.sin(kn * Math.PI / 2) * (1 - dk), r.W * 0.92, dk * dk) + (st.dk > 0.85 && st.dk < 1 ? Math.sin((st.dk - 0.85) / 0.15 * Math.PI) * 0.02 * LL : 0); pitch = lerp(pitch + 0.28 * Math.sin(kn * Math.PI / 2), 0, dk); }
-  r.body.position.y = y; r.body.rotation.x = pitch; r.body.rotation.z = dead ? 1.5 * away * dk * (0.4 + 0.6 * dk) : lerp(stiff * move * Math.sin(P) * 0.05 + move * (1 - run) * Math.sin(P) * 0.025, r.paw ? 0.05 : 0.08, lie); r.body.rotation.y = move * (1 - trot) * Math.sin(P) * 0.03;
+  r.body.position.y = y; r.body.rotation.x = pitch; r.body.rotation.z = dead ? 1.5 * away * dk * (0.4 + 0.6 * dk) : lerp(stiff * move * Math.sin(P) * 0.05 + move * (1 - run) * Math.sin(P) * 0.025, r.paw ? 0.05 : 0.08, lie) + (st.roll || 0); r.body.rotation.y = move * (1 - trot) * Math.sin(P) * 0.03;
   // ---- legs
   const cp = Math.cos(pitch), sp_ = Math.sin(pitch);
   for (const leg of r.legs) {
@@ -54,12 +54,13 @@ export function animateRig(root, st, dt) {
         for (let i = 0; i < 3; i++) A[i] = lerp(A[i], B[i], k);
       }
     }
+    const bk = F ? st.tuck : st.kick; if (bk > 0) { F ? bend(leg, -1.05, 0.85, 1.1, pitch, B) : bend(leg, 1.0, 1.35, 1.5, pitch, B); for (let i = 0; i < 3; i++) A[i] = lerp(A[i], B[i], bk); } // a bucking bull: front feet folded, hind feet thrown out behind
     if (dead && dk <= 0.999) { bend(leg, F ? -0.35 - leg.side * 0.12 : 0.25 + leg.side * 0.15, F ? 0.25 : 0.55 + leg.side * 0.1, F ? 0.5 : 0.7, 0, B); for (let i = 0; i < 3; i++) A[i] = lerp(A[i], B[i], dk); }
     leg.hip.rotation.x = out[0]; leg.knee.rotation.x = out[1]; leg.foot.rotation.x = out[2]; leg.hip.rotation.z = dead ? 0 : leg.side * (0.1 * lie * (F ? 0.6 : 1.6) + 0.16 * sit * (F ? 0 : 1));
   }
   // ---- neck, head, ears, jaw
   const hd = clamp((st.headDown || 0) * (lie > 0.5 ? 1.35 : 1.06), 0, 1); st.hd = lerp(st.hd ?? hd, hd, Math.min(1, dt * 3.2)); const down = st.hd; let nx = (st.alert ? -0.16 : 0) + stiff * 0.14 * (1 - lie) - pitch * 0.75 + move * (trot * 0.06 + run * 0.28) - move * (1 - trot) * 0.03 * Math.cos(P * 2) * (1 - down) - run * Math.sin(P + 0.7) * 0.06 + Math.sin(t * 0.6) * 0.015; const low = lerp(r.graze, r.lieDown, lie), aim = lerp(1.3, r.paw ? 0.12 : 0.9, lie) - r.info.pitch; nx = lerp(nx, low - pitch, down);
-  let level = -(nx + pitch) * 0.72 + (r.info.fam === 'bovine' ? 0 : 0.02); level = lerp(level, clamp(aim - low, -1, 0.7), down);
+  nx += st.toss || 0; let level = -(nx + pitch) * 0.72 + (r.info.fam === 'bovine' ? 0 : 0.02); level = lerp(level, clamp(aim - low, -1, 0.7), down);
   st.lk = lerp(st.lk || 0, st.look || 0, Math.min(1, dt * 4)); if (dead) { nx = lerp(nx, 0.35, dk) + Math.sin(st.dk * Math.PI) * 0.35; level = lerp(level, 0.1, dk); st.lk = 0.15 * dk; } const eat = down > 0.8 && !lie && !move ? Math.sin(t * 7) * 0.03 : 0;
   r.neck.rotation.set(nx, st.lk * 0.55, 0); r.head.rotation.set(level + eat, st.lk * 0.45, st.lk * 0.08 + Math.sin(t * 0.43) * 0.012); const pant = st.pant || (r.dog && (st.tailWag || run > 0.3) && lie < 0.5); st.open = lerp(st.open || 0, pant ? 1 : 0, Math.min(1, dt * 5)); r.jaw.rotation.x = dead ? 0.1 : st.open * (0.3 + 0.05 * Math.sin(t * 17)) + (eat ? Math.max(0, Math.sin(t * 7)) * 0.1 : 0);
   for (const e of r.ears) { const s = e.userData.side, flick = Math.sin(t * 0.7 + s * 2) > 0.965 ? Math.sin(t * 30) * 0.35 : 0; e.rotation.x = r.dog ? -run * 0.4 * move - Math.abs(Math.sin(P)) * 0.06 * trot : (st.alert ? 0.1 : -0.05) - run * 0.55 * move + flick; e.rotation.y = r.dog ? 0 : (st.alert ? -0.25 : 0.05 * Math.sin(t * 0.5 + s)) * s; e.rotation.z = r.dog ? s * (run * 0.35 + trot * 0.12 * Math.abs(Math.sin(P))) * move : 0; }

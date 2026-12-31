@@ -63,6 +63,7 @@ export const PADS = [
   { name: "Bunker's Rest", x: -1221, z: 150, r: 62, blend: 50 },
   { name: 'Dirt Ridge MX Track', x: 505, z: 365, r: 100, blend: 45 },
   { name: 'Mud Bowl Demolition Derby', x: 700, z: 374, r: 52, blend: 34 },
+  { name: 'Rowdy Rodeo Bull Riding', x: 862, z: 382, r: 46, blend: 34 },
   // late pads are levelled after the lake and ocean are carved: fixed height h
   { name: 'Driftwood Bay town', x: 1120, z: 1024, r: 56, blend: 40, late: true, h: 3.4 },
   { name: 'Loon Lake Marina', x: -508, z: 78, r: 26, blend: 32, late: true, h: 5.5 },
@@ -109,6 +110,7 @@ export const POIS = [
   { name: 'Fireweed Fuel & Feed', x: 330, z: 212, kind: 'fuel' },
   { name: 'Dirt Ridge MX Track', x: 505, z: 365, kind: 'site' },
   { name: 'Mud Bowl Demolition Derby', x: 700, z: 374, kind: 'site' },
+  { name: 'Rowdy Rodeo Bull Riding', x: 862, z: 382, kind: 'site' },
   { name: 'Spruce Motel', x: -70, z: 312, kind: 'motel' },
   { name: 'Your Barn', x: -385, z: -330, kind: 'home' },
   { name: 'Loon Lake', x: -540, z: -110, kind: 'water' },

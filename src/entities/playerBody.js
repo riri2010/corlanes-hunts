@@ -69,7 +69,7 @@ export class PlayerBody {
     if (!this.root || this.sig !== this.outfitSig()) this.rebuild();
     const R = this.root, h = R.userData.h;
     this.updateFP(dt, view);
-    const show = view !== 0 && !p.vehicle;
+    const show = view !== 0 && !p.vehicle && !g.rodeo?.on;
     R.visible = show; if (!show) return;
     this.setGun(g.inventory?.weapon || null);
     const st = this.st; const hunt = g.hunting; const aiming = !!hunt?.aiming || !!hunt?.binos;

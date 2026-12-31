@@ -122,6 +122,7 @@ export class Player {
   leaveStand() { const st = this.stand; this.stand = null; if (st) { this.teleport(st.exit.x, st.exit.z); } }
 
   updateCamera(dt) {
+    if (this.game.rodeo?.on) { this.game.camView = 1; return; } // on a bull, systems/rodeo.js has the camera
     const cam = this.game.camera;
     const bobY = Math.sin(this.bob * 2) * 0.03 * clamp(this.speed / 3.6, 0, 1.5);
     const bobX = Math.cos(this.bob) * 0.02 * clamp(this.speed / 3.6, 0, 1.5);

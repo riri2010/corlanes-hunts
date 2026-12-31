@@ -38,7 +38,7 @@ class Remote {
     this.want.set(s.x, s.y, s.z); this.wantYaw = s.h; this.speed = s.sp || 0; if (this.first) { this.pos.copy(this.want); this.yaw = s.h; this.first = false; }
     this.low = !!s.cr; if (typeof s.of === 'string' && s.of !== this.of) this.dress(s.of);
     if (s.q) this.wantQ.fromArray(s.q); this.robot = !!s.rb;
-    if (s.pv) this.setParked(s.pv); if (s.db) this.mp.game.derby?.watch(s.db);
+    if (s.pv) this.setParked(s.pv); if (s.db) this.mp.game.derby?.watch(s.db); this.bull = !!s.bu; if (s.bu) this.mp.game.rodeo?.watch(s.bu);
     const key = s.v ? s.v + ':' + (s.vp ?? '') : null; if (key !== this.vkey) { this.vkey = key; this.setVehicle(s.v, s.vp); }
   }
   dress(sig) { // friends wear what they really have on
@@ -103,7 +103,7 @@ class Remote {
       const m = this.veh.g; if (this.veh.plane) { this.q.slerp(this.wantQ, k); m.position.set(0, 0, 0); m.quaternion.copy(this.q); this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); this.tag.position.y = 3; }
       else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); m.rotation.y = this.yaw; for (const w of this.veh.wheels) { w.spin.rotation.x += (this.speed / w.r) * dt; } const u = m.userData.tf; if (u) this.strideRobot(u, dt); }
       if (!this.veh.cab) { const sp = this.veh.seat.clone().applyEuler(new THREE.Euler(0, this.yaw, 0)); this.human.position.set(sp.x, sp.y - this.veh.drop, sp.z); this.human.rotation.y = this.yaw; this.st.sit = true; this.st.speed = 0; this.st.anim = this.rd ? null : 'drive'; animateHuman(this.human, this.st, dt); }
-    } else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); this.human.position.set(0, 0, 0); this.human.rotation.y = this.yaw; this.st.sit = false; this.st.anim = null; this.st.crouch = damp(this.st.crouch || 0, this.low ? 1 : 0, 10, dt); this.st.speed = this.speed; animateHuman(this.human, this.st, dt); }
+    } else { this.group.position.copy(this.pos); this.group.rotation.set(0, 0, 0); this.human.visible = !this.bull; this.human.position.set(0, 0, 0); this.human.rotation.y = this.yaw; this.st.sit = false; this.st.anim = null; this.st.crouch = damp(this.st.crouch || 0, this.low ? 1 : 0, 10, dt); this.st.speed = this.speed; animateHuman(this.human, this.st, dt); }
   }
   // a friend's Transformer: unfold into the robot when they do, and stride along with them
   strideRobot(u, dt) {
@@ -170,7 +170,7 @@ export class Multiplayer {
   }
   mine() {
     const g = this.game, p = g.player, v = p.vehicle, pl = g.plane; const pos = v ? v.pos : p.pos; const s = { k: 's', id: this.role === 'host' ? 'host' : this.myId, n: this.name, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), h: +(((v ? (v.isPlane ? v.yaw : v.yaw) : p.yaw + Math.PI)).toFixed(3)), sp: +(v ? Math.abs(v.speed || 0) : p.speed || 0).toFixed(2) };
-    s.of = g.playerBody?.outfitSig(); if (!v && p.stance !== 'stand') s.cr = 1; if (this.riding) s.rd = this.riding;
+    s.of = g.playerBody?.outfitSig(); if (!v && p.stance !== 'stand') s.cr = 1; if (this.riding) s.rd = this.riding; if (g.rodeo?.on) s.bu = g.rodeo.share();
     const mo = []; MON.forEach((k, i) => { const m = g[k]; if (!m || !m.model || m.state === 'gone') return; if (m.disg) { mo.push([i, +m.pos.x.toFixed(1), +m.pos.y.toFixed(1), +m.pos.z.toFixed(1), +m.yaw.toFixed(2), +(m.st?.speed || 0).toFixed(1), 0, m.guiseN]); return; } if (!m.model.visible) return; if (m.share) { mo.push([i, ...m.share().map((n) => +n.toFixed(2)), m.state === 'chase' ? 1 : 0]); return; } const q = m.model.position; mo.push([i, +q.x.toFixed(1), +q.y.toFixed(1), +q.z.toFixed(1), +m.model.rotation.y.toFixed(2), +(m.st?.speed || 0).toFixed(1), m.state === 'chase' ? 1 : 0]); }); if (mo.length) s.mo = mo;
     this.pvT = (this.pvT || 0) - 1; if (this.pvT <= 0 || !this.pvLast) { this.pvT = 5; const list = []; for (const o of g.vehicles?.owned() || []) { if (o === v || o.test || o.display) continue; if (!VEHICLES[o.kind]) continue; list.push({ u: o.uid, k: o.kind, p: o.paint, x: +o.pos.x.toFixed(2), y: +o.pos.y.toFixed(2), z: +o.pos.z.toFixed(2), h: +o.yaw.toFixed(3) }); if (list.length >= 40) break; } this.pvLast = list; s.pv = list; }
     if (v) { if (v.isPlane) { s.v = 'plane'; s.q = [v.q.x, v.q.y, v.q.z, v.q.w].map((n) => +n.toFixed(4)); s.y = +(pos.y).toFixed(2); } else { s.v = v.kind; s.vp = v.paint; if (v.robot || v.tf) s.rb = 1; if (v.derby && g.derby.on) s.db = g.derby.share(); } } return s;
