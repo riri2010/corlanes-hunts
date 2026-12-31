@@ -134,7 +134,7 @@ export class Weather {
     this.type = t; this.target = { ...WEATHER_TYPES[t] };
     this.windTarget = rand(...this.target.wind);
     this.nextChange = this.game.time.total + rand(120, 480);
-    if (instant) Object.assign(this.cur, this.target);
+    if (instant) { Object.assign(this.cur, this.target); this.raw = null; this.windSpeed = this.windTarget; } // (raw would put the old weather back)
   }
   baseTemp() {
     const t = this.game.time; const m = t.month - 1; const dfrac = t.date.day / 30;

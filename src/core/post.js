@@ -99,7 +99,7 @@ export class Post {
   }
   vision() {
     const r = this.game.renderer, px = r.getDrawingBufferSize(new THREE.Vector2());
-    if (!this.shot) { this.shot = new THREE.FramebufferTexture(px.x, px.y); this.shot.minFilter = this.shot.magFilter = THREE.LinearFilter; this.grade.uniforms.tDiffuse.value = this.shot; }
+    if (!this.shot) { this.shot = new THREE.FramebufferTexture(px.x, px.y); this.shot.format = THREE.RGBFormat; this.shot.internalFormat = 'RGB8'; /* the screen has no see-through channel, and the browser refuses to copy it into a picture that does */ this.shot.minFilter = this.shot.magFilter = THREE.LinearFilter; this.grade.uniforms.tDiffuse.value = this.shot; }
     r.copyFramebufferToTexture(this.shot); this.renderMask(); r.render(this.quadScene, this.quadCam);
   }
 }
