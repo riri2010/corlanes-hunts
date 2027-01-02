@@ -184,7 +184,6 @@ export class Talk {
     if (!inv.isWearing('vest_orange') && !inv.isWearing('hat_orange')) recs.push(['vest_orange', 'a blaze orange vest. Deer can\'t see orange, other hunters can']);
     if (!inv.has('game_bags')) recs.push(['game_bags', 'game bags for your quarters']);
     if (!inv.slots.pack) recs.push(['pack_hunt', 'a proper pack. You\'ll need the room for meat']);
-    if (g.weather.temp < 2 && inv.warmth() < 8) recs.push(['jacket_parka', 'warmer layers. It\'s getting cold']);
     if (!inv.has('bearspray')) recs.push(['bearspray', 'bear spray. Non-negotiable up here']);
     if (!inv.has('cooler_50') && !inv.has('cooler_110')) recs.push(['cooler_50', 'a cooler to keep your meat good on the drive home']);
     const month = g.time.date.month; if (month === 9 && !inv.has('call_elk_bugle') && !inv.has('call_moose')) recs.push(['call_moose', 'a moose call. It\'s the rut']);

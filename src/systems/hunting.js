@@ -111,7 +111,7 @@ export class Hunting {
   }
   sway(dt) {
     const g = this.game, p = g.player, S = g.survival; this.swayT += dt;
-    let amp = 0.0022 + (p.heart - 70) * 0.00006 + (S ? Math.max(0, S.fatigue - 50) * 0.00004 : 0) + (S && S.body < 35.8 ? 0.003 : 0);
+    let amp = 0.0022 + (p.heart - 70) * 0.00006 + (S ? Math.max(0, S.fatigue - 50) * 0.00004 : 0);
     amp *= { stand: 1, crouch: 0.65, prone: 0.3 }[p.stance] || 1; amp *= diff(g).sway * (g.huntlog?.steady() ?? 1); if (p.stand) amp *= 0.5; if (g.inventory.has('shooting_sticks') && p.stance !== 'prone' && !p.stand) amp *= 0.6;
     if (g.inventory.isWearing('gloves') && g.weather.temp < 0) amp *= 0.85;
     if (this.holding) amp *= 0.15; else if (this.breath <= 0) amp *= 2.2;

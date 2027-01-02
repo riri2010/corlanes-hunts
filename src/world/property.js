@@ -11,7 +11,7 @@ import { MachineShed } from './shed.js';
 import { Ranch, RANCH_UPGRADES } from './ranch.js';
 
 export const UPGRADES = {
-  firepit: { name: 'Stone Fire Pit', price: 350, desc: 'Permanent campfire by the lake. Warmth, cooking, atmosphere.' },
+  firepit: { name: 'Stone Fire Pit', price: 350, desc: 'Permanent campfire by the lake. Cooking, light, atmosphere.' },
   woodshed: { name: 'Woodshed', price: 2500, desc: 'Covered firewood. The cabin stays warm all winter (cabin stove always lit).' },
   storage: { name: 'Storage Building', price: 4200, desc: 'Adds a 400 kg gear storage container.' },
   garage: { name: 'Two-Bay Garage', price: 18000, desc: 'Covered parking. Vehicles parked inside never lose condition, and you can repair minor damage yourself.' },
@@ -159,7 +159,7 @@ export class Property {
   }
   goToFrostbite() {
     const g = this.game; if (!g.frostSpot) return;
-    this.travel(g.frostSpot, g.frostLook, "You're at Frostbite Lodge in Frostbite Basin. It's freezing out here. Stay near the fire, and keep an eye out for the Yeti.");
+    this.travel(g.frostSpot, g.frostLook, "You're at Frostbite Lodge in Frostbite Basin. Keep an eye out for the Yeti.");
   }
   goToShop(key) {
     const s = this.game.townSpots?.[key]; if (!s) return;

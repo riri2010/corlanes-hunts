@@ -53,7 +53,6 @@ export function buildPlains(game, parent) {
     mill.traverse((o) => { if (o.isMesh) o.castShadow = true; }); b.collider(0, 6, 0, 3.4, 12, 3.4);
     const pump = b.cyl(0.16, 0.16, 1.6, steel, 3.4, 0.8, -1.5, { collide: false }); b.box(0.5, 0.3, 0.9, steel, 3.4, 1.55, -1.1, { collide: false });
     const tank = b.cyl(2.4, 2.4, 1.0, Mats.plain(0x7a7e82, 0.45, 0.6), 8, 0.5, 3, { seg: 20, collide: true }); const wl = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.25, 0.05, 20), water); wl.position.set(8, 0.92, 3); b.group.add(wl);
-    game.interact?.add(wl, { prompt: () => 'Drink from the stock tank [E]', action: () => { const s = game.survival; if (s) s.thirst = Math.min(100, s.thirst + 30); game.audio?.drink?.(); game.ui.note('Cold, iron-tasting water. It is fine.', 'good'); }, range: 3.5, size: 2 });
     b.noGrass(-4, -4, 4, 4); b.noGrass(5, 0, 11, 6);
     // pole corral
     const cx = 24, cz = 8, R = 9, N = 22;

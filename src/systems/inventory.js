@@ -39,7 +39,6 @@ export class Inventory extends Container {
   has(id) { return this.count(id) > 0 || Object.values(this.slots).includes(id); }
   isWearing(id) { return Object.values(this.slots).includes(id); }
   wornList() { return Object.values(this.slots).filter(Boolean).map((id) => ITEMS[id]); }
-  warmth() { return this.wornList().reduce((a, d) => a + (d.warmth || 0), 0); }
   camo() { const l = this.wornList().filter((d) => d.slot === 'jacket' || d.slot === 'pants'); if (!l.length) return 0.1; return l.reduce((a, d) => a + (d.camo || 0), 0) / 2; }
   gearNoise() { const l = this.wornList(); let n = 1; for (const d of l) n *= d.noise || 1; return clamp(n, 0.5, 2); }
   waterproof() { const j = this.slots.jacket && ITEMS[this.slots.jacket]; return !!(j && j.waterproof); }

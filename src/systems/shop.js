@@ -8,12 +8,12 @@ const STAT = (d) => {
   const r = [];
   if (d.cat === 'weapon') { r.push(['Calibre / load', ITEMS[d.ammo]?.name.split('(')[0]], ['Magazine', d.mag], ['Optic', d.zoom[1] > 1 ? `${d.zoom[0]}–${d.zoom[1]}x` : 'Open sights'], ['Energy', '■'.repeat(Math.round(d.energy * 5)).padEnd(7, '□')]); }
   if (d.rounds) r.push(['Rounds', d.rounds]);
-  if (d.slot && d.slot !== 'optic' && d.slot !== 'pack') r.push(['Warmth', '+' + (d.warmth || 0)], ['Camouflage', Math.round((d.camo || 0) * 100) + '%'], ['Noise', (d.noise || 1) < 0.9 ? 'Quiet' : (d.noise || 1) > 1.2 ? 'Loud' : 'Normal']);
+  if (d.slot && d.slot !== 'optic' && d.slot !== 'pack') r.push(['Camouflage', Math.round((d.camo || 0) * 100) + '%'], ['Noise', (d.noise || 1) < 0.9 ? 'Quiet' : (d.noise || 1) > 1.2 ? 'Loud' : 'Normal']);
   if (d.waterproof) r.push(['Waterproof', 'Yes']);
   if (d.scent) r.push(['Scent control', Math.round(d.scent * 100) + '%']);
   if (d.capacity) r.push(['Capacity', '+' + d.capacity + ' kg']);
   if (d.zoom && d.cat === 'optics') r.push(['Magnification', d.zoom + 'x']);
-  if (d.food) r.push(['Food', '+' + d.food]); if (d.drink) r.push(['Water', '+' + d.drink]); if (d.awake) r.push(['Alertness', '+' + d.awake]);
+  if (d.food || d.cat === 'food') r.push(['Health', '+' + Math.round((d.food || 0) * 0.4 + (d.drink || 0) * 0.15)]); if (d.awake) r.push(['Alertness', '+' + d.awake]);
   r.push(['Weight', (d.w || 0) + ' kg']);
   return r;
 };

@@ -51,7 +51,7 @@ export class Camp {
       if (!inv.has('firestarter')) { g.ui.note('You need a fire starter kit to light it.', 'bad'); return; }
       if (g.terrain.waterDepth(spot.x, spot.z) > 0) { g.ui.note('Not in the water.', 'bad'); return; }
       inv.remove('firewood', 1); g.survival.useUp('firestarter', ITEMS.firestarter.uses);
-      const f = this.addFire(spot, false, false, 3); g.ui.note('Campfire built. Stand close to warm up; E to cook.', 'good'); return;
+      const f = this.addFire(spot, false, false, 3); g.ui.note('Campfire built. Press E to cook.', 'good'); return;
     }
     if (d.place === 'decoys') {
       if (g.terrain.waterDepth(spot.x, spot.z) <= 0.05) { g.ui.note('Decoys go on open water. Face the lake or a pond.', 'bad'); return; }

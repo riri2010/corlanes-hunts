@@ -65,7 +65,7 @@ export class CropField {
   }
   harvest(pl, auto) {
     const g = this.game, c = CROPS[pl.crop]; const pay = Math.round(c.pay * (auto ? 0.85 : 1)); g.economy.earn(pay, 'Harvest: ' + c.name);
-    if (!auto) { g.survival.hunger = Math.min(100, g.survival.hunger + c.food); g.audio?.cash?.(); g.ui.note(`Harvested the ${c.name.toLowerCase()}: sold for ${fmtMoney(pay)}, and you ate well.`, 'good'); }
+    if (!auto) { g.audio?.cash?.(); g.ui.note(`Harvested the ${c.name.toLowerCase()}: sold for ${fmtMoney(pay)}.`, 'good'); }
     pl.crop = null; this.paint(pl); return pay;
   }
   plant(pl, k) { const c = CROPS[k]; if (!this.game.economy.spend(c.seed, 'Seed: ' + c.name)) return false; pl.crop = k; pl.planted = now(this.game); pl.lastCrop = k; this.paint(pl); return true; }
@@ -104,7 +104,7 @@ export class Beehives {
   daily() { this.honey = Math.min(18, this.honey + 3); }
   collect() {
     const g = this.game; if (!this.honey) { g.ui.note('The bees need a day or so to make more honey.', 'info'); return; }
-    const v = this.honey * 22; g.economy.earn(v, 'Honey'); g.survival.hunger = Math.min(100, g.survival.hunger + 6); g.audio?.cash?.();
+    const v = this.honey * 22; g.economy.earn(v, 'Honey'); g.audio?.cash?.();
     g.ui.note(`You smoke the hives and pull ${this.honey} jars of honey. Fireweed Feed pays ${fmtMoney(v)}. (Only a few stings.)`, 'good'); this.honey = 0;
   }
   update(dt) {

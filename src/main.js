@@ -288,7 +288,7 @@ function newGame(silent, sandbox = false, mode = 'open') {
   g.economy.sandbox = false; g.economy.money = 14500; g.economy.sandbox = sandbox; g.licenses.owned = {}; g.licenses.used = {}; g.licenses.harvests = [];
   g.inventory.items = []; g.inventory.slots = { jacket: 'jacket_wool', vest: null, pants: null, hat: 'hat_cap', gloves: null, boots: 'boots_leather', pack: null }; g.inventory.weapon = null; g.inventory.loaded = {}; g.gunsmith?.reset();
   g.inventory.add({ id: 'granola', qty: 2 }); g.inventory.add({ id: 'water', qty: 1 });
-  Object.assign(g.survival, { hunger: 85, thirst: 85, fatigue: 10, body: 37, scentBuff: 0, scentT: 0, bottleFill: 0, uses: {}, motelUntil: -1, sick: 0 });
+  Object.assign(g.survival, { fatigue: 10, scentBuff: 0, scentT: 0, uses: {}, motelUntil: -1 });
   g.player.health = 100; g.player.stamina = 100; g.player.wet = 0;
   g.player.teleport(40, 240, 0); g.player.pitch = -0.05;
   g.stats = { mode }; g.business?.refreshLamps(); g.fishing?.putAway(); g.spearfish?.putAway(); g.talk.metGreg = false; g.talk.metDale = false; g.jobs.active = []; g.jobs.offers = []; g.jobs.refresh();
